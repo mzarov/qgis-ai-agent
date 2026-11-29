@@ -4,16 +4,16 @@ Collected once a day by `.github/workflows/metrics.yml` on `main` (`tools/collec
 
 ![New downloads per day](daily_downloads.svg)
 
-## Downloads by version, 2026-11-28
+## Downloads by version, 2026-11-29
 
 | version | published | downloads |
 | --- | --- | --- |
-| 0.4.4 | 2026-11-10 | 891 |
-| 0.4.2 | 2026-10-26 | 829 |
+| 0.4.4 | 2026-11-10 | 938 |
+| 0.4.2 | 2026-10-26 | 832 |
 | 0.4.1 | 2026-10-20 | 386 |
-| 0.4.0 | 2026-10-17 | 329 |
+| 0.4.0 | 2026-10-17 | 330 |
 | 0.3.0 | 2026-10-13 | 205 |
-| 0.2.0 | 2026-10-04 | 537 |
+| 0.2.0 | 2026-10-04 | 540 |
 | 0.1.1 | 2026-10-01 | 194 |
 | 0.1.0 | 2026-09-01 | 908 |
 
@@ -21,6 +21,7 @@ Collected once a day by `.github/workflows/metrics.yml` on `main` (`tools/collec
 
 | day | total | new |
 | --- | --- | --- |
+| 2026-11-29 | 4333 | 54 |
 | 2026-11-28 | 4279 | 45 |
 | 2026-11-27 | 4234 | 62 |
 | 2026-11-26 | 4172 | 73 |
@@ -34,12 +35,12 @@ Collected once a day by `.github/workflows/metrics.yml` on `main` (`tools/collec
 | 2026-11-18 | 3614 | 100 |
 | 2026-11-17 | 3514 | 94 |
 | 2026-11-16 | 3420 | 81 |
-| 2026-11-15 | 3339 | 32 |
 
 ## GitHub traffic
 
 | day | views (unique) | clones (unique) |
 | --- | --- | --- |
+| 2026-11-28 | 2 (2) | 11 (7) |
 | 2026-11-27 | 0 (0) | 25 (12) |
 | 2026-11-26 | 0 (0) | 5 (5) |
 | 2026-11-25 | 0 (0) | 14 (9) |
@@ -53,4 +54,3 @@ Collected once a day by `.github/workflows/metrics.yml` on `main` (`tools/collec
 | 2026-11-17 | 1 (1) | 26 (15) |
 | 2026-11-16 | 1 (1) | 116 (22) |
 | 2026-11-15 | 0 (0) | 2 (2) |
-| 2026-11-14 | 1 (1) | 13 (9) |
