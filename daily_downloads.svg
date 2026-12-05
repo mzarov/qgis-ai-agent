@@ -1,54 +1,55 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 240" font-family="-apple-system, Segoe UI, sans-serif" font-size="11">
 <text x="44" y="16" fill="#8B8F98" font-size="12">New downloads per day, plugins.qgis.org</text>
 <line x1="44" y1="212" x2="708" y2="212" stroke="#8B8F98" stroke-width="1"/>
-<text x="38" y="32" fill="#8B8F98" text-anchor="end">100</text>
+<text x="38" y="32" fill="#8B8F98" text-anchor="end">103</text>
 <text x="38" y="212" fill="#8B8F98" text-anchor="end">0</text>
-<rect x="45.0" y="79.5" width="12.4" height="132.5" rx="1.5" fill="#4C78C8"><title>2026-10-19: 72</title></rect>
-<rect x="59.4" y="70.3" width="12.4" height="141.7" rx="1.5" fill="#4C78C8"><title>2026-10-20: 77</title></rect>
-<rect x="73.9" y="44.6" width="12.4" height="167.4" rx="1.5" fill="#4C78C8"><title>2026-10-21: 91</title></rect>
-<rect x="88.3" y="35.4" width="12.4" height="176.6" rx="1.5" fill="#4C78C8"><title>2026-10-22: 96</title></rect>
-<rect x="102.7" y="96.1" width="12.4" height="115.9" rx="1.5" fill="#4C78C8"><title>2026-10-23: 63</title></rect>
-<rect x="117.2" y="121.8" width="12.4" height="90.2" rx="1.5" fill="#4C78C8"><title>2026-10-24: 49</title></rect>
-<rect x="131.6" y="107.1" width="12.4" height="104.9" rx="1.5" fill="#4C78C8"><title>2026-10-25: 57</title></rect>
-<rect x="146.0" y="112.6" width="12.4" height="99.4" rx="1.5" fill="#4C78C8"><title>2026-10-26: 54</title></rect>
-<rect x="160.5" y="94.2" width="12.4" height="117.8" rx="1.5" fill="#4C78C8"><title>2026-10-27: 64</title></rect>
-<rect x="174.9" y="92.4" width="12.4" height="119.6" rx="1.5" fill="#4C78C8"><title>2026-10-28: 65</title></rect>
-<rect x="189.3" y="48.2" width="12.4" height="163.8" rx="1.5" fill="#4C78C8"><title>2026-10-29: 89</title></rect>
-<rect x="203.8" y="79.5" width="12.4" height="132.5" rx="1.5" fill="#4C78C8"><title>2026-10-30: 72</title></rect>
-<rect x="218.2" y="86.9" width="12.4" height="125.1" rx="1.5" fill="#4C78C8"><title>2026-10-31: 68</title></rect>
-<rect x="232.7" y="140.2" width="12.4" height="71.8" rx="1.5" fill="#4C78C8"><title>2026-11-01: 39</title></rect>
-<rect x="247.1" y="88.7" width="12.4" height="123.3" rx="1.5" fill="#4C78C8"><title>2026-11-02: 67</title></rect>
-<rect x="261.5" y="109.0" width="12.4" height="103.0" rx="1.5" fill="#4C78C8"><title>2026-11-03: 56</title></rect>
-<rect x="276.0" y="110.8" width="12.4" height="101.2" rx="1.5" fill="#4C78C8"><title>2026-11-04: 55</title></rect>
-<rect x="290.4" y="96.1" width="12.4" height="115.9" rx="1.5" fill="#4C78C8"><title>2026-11-05: 63</title></rect>
-<rect x="304.8" y="138.4" width="12.4" height="73.6" rx="1.5" fill="#4C78C8"><title>2026-11-06: 40</title></rect>
-<rect x="319.3" y="118.2" width="12.4" height="93.8" rx="1.5" fill="#4C78C8"><title>2026-11-07: 51</title></rect>
-<rect x="333.7" y="153.1" width="12.4" height="58.9" rx="1.5" fill="#4C78C8"><title>2026-11-08: 32</title></rect>
-<rect x="348.1" y="110.8" width="12.4" height="101.2" rx="1.5" fill="#4C78C8"><title>2026-11-09: 55</title></rect>
-<rect x="362.6" y="118.2" width="12.4" height="93.8" rx="1.5" fill="#4C78C8"><title>2026-11-10: 51</title></rect>
-<rect x="377.0" y="94.2" width="12.4" height="117.8" rx="1.5" fill="#4C78C8"><title>2026-11-11: 64</title></rect>
-<rect x="391.4" y="129.2" width="12.4" height="82.8" rx="1.5" fill="#4C78C8"><title>2026-11-12: 45</title></rect>
-<rect x="405.9" y="123.7" width="12.4" height="88.3" rx="1.5" fill="#4C78C8"><title>2026-11-13: 48</title></rect>
-<rect x="420.3" y="101.6" width="12.4" height="110.4" rx="1.5" fill="#4C78C8"><title>2026-11-14: 60</title></rect>
-<rect x="434.7" y="153.1" width="12.4" height="58.9" rx="1.5" fill="#4C78C8"><title>2026-11-15: 32</title></rect>
-<rect x="449.2" y="63.0" width="12.4" height="149.0" rx="1.5" fill="#4C78C8"><title>2026-11-16: 81</title></rect>
-<rect x="463.6" y="39.0" width="12.4" height="173.0" rx="1.5" fill="#4C78C8"><title>2026-11-17: 94</title></rect>
-<rect x="478.0" y="28.0" width="12.4" height="184.0" rx="1.5" fill="#4C78C8"><title>2026-11-18: 100</title></rect>
-<rect x="492.5" y="68.5" width="12.4" height="143.5" rx="1.5" fill="#4C78C8"><title>2026-11-19: 78</title></rect>
-<rect x="506.9" y="74.0" width="12.4" height="138.0" rx="1.5" fill="#4C78C8"><title>2026-11-20: 75</title></rect>
-<rect x="521.3" y="112.6" width="12.4" height="99.4" rx="1.5" fill="#4C78C8"><title>2026-11-21: 54</title></rect>
-<rect x="535.8" y="109.0" width="12.4" height="103.0" rx="1.5" fill="#4C78C8"><title>2026-11-22: 56</title></rect>
-<rect x="550.2" y="66.6" width="12.4" height="145.4" rx="1.5" fill="#4C78C8"><title>2026-11-23: 79</title></rect>
-<rect x="564.7" y="83.2" width="12.4" height="128.8" rx="1.5" fill="#4C78C8"><title>2026-11-24: 70</title></rect>
-<rect x="579.1" y="77.7" width="12.4" height="134.3" rx="1.5" fill="#4C78C8"><title>2026-11-25: 73</title></rect>
-<rect x="593.5" y="77.7" width="12.4" height="134.3" rx="1.5" fill="#4C78C8"><title>2026-11-26: 73</title></rect>
-<rect x="608.0" y="97.9" width="12.4" height="114.1" rx="1.5" fill="#4C78C8"><title>2026-11-27: 62</title></rect>
-<rect x="622.4" y="129.2" width="12.4" height="82.8" rx="1.5" fill="#4C78C8"><title>2026-11-28: 45</title></rect>
-<rect x="636.8" y="112.6" width="12.4" height="99.4" rx="1.5" fill="#4C78C8"><title>2026-11-29: 54</title></rect>
-<rect x="651.3" y="77.7" width="12.4" height="134.3" rx="1.5" fill="#4C78C8"><title>2026-11-30: 73</title></rect>
-<rect x="665.7" y="66.6" width="12.4" height="145.4" rx="1.5" fill="#4C78C8"><title>2026-12-01: 79</title></rect>
-<rect x="680.1" y="85.0" width="12.4" height="127.0" rx="1.5" fill="#4C78C8"><title>2026-12-03: 69</title></rect>
-<rect x="694.6" y="123.7" width="12.4" height="88.3" rx="1.5" fill="#4C78C8"><title>2026-12-04: 48</title></rect>
-<text x="51.2" y="232" fill="#8B8F98" text-anchor="middle">10-19</text>
-<text x="700.8" y="232" fill="#8B8F98" text-anchor="middle">12-04</text>
+<rect x="45.0" y="83.4" width="12.1" height="128.6" rx="1.5" fill="#4C78C8"><title>2026-10-19: 72</title></rect>
+<rect x="59.1" y="74.4" width="12.1" height="137.6" rx="1.5" fill="#4C78C8"><title>2026-10-20: 77</title></rect>
+<rect x="73.3" y="49.4" width="12.1" height="162.6" rx="1.5" fill="#4C78C8"><title>2026-10-21: 91</title></rect>
+<rect x="87.4" y="40.5" width="12.1" height="171.5" rx="1.5" fill="#4C78C8"><title>2026-10-22: 96</title></rect>
+<rect x="101.5" y="99.5" width="12.1" height="112.5" rx="1.5" fill="#4C78C8"><title>2026-10-23: 63</title></rect>
+<rect x="115.6" y="124.5" width="12.1" height="87.5" rx="1.5" fill="#4C78C8"><title>2026-10-24: 49</title></rect>
+<rect x="129.8" y="110.2" width="12.1" height="101.8" rx="1.5" fill="#4C78C8"><title>2026-10-25: 57</title></rect>
+<rect x="143.9" y="115.5" width="12.1" height="96.5" rx="1.5" fill="#4C78C8"><title>2026-10-26: 54</title></rect>
+<rect x="158.0" y="97.7" width="12.1" height="114.3" rx="1.5" fill="#4C78C8"><title>2026-10-27: 64</title></rect>
+<rect x="172.1" y="95.9" width="12.1" height="116.1" rx="1.5" fill="#4C78C8"><title>2026-10-28: 65</title></rect>
+<rect x="186.3" y="53.0" width="12.1" height="159.0" rx="1.5" fill="#4C78C8"><title>2026-10-29: 89</title></rect>
+<rect x="200.4" y="83.4" width="12.1" height="128.6" rx="1.5" fill="#4C78C8"><title>2026-10-30: 72</title></rect>
+<rect x="214.5" y="90.5" width="12.1" height="121.5" rx="1.5" fill="#4C78C8"><title>2026-10-31: 68</title></rect>
+<rect x="228.7" y="142.3" width="12.1" height="69.7" rx="1.5" fill="#4C78C8"><title>2026-11-01: 39</title></rect>
+<rect x="242.8" y="92.3" width="12.1" height="119.7" rx="1.5" fill="#4C78C8"><title>2026-11-02: 67</title></rect>
+<rect x="256.9" y="112.0" width="12.1" height="100.0" rx="1.5" fill="#4C78C8"><title>2026-11-03: 56</title></rect>
+<rect x="271.0" y="113.7" width="12.1" height="98.3" rx="1.5" fill="#4C78C8"><title>2026-11-04: 55</title></rect>
+<rect x="285.2" y="99.5" width="12.1" height="112.5" rx="1.5" fill="#4C78C8"><title>2026-11-05: 63</title></rect>
+<rect x="299.3" y="140.5" width="12.1" height="71.5" rx="1.5" fill="#4C78C8"><title>2026-11-06: 40</title></rect>
+<rect x="313.4" y="120.9" width="12.1" height="91.1" rx="1.5" fill="#4C78C8"><title>2026-11-07: 51</title></rect>
+<rect x="327.6" y="154.8" width="12.1" height="57.2" rx="1.5" fill="#4C78C8"><title>2026-11-08: 32</title></rect>
+<rect x="341.7" y="113.7" width="12.1" height="98.3" rx="1.5" fill="#4C78C8"><title>2026-11-09: 55</title></rect>
+<rect x="355.8" y="120.9" width="12.1" height="91.1" rx="1.5" fill="#4C78C8"><title>2026-11-10: 51</title></rect>
+<rect x="369.9" y="97.7" width="12.1" height="114.3" rx="1.5" fill="#4C78C8"><title>2026-11-11: 64</title></rect>
+<rect x="384.1" y="131.6" width="12.1" height="80.4" rx="1.5" fill="#4C78C8"><title>2026-11-12: 45</title></rect>
+<rect x="398.2" y="126.3" width="12.1" height="85.7" rx="1.5" fill="#4C78C8"><title>2026-11-13: 48</title></rect>
+<rect x="412.3" y="104.8" width="12.1" height="107.2" rx="1.5" fill="#4C78C8"><title>2026-11-14: 60</title></rect>
+<rect x="426.4" y="154.8" width="12.1" height="57.2" rx="1.5" fill="#4C78C8"><title>2026-11-15: 32</title></rect>
+<rect x="440.6" y="67.3" width="12.1" height="144.7" rx="1.5" fill="#4C78C8"><title>2026-11-16: 81</title></rect>
+<rect x="454.7" y="44.1" width="12.1" height="167.9" rx="1.5" fill="#4C78C8"><title>2026-11-17: 94</title></rect>
+<rect x="468.8" y="33.4" width="12.1" height="178.6" rx="1.5" fill="#4C78C8"><title>2026-11-18: 100</title></rect>
+<rect x="483.0" y="72.7" width="12.1" height="139.3" rx="1.5" fill="#4C78C8"><title>2026-11-19: 78</title></rect>
+<rect x="497.1" y="78.0" width="12.1" height="134.0" rx="1.5" fill="#4C78C8"><title>2026-11-20: 75</title></rect>
+<rect x="511.2" y="115.5" width="12.1" height="96.5" rx="1.5" fill="#4C78C8"><title>2026-11-21: 54</title></rect>
+<rect x="525.3" y="112.0" width="12.1" height="100.0" rx="1.5" fill="#4C78C8"><title>2026-11-22: 56</title></rect>
+<rect x="539.5" y="70.9" width="12.1" height="141.1" rx="1.5" fill="#4C78C8"><title>2026-11-23: 79</title></rect>
+<rect x="553.6" y="87.0" width="12.1" height="125.0" rx="1.5" fill="#4C78C8"><title>2026-11-24: 70</title></rect>
+<rect x="567.7" y="81.6" width="12.1" height="130.4" rx="1.5" fill="#4C78C8"><title>2026-11-25: 73</title></rect>
+<rect x="581.9" y="81.6" width="12.1" height="130.4" rx="1.5" fill="#4C78C8"><title>2026-11-26: 73</title></rect>
+<rect x="596.0" y="101.2" width="12.1" height="110.8" rx="1.5" fill="#4C78C8"><title>2026-11-27: 62</title></rect>
+<rect x="610.1" y="131.6" width="12.1" height="80.4" rx="1.5" fill="#4C78C8"><title>2026-11-28: 45</title></rect>
+<rect x="624.2" y="115.5" width="12.1" height="96.5" rx="1.5" fill="#4C78C8"><title>2026-11-29: 54</title></rect>
+<rect x="638.4" y="81.6" width="12.1" height="130.4" rx="1.5" fill="#4C78C8"><title>2026-11-30: 73</title></rect>
+<rect x="652.5" y="70.9" width="12.1" height="141.1" rx="1.5" fill="#4C78C8"><title>2026-12-01: 79</title></rect>
+<rect x="666.6" y="88.7" width="12.1" height="123.3" rx="1.5" fill="#4C78C8"><title>2026-12-03: 69</title></rect>
+<rect x="680.7" y="126.3" width="12.1" height="85.7" rx="1.5" fill="#4C78C8"><title>2026-12-04: 48</title></rect>
+<rect x="694.9" y="28.0" width="12.1" height="184.0" rx="1.5" fill="#4C78C8"><title>2026-12-05: 103</title></rect>
+<text x="51.1" y="232" fill="#8B8F98" text-anchor="middle">10-19</text>
+<text x="700.9" y="232" fill="#8B8F98" text-anchor="middle">12-05</text>
 </svg>
