@@ -21,10 +21,10 @@ tracker=https://github.com/mzarov/qgis-ai-agent/issues
 
 changelog=0.4.5
     - Settings test the connection on Save and list the server's models
+    - QGIS 4.4: a Processing step loads its result into the project again
     - Usage statistics name the kind of a tool failure, never its text
-    - Gemini 3: the signature of a tool call goes back with the call
     - OpenStreetMap: places found through your geocoder, a spare server
-    - Fixes: Shapefile crash, PostGIS and WFS layers, Processing typos
+    - Fixes: Gemini 3 tool calls, Shapefile crash, PostGIS and WFS layers
     0.4.4
     - Colouring a raster with a colour ramp works again
     - Web search falls back to Wikipedia when DuckDuckGo refuses the request
