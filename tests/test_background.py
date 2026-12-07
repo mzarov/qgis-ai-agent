@@ -5,6 +5,7 @@ from unittest import mock
 
 from ai_agent.qgis_tools.common import background
 from ai_agent.qgis_tools.common.background import STOPPED, Background, InTask, download_progress
+from ai_agent.qgis_tools.processing import background_run
 from ai_agent.qgis_tools.processing.background_run import ProcessingInBackground
 
 TIMEOUT = "Stopped at the {seconds} s tool timeout."
@@ -174,6 +175,25 @@ class StopAfterTheWorkTest(unittest.TestCase):
             work._executed(True, {"OUTPUT": "Centroids_id"})
         self.assertEqual((loaded, made), ([], []), "the results were loaded into the project after the Stop")
         self.assertEqual([str(outcome) for outcome in ended], [STOPPED])
+
+    def test_results_load_through_the_registry_where_the_plugin_has_no_loader(self):
+        made, ended = [], []
+        work = ProcessingInBackground(
+            "native:centroids", {"INPUT": "pts"}, True, lambda out: made.append(out) or {}, 60
+        )
+        work.finished.connect(ended.append)
+        work._algorithm, work._context = object(), object()
+        registry = mock.Mock()
+        modules = {"processing": types.ModuleType("processing"), "processing.gui": None}
+        with (
+            mock.patch.dict(sys.modules, modules),
+            mock.patch.object(background_run.QgsApplication, "processingRegistry", return_value=registry),
+        ):
+            work._executed(True, {"OUTPUT": "Centroids_id"})
+        registry.handleAlgorithmResults.assert_called_once_with(
+            work._algorithm, work._context, {"INPUT": "pts"}, work._feedback
+        )
+        self.assertEqual(made, [{"OUTPUT": "Centroids_id"}])
 
 
 if __name__ == "__main__":

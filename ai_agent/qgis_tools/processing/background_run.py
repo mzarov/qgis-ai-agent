@@ -98,14 +98,22 @@ class ProcessingInBackground(Background):
         try:
             outputs = dict(results or {})
             if self._load_output:
-                from processing.gui.Postprocessing import handleAlgorithmResults
-
-                handleAlgorithmResults(self._algorithm, self._context, self._feedback)
+                _load_results(self._algorithm, self._context, self._parameters, self._feedback)
             else:
                 outputs = _take_result_layers(self._algorithm, self._context, outputs)
             self._end(self._finish(outputs))
         except Exception as err:
             self._end(err)
+
+
+def _load_results(algorithm: Any, context: Any, parameters: dict[str, Any], feedback: Any) -> None:
+    try:
+        from processing.gui.Postprocessing import handleAlgorithmResults
+    except ImportError:
+        # QGIS 4.4 took result loading out of the Processing plugin: the registry does it.
+        QgsApplication.processingRegistry().handleAlgorithmResults(algorithm, context, parameters, feedback)
+        return
+    handleAlgorithmResults(algorithm, context, feedback)
 
 
 class _ErrorsKept(QgsProcessingFeedback):
