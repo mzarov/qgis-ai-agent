@@ -66,7 +66,7 @@ class ProcessingEffectsTest(unittest.TestCase):
         self.assertIn(EFFECT_EXTERNAL, plan_line(ToolCall("dir", "run_processing", params)))
 
     def test_sql_that_reaches_every_function_needs_its_own_confirmation(self):
-        for identifier in ("qgis:executesql", "gdal:executesql"):
+        for identifier in ("qgis:executesql", "native:executesql", "gdal:executesql"):
             with self.subTest(identifier=identifier):
                 params = {"algorithm_id": identifier, "parameters": {"OUTPUT": "TEMPORARY_OUTPUT"}}
                 self.assertEqual(RunProcessingTool().safety_for(params), SAFETY_DESTRUCTIVE)

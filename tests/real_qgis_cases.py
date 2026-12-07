@@ -31,6 +31,7 @@ from qgis.core import (
     QgsRasterRange,
     QgsRectangle,
     QgsRenderContext,
+    QgsSettings,
     QgsVectorFileWriter,
     QgsVectorLayer,
     QgsVectorLayerSimpleLabeling,
@@ -68,10 +69,25 @@ WORK_ENDED_S = 1.0
 MANY_POINTS = 20000
 MODEL_NAME = "Buffer in UTM"
 MODELS_FOLDER_SETTING = "MODELS_FOLDER"
+MODELS_FOLDER_KEY = "Processing/Configuration/MODELS_FOLDER"
 MOSCOW_POINTS = ("POINT (37.6 55.75)", "POINT (37.7 55.8)")
 CUSTOM_WEST = "PROJ:+proj=tmerc +lat_0=0 +lon_0=30 +k=1 +x_0=500000 +y_0=0 +ellps=WGS84 +units=m +no_defs"
 CUSTOM_EAST = "PROJ:+proj=tmerc +lat_0=0 +lon_0=33 +k=1 +x_0=500000 +y_0=0 +ellps=WGS84 +units=m +no_defs"
 CUSTOM_POINT = (500000.0, 6000000.0)
+
+
+def _models_setting() -> str:
+    if MODELS_FOLDER_SETTING in ProcessingConfig.settings:
+        return str(ProcessingConfig.getSetting(MODELS_FOLDER_SETTING) or "")
+    return str(QgsSettings().value(MODELS_FOLDER_KEY, "") or "")
+
+
+def _set_models_setting(folder: str) -> None:
+    # QGIS 4.4 registers the setting only with the Processing GUI: headless it lives in QgsSettings alone.
+    if MODELS_FOLDER_SETTING in ProcessingConfig.settings:
+        ProcessingConfig.setSettingValue(MODELS_FOLDER_SETTING, folder)
+    else:
+        QgsSettings().setValue(MODELS_FOLDER_KEY, folder)
 
 
 class GisWorkflowsTest(unittest.TestCase):
@@ -619,11 +635,11 @@ class GisWorkflowsTest(unittest.TestCase):
     def _models_folder(self):
         folder = self.root / "models"
         folder.mkdir()
-        saved = ProcessingConfig.getSetting(MODELS_FOLDER_SETTING)
-        ProcessingConfig.setSettingValue(MODELS_FOLDER_SETTING, str(folder))
+        saved = _models_setting()
+        _set_models_setting(str(folder))
 
         def restore():
-            ProcessingConfig.setSettingValue(MODELS_FOLDER_SETTING, saved)
+            _set_models_setting(saved)
             QgsApplication.processingRegistry().providerById(model_builder.MODEL_PROVIDER_ID).refreshAlgorithms()
 
         self.addCleanup(restore)

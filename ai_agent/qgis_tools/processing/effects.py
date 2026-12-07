@@ -18,10 +18,6 @@ SOURCE_WRITERS = frozenset(
         "native:postgisexecuteandloadsql",
         "native:spatialiteexecutesql",
         "native:spatialiteexecutesqlregistered",
-        "qgis:truncatetable",
-        "qgis:zonalstatistics",
-        "qgis:importintopostgis",
-        "qgis:importintospatialite",
         "gdal:assignprojection",
         "gdal:extractprojection",
         "gdal:overviews",
@@ -41,7 +37,7 @@ UNCHECKED_WRITERS = frozenset(
 FOLDER_CREATORS = frozenset({"native:createdirectory"})
 
 # Their SQL reaches every QGIS and GDAL function, including ones that write files or geocode online.
-SQL_RUNNERS = frozenset({"qgis:executesql", "gdal:executesql"})
+SQL_RUNNERS = frozenset({"native:executesql", "gdal:executesql"})
 
 # The senders push data out (POST bodies, uploaded files, geocoded addresses): each call needs its own confirmation.
 NETWORK_SENDERS = frozenset(
@@ -77,4 +73,7 @@ def writes_external_data(identifier: str, security_risk: bool = False) -> bool:
 
 
 def _normalized(identifier: str) -> str:
-    return identifier.strip().lower()
+    # One namespace: QGIS keeps moving qgis: algorithms to native: under the same names (executesql in 4.4).
+    normalized = identifier.strip().lower()
+    provider, colon, name = normalized.partition(":")
+    return f"native:{name}" if provider == "qgis" and colon else normalized
