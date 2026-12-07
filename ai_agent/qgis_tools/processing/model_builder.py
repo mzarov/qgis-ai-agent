@@ -18,6 +18,7 @@ from qgis.core import (
     QgsProcessingParameterRasterLayer,
     QgsProcessingParameterString,
     QgsProcessingParameterVectorLayer,
+    QgsProcessingUtils,
 )
 from qgis.PyQt.QtCore import QPointF
 
@@ -127,14 +128,23 @@ def model_id(spec: ModelSpec) -> str:
     return MODEL_ID_PREFIX + spec.name
 
 
-def models_folder() -> str:
+def _configured_folders() -> list[str]:
     try:
         # The Processing plugin can be switched off: its absence must not break importing the tool.
         from processing.modeler.ModelerUtils import ModelerUtils
 
-        folders = [str(folder) for folder in ModelerUtils.modelsFolders() if folder]
+        found = ModelerUtils.modelsFolders()
     except Exception:
-        folders = []
+        # QGIS 4.4 has no modeler in the Processing plugin: QgsProcessingUtils knows the folders.
+        try:
+            found = QgsProcessingUtils.modelFolders()
+        except Exception:
+            return []
+    return [str(folder) for folder in found if folder] if isinstance(found, (list, tuple)) else []
+
+
+def models_folder() -> str:
+    folders = _configured_folders()
     if folders:
         return folders[0]
     return os.path.join(str(QgsApplication.qgisSettingsDirPath()), "processing", "models")
