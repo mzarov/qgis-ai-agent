@@ -3,6 +3,7 @@ from typing import Any
 
 from qgis.PyQt.QtWidgets import QDialog
 
+from ai_agent.core.llm.context_window import WORKABLE_WINDOW, WORKABLE_WINDOW_LABEL
 from ai_agent.core.llm.probe_worker import ProbeThread
 from ai_agent.core.settings import reset_capabilities, set_detected_context_window, set_supports_images
 from ai_agent.i18n import tr
@@ -19,6 +20,10 @@ CANCELLING = tr("Cancelling the connection test…")
 CANCELLED = tr("Connection test cancelled.")
 MODEL_REQUIRED = tr("Enter a model name from the provider.")
 TEXT_ONLY = tr("This model does not see pictures: the agent checks the map by reading the data instead.")
+SMALL_WINDOW = tr(
+    "The model runs with a window of {0} tokens, too small for the agent: "
+    "raise its context length to {1} or more on the model's server."
+)
 SAVE = tr("Save")
 SAVE_ANYWAY = tr("Save anyway")
 
@@ -122,6 +127,10 @@ class ConnectionProbeMixin:
     def _on_window_found(self, tokens: int) -> None:
         url, model, dialect = self._probe_scope
         set_detected_context_window(tokens, url, model, dialect)
+        if tokens < WORKABLE_WINDOW:
+            summary, message = self._probe_report
+            self._probe_report = (summary, f"{message}\n{SMALL_WINDOW.format(tokens, WORKABLE_WINDOW_LABEL)}")
+            self.status_card.show_state(STATE_OK, *self._probe_report)
 
     def _on_images_checked(self, sees: bool) -> None:
         url, model, dialect = self._probe_scope

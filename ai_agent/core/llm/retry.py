@@ -1,3 +1,4 @@
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -6,13 +7,20 @@ from typing import Any
 from qgis.core import Qgis, QgsMessageLog
 
 from ai_agent.core.llm.client import ApiResponseError, ModelTimeout
+from ai_agent.core.llm.refusals import overflows_context
 
 LOG_TAG = "AI Agent"
 RETRYABLE_STATUSES = frozenset({408, 425, 429})
 OVERLOAD_STATUSES = frozenset({429, 503, 529})
 SERVER_ERROR = 500
-MAX_RETRY_AFTER_SECONDS = 30.0
-QUOTA_MARKERS = ("insufficient_quota", "billing", "credit balance")
+MAX_RETRY_AFTER_SECONDS = 60.0
+QUOTA_MARKERS = ("insufficient_quota", "billing", "credit balance", "insufficient balance", "insufficient credits")
+QUOTA_STATUSES = frozenset({400, 403, 429})
+PAYMENT_REQUIRED = 402
+RATE_LIMITED = 429
+# Gemini words its per-minute limit as a used-up quota: only the wait it names tells the two apart.
+WAIT_HINT = re.compile(r'retrydelay"\s*:\s*"(\d+(?:\.\d+)?)s"|retry in (\d+(?:\.\d+)?)\s*s\b')
+DAILY_LIMIT = re.compile(r"perday|per day|limit: 0\b")
 MAX_ATTEMPTS = 3
 MAX_OVERLOAD_ATTEMPTS = 5
 BACKOFF_SECONDS = (1.5, 4.0, 10.0, 20.0)
@@ -88,10 +96,33 @@ def with_retries[T](
 
 
 def retry_delay(error: Exception, attempts: int) -> float:
-    hinted = getattr(error, "retry_after", None)
-    if isinstance(hinted, (int, float)) and hinted > 0:
-        return min(float(hinted), MAX_RETRY_AFTER_SECONDS)
+    hinted = wait_hint(error)
+    if hinted:
+        return min(hinted, MAX_RETRY_AFTER_SECONDS)
     return BACKOFF_SECONDS[min(attempts - 1, len(BACKOFF_SECONDS) - 1)]
+
+
+def wait_hint(error: Exception) -> float:
+    header = getattr(error, "retry_after", None)
+    if isinstance(header, (int, float)) and header > 0:
+        return float(header)
+    named = WAIT_HINT.search(str(getattr(error, "body", "") or "").lower())
+    return float(named.group(1) or named.group(2)) if named else 0.0
+
+
+def is_quota(error: Exception) -> bool:
+    if not isinstance(error, ApiResponseError):
+        return False
+    if error.status_code == PAYMENT_REQUIRED:
+        return True
+    body = (error.body or "").lower()
+    if error.status_code not in QUOTA_STATUSES or not any(marker in body for marker in QUOTA_MARKERS):
+        return False
+    return error.status_code != RATE_LIMITED or not _resets_soon(error, body)
+
+
+def _resets_soon(error: ApiResponseError, body: str) -> bool:
+    return 0 < wait_hint(error) <= MAX_RETRY_AFTER_SECONDS and not DAILY_LIMIT.search(body)
 
 
 def is_overload(error: Exception) -> bool:
@@ -104,7 +135,7 @@ def attempts_for(error: Exception) -> int:
 
 def is_retryable(error: Exception, elapsed: float) -> bool:
     if isinstance(error, ApiResponseError):
-        if error.status_code == 429 and any(marker in (error.body or "").lower() for marker in QUOTA_MARKERS):
+        if is_quota(error) or overflows_context(error):
             return False
         return error.status_code in RETRYABLE_STATUSES or error.status_code >= SERVER_ERROR
     if isinstance(error, ModelTimeout):

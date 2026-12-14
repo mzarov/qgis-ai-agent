@@ -167,6 +167,14 @@ class ParsingTest(unittest.TestCase):
         self.assertEqual(split_thinking("<think>a</think>b"), ("b", "a"))
 
 
+GEMINI_LIMIT = (
+    '[{{"error": {{"code": 429, "message": "You exceeded your current quota, please check your plan and billing '
+    "details. * Quota exceeded for metric: generate_content_free_tier_requests, limit: {limit}, model: m\\n"
+    'Please retry in 27.9s.", "status": "RESOURCE_EXHAUSTED", "details": [{{"violations": [{{"quotaId": '
+    '"GenerateRequests{quota}PerProjectPerModel-FreeTier"}}]}}, {{"retryDelay": "{wait}"}}]}}}}]'
+)
+
+
 class RetryPolicyTest(unittest.TestCase):
     def test_every_server_error_is_retried(self):
         self.assertTrue(retry.is_retryable(ApiResponseError(529, "overloaded"), 0))
@@ -175,6 +183,31 @@ class RetryPolicyTest(unittest.TestCase):
 
     def test_an_exhausted_quota_is_not_retried(self):
         self.assertFalse(retry.is_retryable(ApiResponseError(429, '{"error": {"code": "insufficient_quota"}}'), 0))
+
+    def test_a_limit_per_minute_worded_as_a_quota_waits_the_time_the_server_names(self):
+        minute = ApiResponseError(429, GEMINI_LIMIT.format(quota="PerMinute", limit=10, wait="27s"))
+        self.assertTrue(retry.is_retryable(minute, 0))
+        self.assertEqual(retry.retry_delay(minute, 1), 27.9)
+        self.assertEqual(retry.attempts_for(minute), retry.MAX_OVERLOAD_ATTEMPTS)
+
+    def test_a_daily_limit_a_closed_free_tier_and_a_long_wait_are_a_quota(self):
+        for quota, limit, wait in (("PerDay", 250, "27s"), ("PerMinute", 0, "27s"), ("PerMinute", 10, "3600s")):
+            with self.subTest(quota=quota, limit=limit, wait=wait):
+                body = GEMINI_LIMIT.format(quota=quota, limit=limit, wait=wait).replace("in 27.9s", f"in {wait}")
+                self.assertFalse(retry.is_retryable(ApiResponseError(429, body), 0))
+
+    def test_an_empty_balance_is_a_quota_under_any_status_a_provider_uses(self):
+        for status, body in (
+            (402, "Insufficient credits"),
+            (400, '{"error": {"message": "Your credit balance is too low to access the API."}}'),
+            (429, '{"error": {"code": "insufficient_quota"}}'),
+        ):
+            with self.subTest(status=status):
+                self.assertTrue(retry.is_quota(ApiResponseError(status, body)))
+        self.assertFalse(retry.is_quota(ApiResponseError(400, "bad request")))
+
+    def test_a_request_larger_than_the_window_is_not_sent_again(self):
+        self.assertFalse(retry.is_retryable(ApiResponseError(502, "context length of only 4096 tokens"), 0))
 
     def test_retry_after_is_honoured_and_capped(self):
         self.assertEqual(retry.retry_delay(ApiResponseError(429, "", retry_after=7), 1), 7)
@@ -196,7 +229,13 @@ class RetryPolicyTest(unittest.TestCase):
 
 class ThinkingConfigTest(unittest.TestCase):
     def test_models_that_always_think_never_get_disabled_or_a_budget(self):
-        for model in ("claude-fable-5-1", "claude-opus-5-5", "claude-mythos-5-1"):
+        for model in (
+            "claude-fable-5-1",
+            "claude-opus-5-5",
+            "claude-mythos-5-1",
+            "claude-sonnet-5-5",
+            "claude-haiku-5-5",
+        ):
             for budget in (0, 4096):
                 with self.subTest(model=model, budget=budget):
                     self.assertEqual(
@@ -229,6 +268,10 @@ class ThinkingConfigTest(unittest.TestCase):
     def test_binding_is_requested_only_when_asked_and_only_for_binding_models(self):
         bound = anthropic.build_body([{"role": "user", "content": "x"}], [], "claude-fable-5-1", bind_thinking=True)
         self.assertEqual(bound["thinking"]["block_binding"], {"prefix_mismatch_behavior": "drop_block"})
+        for model in ("claude-fable-5-2", "claude-mythos-5-2", "claude-sonnet-5-5", "claude-haiku-5-5"):
+            with self.subTest(model=model):
+                later = anthropic.build_body([{"role": "user", "content": "x"}], [], model, bind_thinking=True)
+                self.assertEqual(later["thinking"]["block_binding"], {"prefix_mismatch_behavior": "drop_block"})
         loose = anthropic.build_body([{"role": "user", "content": "x"}], [], "claude-opus-5", bind_thinking=True)
         self.assertNotIn("block_binding", loose.get("thinking", {}))
 

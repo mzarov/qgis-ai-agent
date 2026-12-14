@@ -390,6 +390,62 @@ class DeleteFeaturesTest(EditTestBase):
         self.assertTrue(self.tool.summarize_call({}).strip())
 
 
+class NoCapabilities:
+    def __and__(self, other):
+        return 0
+
+
+class ReadOnlyProvider:
+    def capabilities(self):
+        return NoCapabilities()
+
+
+class RefusedBeforeConfirmationTest(EditTestBase):
+    def test_a_layer_the_user_is_editing_is_refused_while_the_step_is_queued(self):
+        self.layer.editing = True
+        with self.assertRaisesRegex(ValueError, "editing mode.*save or cancel"):
+            UpdateAttributesTool().prepare({"layer_name": "Дороги", "values": {"type": "new"}})
+        with self.assertRaisesRegex(ValueError, "editing mode"):
+            DeleteFeaturesTool().prepare({"layer_name": "Дороги", "filter": "all"})
+
+    def test_a_read_only_source_is_refused_with_the_way_out(self):
+        self.layer.supportsEditing = lambda: False
+        with self.assertRaisesRegex(ValueError, "cannot be edited.*export_layer"):
+            UpdateAttributesTool().prepare({"layer_name": "Дороги", "values": {"type": "new"}})
+        with self.assertRaisesRegex(ValueError, "cannot be edited"):
+            DeleteFeaturesTool().prepare({"layer_name": "Дороги", "filter": "all"})
+
+    def test_a_provider_without_the_capability_is_refused(self):
+        self.layer.supportsEditing = lambda: True
+        self.layer.dataProvider = ReadOnlyProvider
+        with self.assertRaisesRegex(ValueError, "cannot be edited"):
+            UpdateAttributesTool().prepare({"layer_name": "Дороги", "values": {"type": "new"}})
+
+    def test_a_field_name_in_another_letter_case_is_the_layers_own_field(self):
+        tool = UpdateAttributesTool()
+        prepared = tool.prepare({"layer_name": "Дороги", "values": {"TYPE": "new"}})
+        self.assertEqual(prepared["values"], {"type": "new"})
+        tool.execute(prepared)
+        self.assertTrue(all(feature.attributes["type"] == "new" for feature in self.layer._features))
+
+    def test_the_primary_key_is_refused(self):
+        self.layer._fields = OriginFields(["fid", "name"], [None, None])
+        self.layer.primaryKeyAttributes = lambda: [0]
+        with self.assertRaisesRegex(ValueError, "'fid' is the layer's primary key"):
+            UpdateAttributesTool().prepare({"layer_name": "Дороги", "values": {"fid": 7}})
+        UpdateAttributesTool().prepare({"layer_name": "Дороги", "values": {"name": "x"}})
+
+    def test_a_computed_value_the_field_cannot_hold_is_refused_before_the_user_confirms(self):
+        self.layer._fields = TypedFields(["name", "lanes"])
+        with (
+            patch.object(update_module, "prepared", lambda text, name, context, layer=None: text),
+            patch.object(update_module, "evaluate_raw", lambda expression, context, feature: "many"),
+            self.assertRaisesRegex(ValueError, "'lanes' gave 'many' on feature 1.*not a number.*Nothing was changed"),
+        ):
+            UpdateAttributesTool().prepare({"layer_name": "Дороги", "expressions": {"lanes": "name"}})
+        self.assertFalse(self.layer.editing)
+
+
 class ContractTest(unittest.TestCase):
     def test_delete_detail_shows_the_filter_and_count(self):
         tool = DeleteFeaturesTool()

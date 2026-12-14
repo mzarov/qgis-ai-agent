@@ -1,8 +1,9 @@
 from typing import Any
 
-from qgis.core import Qgis, QgsAggregateCalculator, QgsFeatureRequest
+from qgis.core import Qgis, QgsAggregateCalculator, QgsExpression, QgsFeatureRequest
 
 from ai_agent.qgis_tools.common.expressions import (
+    build_context,
     evaluate,
     parse_order_by,
     plain_value,
@@ -27,16 +28,44 @@ NATIVE_AGGREGATES = {
     "stdev": "StDevSample",
 }
 COUNT_EXPRESSION = "1"
+EVERY_FEATURE = "*"
+NEEDS_EXPRESSION = (
+    "aggregate={aggregate} needs a value in the expression parameter: the field or expression to compute "
+    'it over, for example "population" or "$area".'
+)
 NULLS_FIRST = False
 _FAILED = object()
 SCAN_LIMIT_MESSAGE = (
-    "More than {limit} features match the condition, so an exact answer cannot be computed. "
-    "Narrow the selection down with the filter parameter."
+    "More than {limit} features match the condition, and group_by, count_distinct, concatenate and a "
+    "computed order_by read them one by one, so an exact answer cannot be computed. Narrow the selection "
+    "down with the filter parameter; count, sum, mean, median, min, max and stdev without group_by have "
+    "no such limit and can be run once per group value."
 )
+FAILING_FILTER = "Could not evaluate the expression in 'filter': {reason}. The expression was: {text}"
+
+
+def refuse_failing_filter(layer, text: str) -> None:
+    # A provider reads a failing filter as "no match": the first feature tells the two apart.
+    try:
+        expression = QgsExpression(text)
+        context = build_context(layer)
+        expression.prepare(context)
+        for feature in layer.getFeatures(QgsFeatureRequest().setLimit(1)):
+            context.setFeature(feature)
+            expression.evaluate(context)
+        reason = expression.evalErrorString() if expression.hasEvalError() is True else ""
+    except Exception:
+        return
+    if isinstance(reason, str) and reason.strip():
+        raise ValueError(FAILING_FILTER.format(reason=reason.strip().rstrip("."), text=text))
 
 
 def run_aggregate(layer, request, context, params, aggregate: str, selected: list[int] | None = None) -> dict[str, Any]:
     expression_text = (params.get("expression") or "").strip()
+    if aggregate == "count" and expression_text == EVERY_FEATURE:
+        expression_text = ""
+    if not expression_text and aggregate != "count":
+        raise ValueError(NEEDS_EXPRESSION.format(aggregate=aggregate))
     group_text = (params.get("group_by") or "").strip()
     value_expression = prepared(expression_text, "expression", context, layer) if expression_text else None
     group_expression = prepared(group_text, "group_by", context, layer) if group_text else None

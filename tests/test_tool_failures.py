@@ -14,6 +14,7 @@ from ai_agent.core.llm.turns import ToolCall
 from ai_agent.core.tool_failures import failure_reason
 from ai_agent.qgis_tools.data.catalogue import TURNED_OFF
 from ai_agent.qgis_tools.inspect.queries import SCAN_LIMIT_MESSAGE
+from ai_agent.qgis_tools.osm import fetch as osm_fetch
 from ai_agent.qgis_tools.processing.deadline import TIMED_OUT
 from ai_agent.qgis_tools.python.sandbox import BUDGET_MESSAGE
 from ai_agent.qgis_tools.web.http import FETCH_FAILED
@@ -76,6 +77,11 @@ CASES = (
     ),
     ("query_layer", SCAN_LIMIT_MESSAGE.format(limit=50000), "too_large"),
     ("download_osm", "Overpass returned 120 MB, which is over the limit of 80 MB.", "too_large"),
+    ("download_osm", osm_fetch.REFUSED.format(said="parse error: Unknown type 'nwx'."), "bad_expression"),
+    ("download_osm", osm_fetch.NOT_OSM.format(said="<html>gis.example.com</html>."), "bad_expression"),
+    ("download_osm", osm_fetch.SERVER_FAILED.format(said="open64: 2 No such file osm3s_osm_base."), "network"),
+    ("download_osm", osm_fetch.BROKEN_OFF.format(remark="runtime error: out of memory"), "too_large"),
+    ("export_layout", "Layout not found: 'Parcels 2024'. Layouts in the project: 'A4'.", "bad_arguments"),
     ("add_field", "QGIS refused to add field 'owner_name'.", "qgis_refused"),
     (
         "run_processing",
@@ -155,7 +161,7 @@ class ReasonsInThePayloadTest(unittest.TestCase):
                     "not_supported": 1,
                     "too_large": 1,
                 },
-                "download_osm": {"timeout": 1, "no_result": 1, "network": 1, "too_large": 1},
+                "download_osm": {"timeout": 1, "no_result": 1, "network": 2, "too_large": 2, "bad_expression": 2},
             },
         )
         for tool, reasons in sent["tool_reasons"].items():

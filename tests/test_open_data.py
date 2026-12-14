@@ -185,6 +185,32 @@ class TokenTest(unittest.TestCase):
     def test_no_token_or_foreign_storage_is_an_error_for_the_model(self):
         with mock.patch.object(stac, "get_json", return_value={}), self.assertRaisesRegex(ValueError, "read token"):
             stac.sas_token("https://acct.blob.core.windows.net/box/a.tif")
+
+    def test_a_request_the_service_dropped_at_once_is_sent_once_more(self):
+        dropped = ValueError("planetarycomputer.microsoft.com did not answer: status code 502.")
+        with (
+            mock.patch.object(stac, "get_json", side_effect=[dropped, {"token": "se=1&sig=a"}]) as asked,
+            mock.patch.object(stac, "CLOCK", return_value=0.0),
+        ):
+            self.assertEqual(stac.sas_token("https://acct.blob.core.windows.net/box/a.tif")[0], "se=1&sig=a")
+        self.assertEqual(asked.call_count, 2)
+        with (
+            mock.patch.object(stac, "get_json", side_effect=[dropped, dropped]) as asked,
+            mock.patch.object(stac, "CLOCK", return_value=0.0),
+            self.assertRaisesRegex(ValueError, "502"),
+        ):
+            stac.item("sentinel-2-l2a", "S2_X")
+        self.assertEqual(asked.call_count, 2)
+
+    def test_a_request_that_failed_slowly_is_not_sent_again(self):
+        ticks = iter((0.0, stac.RETRY_WITHIN_S + 1))
+        with (
+            mock.patch.object(stac, "get_json", side_effect=ValueError("no answer")) as asked,
+            mock.patch.object(stac, "CLOCK", side_effect=lambda: next(ticks)),
+            self.assertRaises(ValueError),
+        ):
+            stac.item("sentinel-2-l2a", "S2_X")
+        asked.assert_called_once()
         with self.assertRaisesRegex(ValueError, "not in Planetary Computer storage"):
             stac.sas_token("https://example.com/a.tif")
 

@@ -1,9 +1,11 @@
 import json
 import os
 import pathlib
+import shutil
 import stat
 import tempfile
 import unittest
+from dataclasses import replace
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
@@ -63,6 +65,21 @@ class BuildQueryTest(unittest.TestCase):
         query = overpass.build_query("amenity", "cafe", area='Tver"]; out; //')
         self.assertNotIn('"]; out;', query)
         self.assertEqual(query.count("area["), len(overpass.AREA_NAME_KEYS))
+
+    def test_a_place_with_its_country_is_searched_inside_that_country(self):
+        query = overpass.build_query("amenity", "cafe", area="Berlin, Brandenburg, Germany")
+        self.assertIn('area["name:en"="Germany"];', query)
+        self.assertIn(")->.outer;", query)
+        self.assertIn('area["name"="Berlin"](area.outer);', query)
+        self.assertIn('area["name"="Berlin, Brandenburg, Germany"];', query, "a name that holds a comma still matches")
+        self.assertNotIn('Brandenburg"]', query.replace("Berlin, Brandenburg, Germany", ""))
+        self.assertEqual(query.count("->.searchArea"), 1)
+        self.assertLess(query.index("->.outer"), query.index("->.searchArea"))
+
+    def test_a_stray_comma_leaves_the_plain_search(self):
+        self.assertEqual(
+            overpass.build_query("amenity", "cafe", area="Tver,").count("area["), len(overpass.AREA_NAME_KEYS)
+        )
 
     def test_bbox_query_uses_overpass_order(self):
         query = overpass.build_query("highway", "primary", bbox=(37.0, 55.0, 38.0, 56.0))
@@ -283,6 +300,22 @@ class ToolTest(unittest.TestCase):
     def test_name_without_value_is_the_key(self):
         self.assertEqual(self.tool.prepare({"key": "building", "area": "Тверь"})["name"], "building")
 
+    def test_a_tag_written_the_way_models_write_it_is_read_as_key_and_value(self):
+        written = (
+            ({"key": "amenity=cafe"}, ("amenity", "cafe")),
+            ({"key": '"amenity"', "value": "'cafe'"}, ("amenity", "cafe")),
+            ({"key": "highway", "value": "*"}, ("highway", "")),
+            ({"key": "amenity=cafe", "value": "cafe"}, ("amenity", "cafe")),
+            ({"key": " building ", "value": None}, ("building", "")),
+        )
+        for given, expected in written:
+            with self.subTest(given=given):
+                prepared = self.tool.prepare({**given, "area": "Тверь"})
+                self.assertEqual((prepared["key"], prepared["value"]), expected)
+                job = download_osm._job(prepared)
+                self.assertEqual((job.key, job.value), expected)
+        self.assertEqual(self.tool.prepare({"key": "amenity=cafe", "area": "Тверь"})["name"], "amenity=cafe")
+
     def test_geometry_defaults_to_all(self):
         self.assertEqual(self.tool.prepare({"key": "shop", "area": "Тверь"})["geometry"], "all")
 
@@ -363,6 +396,18 @@ class ProjectFolderTest(unittest.TestCase):
             self.assertNotEqual(first, second)
             self.assertEqual(load.storage_note(temporary), {})
 
+    def test_a_project_folder_that_cannot_be_written_gets_a_temporary_one(self):
+        with tempfile.TemporaryDirectory() as home, self._project(home):
+            for refusal in (
+                mock.patch.object(os, "access", return_value=False),
+                mock.patch.object(os, "makedirs", side_effect=PermissionError("read-only share")),
+            ):
+                with refusal:
+                    path, temporary = load.write_payload("<osm/>", "cafes")
+                self.addCleanup(shutil.rmtree, os.path.dirname(path), True)
+                self.assertTrue(temporary)
+                self.assertFalse(path.startswith(home))
+
     def test_a_temporary_download_is_announced(self):
         self.assertIn("temporary folder", load.storage_note(True)["storage_note"])
 
@@ -407,6 +452,9 @@ class SublayerTest(unittest.TestCase):
 
     def test_file_name_is_safe_for_disk(self):
         self.assertNotIn("/", file_slug("amenity=cafe/../etc", load.FALLBACK_STEM))
+        self.assertEqual(
+            (file_slug("CON", "osm"), file_slug("com1", "osm"), file_slug("cone", "osm")), ("_CON", "_com1", "cone")
+        )
 
     def test_geometry_options_match_the_tool_schema(self):
         schema = {item["name"]: item for item in download_osm.DownloadOsmTool().params_schema}
@@ -649,6 +697,12 @@ OUT_OF_MEMORY = (
     b'<?xml version="1.0"?><osm version="0.6"><remark> runtime error: Query run out of memory '
     b"using about 2048 MB of RAM. </remark></osm>"
 )
+DATABASE_DOWN = (
+    b'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN">\n'
+    b'<html xmlns="http://www.w3.org/1999/xhtml"><body><p><strong style="color:#FF0000">Error</strong>: '
+    b"runtime error: open64: 2 No such file or directory /opt/osm/db//osm3s_osm_base Unix_Socket::7 </p></body></html>"
+)
+BANNED = b'{"error": "Your queries are permanently banned from overpass-api.de."}'
 PARSE_ERROR = (
     b"<html><body><p>The data included in this document is from www.openstreetmap.org.</p>"
     b'<p><strong style="color:#FF0000">Error</strong>: line 1: parse error: Unknown type &quot;nod&quot; </p>'
@@ -660,10 +714,16 @@ class _Servers:
     def __init__(self, answers):
         self.answers = answers
         self.asked = []
+        self.waits = []
 
-    def send(self, request, payload=None, feedback=None, on_progress=None):
+    def send(self, request, payload=None, feedback=None, on_progress=None, on_data=None, idle_timeout_s=0):
         self.asked.append(payload)
-        return self.answers[len(self.asked) - 1]
+        self.waits.append(idle_timeout_s)
+        answer = self.answers[min(len(self.asked), len(self.answers)) - 1]
+        if on_data is None:
+            return answer
+        on_data(answer.body, answer.status)
+        return replace(answer, body=b"")
 
 
 class MirrorTest(unittest.TestCase):
@@ -671,7 +731,12 @@ class MirrorTest(unittest.TestCase):
 
     def _fetch(self, *answers, urls=URLS, feedback=None):
         servers = _Servers(answers)
-        with mock.patch.object(fetch, "send", servers.send), mock.patch.object(fetch, "QgsMessageLog"):
+        self.slept = []
+        with (
+            mock.patch.object(fetch, "send", servers.send),
+            mock.patch.object(fetch, "QgsMessageLog"),
+            mock.patch.object(fetch, "SLEEP", self.slept.append),
+        ):
             try:
                 return fetch.fetch_anywhere("[out:xml];node(1);out body;", urls, feedback), servers
             except ValueError as failure:
@@ -685,6 +750,10 @@ class MirrorTest(unittest.TestCase):
             Answer(status=200, body=BUSY_REMARK),
             Answer(status=200, body=TIMED_OUT_ANSWER),
             Answer(status=200, body=b"<html>The server is probably too busy to handle your request.</html>"),
+            Answer(status=200, body=DATABASE_DOWN),
+            Answer(status=200, body=BANNED),
+            Answer(status=0, body=b""),
+            Answer(status=0, failed=True, error="Operation canceled", timed_out=True),
         )
         for first in unanswered:
             with self.subTest(first=first):
@@ -729,16 +798,106 @@ class MirrorTest(unittest.TestCase):
         self.assertIn("Gateway Timeout", str(failure))
         self.assertIn("mirror.test", str(failure))
 
-    def test_only_the_public_server_has_a_mirror(self):
+    def test_every_mirror_that_failed_is_named(self):
+        busy = Answer(status=504, failed=True, error="Gateway Timeout")
+        failure, servers = self._fetch(busy, busy, busy, urls=(*self.URLS, "https://second.test/api/interpreter"))
+        self.assertEqual(len(servers.asked), 3)
+        self.assertIn("mirror.test, second.test", str(failure))
+
+    def test_a_server_whose_database_is_down_is_quoted_and_not_blamed_on_the_query(self):
+        failure, _ = self._fetch(Answer(status=200, body=DATABASE_DOWN), urls=(OVERPASS_URL,))
+        self.assertIn("runtime error: open64: 2 No such file or directory", str(failure))
+        self.assertIn("Do not rewrite the query", str(failure))
+        self.assertNotIn("DOCTYPE", str(failure))
+
+    def test_a_reply_qgis_dropped_at_its_own_timeout_reads_as_no_answer(self):
+        failure, _ = self._fetch(Answer(status=0, body=b""), urls=(OVERPASS_URL,))
+        self.assertIn("QGIS network timeout", str(failure))
+
+    def test_a_background_download_outlasts_the_quiet_minute_and_reports_its_bytes(self):
+        working = mock.Mock(isCanceled=lambda: False)
+        text, servers = self._fetch(Answer(status=200, body=CAFES), feedback=working)
+        self.assertEqual(text, CAFES.decode())
+        self.assertEqual(servers.waits, [fetch.QUIET_SECONDS])
+        self.assertGreater(fetch.QUIET_SECONDS, overpass.QUERY_TIMEOUT_SEC)
+        working.setProcessedCount.assert_called_with(len(CAFES))
+
+    def test_a_download_over_the_limit_stops_while_it_arrives(self):
+        working = mock.Mock(isCanceled=lambda: False)
+        with mock.patch.object(fetch, "MAX_BYTES", len(CAFES) - 1):
+            failure, servers = self._fetch(Answer(status=200, body=CAFES), feedback=working)
+        self.assertIn("over", str(failure).lower() + " over")
+        self.assertIn("limit", str(failure))
+        self.assertEqual(len(servers.asked), 1)
+
+    def test_a_full_server_is_asked_again_after_a_pause(self):
+        full = Answer(status=502, failed=True, error="server replied with status code 502")
+        working = mock.Mock(isCanceled=lambda: False)
+        text, servers = self._fetch(full, full, full, full, Answer(status=200, body=CAFES), feedback=working)
+        self.assertEqual(text, CAFES.decode())
+        self.assertEqual(len(servers.asked), 5, "two rounds over both servers, then the answer")
+        pauses = fetch.RETRY_PAUSES_S[:2]
+        self.assertAlmostEqual(sum(self.slept), sum(pauses), delta=fetch.POLL_S * len(pauses))
+
+    def test_the_pauses_run_out_and_the_failure_is_reported(self):
+        full = Answer(status=502, failed=True, error="server replied with status code 502")
+        failure, servers = self._fetch(full, feedback=mock.Mock(isCanceled=lambda: False))
+        self.assertEqual(len(servers.asked), len(self.URLS) * (len(fetch.RETRY_PAUSES_S) + 1))
+        self.assertIn("502", str(failure))
+        self.assertIn("mirror.test", str(failure))
+
+    def test_only_a_server_that_said_it_is_full_is_asked_again(self):
+        not_full = (
+            Answer(status=200, body=TIMED_OUT_ANSWER),
+            Answer(status=200, body=DATABASE_DOWN),
+            Answer(status=0, failed=True, error="Operation canceled", timed_out=True),
+            Answer(status=0, failed=True, error="Host not found"),
+        )
+        for answer in not_full:
+            with self.subTest(answer=answer):
+                failure, servers = self._fetch(answer, feedback=mock.Mock(isCanceled=lambda: False))
+                self.assertIsInstance(failure, ValueError)
+                self.assertEqual((len(servers.asked), self.slept), (len(self.URLS), []))
+        timed_out, _ = self._fetch(not_full[2], feedback=mock.Mock(isCanceled=lambda: False))
+        self.assertIn(f"timed out after {fetch.QUIET_SECONDS} s", str(timed_out))
+
+    def test_one_full_server_is_enough_to_ask_again(self):
+        full = Answer(status=200, body=BUSY_REMARK)
+        down = Answer(status=200, body=DATABASE_DOWN)
+        text, servers = self._fetch(
+            full, down, Answer(status=200, body=CAFES), feedback=mock.Mock(isCanceled=lambda: False)
+        )
+        self.assertEqual((text, len(servers.asked)), (CAFES.decode(), 3))
+
+    def test_the_main_thread_fallback_never_sleeps(self):
+        full = Answer(status=502, failed=True, error="server replied with status code 502")
+        _failure, servers = self._fetch(full)
+        self.assertEqual((len(servers.asked), self.slept), (len(self.URLS), []))
+
+    def test_a_stop_during_the_pause_ends_the_retries(self):
+        state = {"stopped": False}
+        stopping = mock.Mock(isCanceled=lambda: state["stopped"])
+        full = Answer(status=502, failed=True, error="server replied with status code 502")
+        servers = _Servers((full,))
+        with (
+            mock.patch.object(fetch, "send", servers.send),
+            mock.patch.object(fetch, "QgsMessageLog"),
+            mock.patch.object(fetch, "SLEEP", lambda _seconds: state.update(stopped=True)),
+            self.assertRaises(ValueError),
+        ):
+            fetch.fetch_anywhere("[out:xml];node(1);out body;", self.URLS, stopping)
+        self.assertEqual(len(servers.asked), len(self.URLS))
+
+    def test_only_the_public_server_has_mirrors(self):
         with mock.patch.object(overpass, "endpoint", return_value=overpass.DEFAULT_ENDPOINT):
-            self.assertEqual(overpass.endpoints(), (overpass.DEFAULT_ENDPOINT, overpass.FALLBACK_ENDPOINT))
+            self.assertEqual(overpass.endpoints(), (overpass.DEFAULT_ENDPOINT, *overpass.FALLBACK_ENDPOINTS))
         with mock.patch.object(overpass, "endpoint", return_value="https://overpass.example.org/api/interpreter"):
             self.assertEqual(overpass.endpoints(), ("https://overpass.example.org/api/interpreter",))
 
     def test_every_overpass_host_is_one_the_connector_names(self):
         sources = pathlib.Path(overpass.__file__).parents[1] / "data" / "sources"
         hosts = json.loads((sources / f"{overpass.CONNECTOR}.json").read_text(encoding="utf-8"))["hosts"]
-        for url in (overpass.DEFAULT_ENDPOINT, overpass.FALLBACK_ENDPOINT):
+        for url in (overpass.DEFAULT_ENDPOINT, *overpass.FALLBACK_ENDPOINTS):
             self.assertIn(urlsplit(url).hostname, hosts)
 
 
@@ -927,7 +1086,7 @@ class NothingFoundTest(unittest.TestCase):
 
     def test_a_name_that_matched_nothing_says_how_names_are_matched_and_offers_the_geocoder(self):
         message = self._message(territory.Territory(area="Berlin, Germany"))
-        self.assertIn("'Berlin, Germany' does not", message)
+        self.assertIn("'Berlin, Germany' is read as Berlin inside Germany", message)
         self.assertIn("Settings → Geocoding", message)
         self.assertNotIn("Settings → Geocoding", self._message(territory.Territory(area="Berlin"), PHOTON_SERVICE))
 

@@ -7,18 +7,28 @@ from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_FEATURE_VALUES, SAFETY_DESTRUCTIVE, SAFETY_WRITE, BaseTool
 from ai_agent.qgis_tools.common.background import Background
 from ai_agent.qgis_tools.common.expressions import refuse_unsafe_functions
-from ai_agent.qgis_tools.processing.background_run import ProcessingInBackground, runs_in_background
+from ai_agent.qgis_tools.processing.background_run import ProcessingInBackground, repair_hint, runs_in_background
 from ai_agent.qgis_tools.processing.deadline import DeadlineFeedback
-from ai_agent.qgis_tools.processing.destinations import check_destinations, database_destinations, destination_values
+from ai_agent.qgis_tools.processing.destinations import (
+    check_destinations,
+    database_destinations,
+    destination_values,
+    make_output_folders,
+    name_layer_outputs,
+    with_full_paths,
+)
 from ai_agent.qgis_tools.processing.effects import (
     contacts_network,
     creates_folders,
     needs_own_confirmation,
     writes_external_data,
 )
+from ai_agent.qgis_tools.processing.preflight import check_expressions, check_layer_kinds, match_fields
 from ai_agent.qgis_tools.processing.units import check_distance_units
 from ai_agent.qgis_tools.processing.utils import (
     apply_output_name,
+    check_layers_exist,
+    check_output_name_free,
     check_parameter_names,
     check_parameter_values,
     coerce_parameters,
@@ -26,6 +36,7 @@ from ai_agent.qgis_tools.processing.utils import (
     empty_output_warnings,
     expression_texts,
     find_algorithm,
+    layer_destination_names,
     normalize_output,
     project_layer_ids,
 )
@@ -92,13 +103,15 @@ class RunProcessingTool(BaseTool):
     ]
 
     def prepare(self, params: dict[str, Any]) -> dict[str, Any]:
-        algorithm, prepared = self._prepare(params)
+        algorithm, prepared, output_name = self._prepare(params)
+        check_output_name_free(output_name)
         destination_names = destination_parameter_names(algorithm)
         check_destinations(prepared, bool(params.get("overwrite_outputs")), destination_names)
         return {
             **params,
             "algorithm_id": algorithm.id(),
             "parameters": prepared,
+            **({"output_name": output_name} if output_name else {}),
             "_destination_names": destination_names,
             "_algorithm_security_risk": _security_risk(algorithm),
         }
@@ -145,11 +158,10 @@ class RunProcessingTool(BaseTool):
         return "\n".join(lines)
 
     def start(self, params: dict[str, Any]) -> Background | None:
-        algorithm, prepared, load_output = self._ready(params)
+        algorithm, prepared, load_output, output_name = self._ready(params)
         if not runs_in_background(algorithm):
             return None
         self._get_runner(load_output)
-        output_name = params.get("output_name") or ""
         layers_before = project_layer_ids()
         return ProcessingInBackground(
             algorithm.id(),
@@ -160,40 +172,52 @@ class RunProcessingTool(BaseTool):
         )
 
     def execute(self, params: dict[str, Any]) -> dict[str, Any]:
-        algorithm, prepared, load_output = self._ready(params)
+        algorithm, prepared, load_output, output_name = self._ready(params)
         runner = self._get_runner(load_output)
         feedback = DeadlineFeedback(limits.tool_seconds())
         layers_before = project_layer_ids()
         try:
             # runAndLoadResults swaps the destinations for objects JSON cannot hold: it gets its own copy.
             result = runner(algorithm.id(), dict(prepared), feedback=feedback)
-        except Exception:
+        except Exception as err:
             if feedback.timed_out:
                 raise TimeoutError(feedback.timeout_message()) from None
+            hint = repair_hint(algorithm, prepared, str(err))
+            if hint:
+                raise RuntimeError(f"{err} {hint}") from None
             raise
         if feedback.timed_out:
             raise TimeoutError(feedback.timeout_message())
-        return _payload(algorithm.id(), prepared, load_output, result, params.get("output_name") or "", layers_before)
+        return _payload(algorithm.id(), prepared, load_output, result, output_name, layers_before)
 
-    def _ready(self, params: dict[str, Any]) -> tuple[Any, dict[str, Any], bool]:
-        algorithm, prepared = self._prepare(params)
+    def _ready(self, params: dict[str, Any]) -> tuple[Any, dict[str, Any], bool, str]:
+        algorithm, prepared, output_name = self._prepare(params)
+        # Only now: while the plan was queued, a layer an earlier step makes did not exist yet.
+        check_layers_exist(algorithm, prepared)
         destination_names = destination_parameter_names(algorithm)
         check_destinations(prepared, bool(params.get("overwrite_outputs")), destination_names)
-        return algorithm, prepared, self._resolve_load_output(params)
+        make_output_folders(prepared, destination_names)
+        return algorithm, prepared, self._resolve_load_output(params), output_name
 
     @staticmethod
-    def _prepare(params: dict[str, Any]) -> tuple[Any, dict[str, Any]]:
+    def _prepare(params: dict[str, Any]) -> tuple[Any, dict[str, Any], str]:
         algorithm = find_algorithm(params.get("algorithm_id") or "")
         arguments = params.get("parameters")
         if not isinstance(arguments, dict):
             raise ValueError("The parameters argument must be an object.")
         check_parameter_names(algorithm, arguments)
-        prepared = coerce_parameters(algorithm, arguments)
+        prepared = match_fields(algorithm, coerce_parameters(algorithm, arguments))
+        prepared, output_name = name_layer_outputs(
+            prepared, layer_destination_names(algorithm), str(params.get("output_name") or "")
+        )
+        prepared = with_full_paths(prepared, destination_parameter_names(algorithm))
         for name, text in expression_texts(algorithm, prepared):
             refuse_unsafe_functions(text, name)
         check_parameter_values(algorithm, prepared)
+        check_layer_kinds(algorithm, prepared)
+        check_expressions(algorithm, prepared)
         check_distance_units(algorithm, prepared)
-        return algorithm, prepared
+        return algorithm, prepared, output_name
 
     @staticmethod
     def _resolve_load_output(params: dict[str, Any]) -> bool:

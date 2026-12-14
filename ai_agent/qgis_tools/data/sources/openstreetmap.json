@@ -13,6 +13,7 @@
   "licence": "ODbL, credit OpenStreetMap contributors",
   "hosts": [
     "overpass-api.de",
+    "maps.vk.com",
     "overpass.private.coffee",
     "tile.openstreetmap.org"
   ],

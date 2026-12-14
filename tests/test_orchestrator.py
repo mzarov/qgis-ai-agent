@@ -1026,6 +1026,14 @@ class PlanProgressTest(unittest.TestCase):
             ],
         )
 
+    def test_a_step_skipped_after_a_failure_or_stopped_is_not_a_call_of_its_tool(self):
+        noted = []
+        self.orchestrator.usage = SimpleNamespace(note=lambda kind, name="": noted.append((kind, name)))
+        for error in ("Not run because the earlier planned step 'run_processing' failed.", "The run was stopped."):
+            self.orchestrator.agent.last_tool_error = error
+            self.orchestrator.on_tool_finished("set_symbol", False, "")
+        self.assertEqual(noted, [])
+
 
 class FailureWordsTest(unittest.TestCase):
     def test_network_failures_read_as_plain_sentences(self):

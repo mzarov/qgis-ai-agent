@@ -292,6 +292,18 @@ class LayerIdentityTest(unittest.TestCase):
             find_layer_by_name("roads")
         self.assertIn("ambiguous", str(caught.exception))
 
+    def test_a_file_extension_or_a_type_beside_the_name_still_finds_the_layer(self):
+        cities = NamedLayer("cities_1", "Cities")
+        project = LayerProject([cities, NamedLayer("roads_1", "Roads")])
+        layers_module.QgsProject = type("ProjectHolder", (), {"instance": staticmethod(lambda: project)})
+        for written in ("cities.shp", "Cities (point)", "CITIES.GPKG"):
+            with self.subTest(written=written):
+                self.assertIs(find_layer_by_name(written), cities)
+
+    def test_a_missing_layer_is_told_that_queued_layers_come_after_apply(self):
+        with self.assertRaisesRegex(ValueError, "Layer not found: 'Buffered'.*apply_now"):
+            find_layer_by_name("Buffered")
+
     def test_layer_id_selects_one_stable_target(self):
         self.assertIs(find_layer_by_id("roads_b"), self.second)
 

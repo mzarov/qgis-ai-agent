@@ -8,6 +8,31 @@ from qgis.PyQt.QtCore import QMetaType
 PARTIAL_COMMIT_NOTE = "The data source may already contain partial changes; inspect it before retrying."
 TRUE_WORDS = frozenset({"true", "yes", "1"})
 FALSE_WORDS = frozenset({"false", "no", "0"})
+OPEN_EDITS = (
+    "Layer '{name}' is in editing mode with a session the user opened in QGIS. Ask them to save or "
+    "cancel those edits, then plan this step again."
+)
+NOT_EDITABLE = (
+    "Layer '{name}' cannot be edited: its source is read-only or does not support this change "
+    "(a delimited text file, a web service, a virtual layer). Export it to a GeoPackage with "
+    "export_layer and edit that copy."
+)
+
+
+def refuse_uneditable(layer: Any, capability: Any, refusal: str = NOT_EDITABLE) -> None:
+    # Checked while the step is queued: at Apply the user has confirmed, and the steps after a failure are skipped.
+    try:
+        editing = layer.isEditable() is True
+    except Exception:
+        editing = False
+    if editing:
+        raise ValueError(OPEN_EDITS.format(name=layer.name()))
+    try:
+        supported = layer.supportsEditing() is not False and bool(layer.dataProvider().capabilities() & capability)
+    except Exception:
+        return
+    if not supported:
+        raise ValueError(refusal.format(name=layer.name()))
 
 
 def boolean_word(value: Any) -> bool:

@@ -19,6 +19,7 @@ from ai_agent.qgis_tools.common.layers import (
     layer_kind,
     safe_extent,
     suggest_metric_crs,
+    target_reference,
 )
 from ai_agent.qgis_tools.common.renderers import style_block
 
@@ -60,7 +61,7 @@ class DescribeLayerTool(BaseTool):
         return tr_n("%n feature(s)", int(count)) if isinstance(count, int) else ""
 
     def execute(self, params: dict[str, Any]) -> dict[str, Any]:
-        layer = find_layer_by_name(params.get("layer_name") or "")
+        layer = find_layer_by_name(target_reference(params))
         result: dict[str, Any] = {
             "name": (layer.name() or "").strip(),
             "layer_id": layer_identifier(layer),

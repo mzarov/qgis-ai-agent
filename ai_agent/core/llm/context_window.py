@@ -2,7 +2,7 @@ import json
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
-from ai_agent.core.llm.client import build_network_request, build_request
+from ai_agent.core.llm.client import build_network_request, build_request, resolve_endpoint
 from ai_agent.core.settings import get_context_window, get_detected_context_window
 from ai_agent.i18n import tr
 from ai_agent.qgis_tools.common.network import Answer, send
@@ -12,7 +12,11 @@ AUTO_COMPACT_SHARE = 0.9
 DETECT_TIMEOUT = 5
 OLLAMA_PORT = 11434
 LMSTUDIO_PORT = 1234
-WINDOW_KEYS = ("context_length", "max_model_len", "context_window", "max_context_length")
+# LM Studio reports the model's maximum beside the window it was loaded with: the loaded one is what answers.
+WINDOW_KEYS = ("loaded_context_length", "context_length", "max_model_len", "context_window", "max_context_length")
+# A first request is about 4 000 tokens, and every loaded skill adds its rules and tool schemas.
+WORKABLE_WINDOW = 16_000
+WORKABLE_WINDOW_LABEL = f"{WORKABLE_WINDOW:,}".replace(",", " ")
 LISTING_KEYS = ("data", "models")
 NAME_KEYS = ("id", "name", "model")
 MAX_LISTED = 2000
@@ -105,7 +109,7 @@ def _name_of(entry: Any) -> str:
 
 
 def _server(overrides: dict[str, Any]) -> tuple[str, dict[str, str], str]:
-    endpoint, headers, model = build_request(
+    _endpoint, headers, model = build_request(
         overrides.get("url_override"),
         overrides.get("key_override"),
         overrides.get("auth_type_override"),
@@ -113,8 +117,7 @@ def _server(overrides: dict[str, Any]) -> tuple[str, dict[str, str], str]:
         overrides.get("dialect_override"),
         overrides.get("extra_headers_override"),
     )
-    base = str(overrides.get("url_override") or "").rstrip("/") or endpoint.rsplit("/", 2)[0]
-    return base, headers, model
+    return resolve_endpoint(overrides.get("url_override")), headers, model
 
 
 def _from_models_list(base: str, headers: dict[str, str], model: str, verify: Any, feedback: Any) -> int:
@@ -128,6 +131,10 @@ def _from_models_list(base: str, headers: dict[str, str], model: str, verify: An
 def _from_ollama(base: str, headers: dict[str, str], model: str, verify: Any, feedback: Any) -> int:
     if urlsplit(base).port != OLLAMA_PORT:
         return 0
+    running = _request(f"{_root(base)}/api/ps", headers, verify, feedback).get("models")
+    for entry in running if isinstance(running, list) else []:
+        if isinstance(entry, dict) and model in (entry.get("name"), entry.get("model")) and _window_in(entry):
+            return _window_in(entry)
     shown = _request(f"{_root(base)}/api/show", headers, verify, feedback, {"model": model})
     for line in str(shown.get("parameters") or "").splitlines():
         name, _, value = line.strip().partition(" ")

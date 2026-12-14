@@ -1,11 +1,11 @@
 from typing import Any
 
-from qgis.core import QgsVectorLayer
+from qgis.core import Qgis, QgsVectorLayer
 
 from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_DESTRUCTIVE, BaseTool
 from ai_agent.qgis_tools.common import params
-from ai_agent.qgis_tools.common.editing import edit_session
+from ai_agent.qgis_tools.common.editing import edit_session, refuse_uneditable
 from ai_agent.qgis_tools.common.expressions import build_request
 from ai_agent.qgis_tools.common.layers import bind_layer_reference, find_layer_by_id, find_layer_by_name
 from ai_agent.qgis_tools.edit.pinned import pinned_features
@@ -47,6 +47,7 @@ class DeleteFeaturesTool(BaseTool):
 
     def prepare(self, params: dict[str, Any]) -> dict[str, Any]:
         layer = _require_vector(params.get("layer_name") or "", params.get("layer_id") or "")
+        refuse_uneditable(layer, Qgis.VectorProviderCapability.DeleteFeatures)
         ids = _matched_ids(layer, params.get("filter") or "")
         prepared = bind_layer_reference(params, layer)
         prepared["matched_estimate"] = len(ids)

@@ -526,6 +526,32 @@ class GisWorkflowsTest(unittest.TestCase):
         self.assertGreater(len(ticks), 2, "the main thread was blocked while the algorithm ran")
         self.assertEqual(self.project.mapLayersByName("Buffered")[0].featureCount(), MANY_POINTS)
 
+    def test_a_step_stopped_by_an_invalid_geometry_runs_on_a_repaired_copy(self):
+        bow_tie = "POLYGON ((0 0, 20 20, 20 0, 0 20, 0 0))"
+        zones = QgsVectorLayer("Polygon?crs=EPSG:3857", "zones", "memory")
+        feature = QgsFeature(zones.fields())
+        feature.setGeometry(QgsGeometry.fromWkt(bow_tie))
+        zones.dataProvider().addFeatures([feature])
+        spots = QgsVectorLayer("Point?crs=EPSG:3857", "spots", "memory")
+        for wkt in ("POINT (2 10)", "POINT (10 2)"):
+            spot = QgsFeature(spots.fields())
+            spot.setGeometry(QgsGeometry.fromWkt(wkt))
+            spots.dataProvider().addFeatures([spot])
+        self.project.addMapLayers([zones, spots])
+        batch = WriteBatch(ToolExecutor())
+        arguments = {
+            "algorithm_id": "native:clip",
+            "parameters": {"INPUT": "spots", "OVERLAY": "zones"},
+            "output_name": "Clipped spots",
+        }
+        batch.add(ToolCall("clip", "run_processing", arguments))
+        result = self._applied(batch)[0]
+        self.assertTrue(result.ok, result.payload)
+        self.assertIn("ran on a repaired copy", " ".join(result.payload["warnings"]))
+        self.assertEqual(self.project.mapLayersByName("Clipped spots")[0].featureCount(), 1)
+        self.assertEqual(next(zones.getFeatures()).geometry().asWkt(), QgsGeometry.fromWkt(bow_tie).asWkt())
+        self.assertEqual(len(self.project.mapLayers()), 4, "the repaired copy stayed in the project")
+
     def test_a_background_algorithm_past_the_tool_timeout_is_stopped_with_the_limit_named(self):
         batch = WriteBatch(ToolExecutor())
         arguments = {"algorithm_id": "native:buffer", "parameters": {"INPUT": self.layer.id(), "DISTANCE": 10}}
@@ -1422,6 +1448,9 @@ class GisWorkflowsTest(unittest.TestCase):
         square = "POLYGON ((-500 -500, 500 -500, 500 500, -500 500, -500 -500))"
         zones, _ = self._shapes("zones", "Polygon?crs=EPSG:3857", [square])
         self.assertEqual(parse_color("#ff000080").getRgb(), (255, 0, 0, 128))
+        self.assertEqual(parse_color("rgb(31, 120, 180)").getRgb(), (31, 120, 180, 255))
+        self.assertEqual(parse_color("RGBA(255,0,0,0.5)").getRgb(), (255, 0, 0, 128))
+        self.assertEqual(parse_color("rgba(255, 0, 0, 64)").getRgb(), (255, 0, 0, 64))
         outline = {"stroke_color": "black", "stroke_width": 3}
         self._run("set_symbol", layer_name="zones", properties={"color": "#ff000080", **outline})
         image = self._drawn(zones, 1000)

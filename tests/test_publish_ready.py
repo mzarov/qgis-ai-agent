@@ -129,7 +129,7 @@ class EscapeHatchTest(unittest.TestCase):
             for number, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1)
             if "nosec" in line
         ]
-        self.assertEqual(suppressions, ["qgis_tools/python/sandbox.py:70"])
+        self.assertEqual(suppressions, ["qgis_tools/python/sandbox.py:152"])
 
     def test_the_tool_running_code_asks_the_user_first(self):
         from ai_agent.qgis_tools.base import SAFETY_DESTRUCTIVE

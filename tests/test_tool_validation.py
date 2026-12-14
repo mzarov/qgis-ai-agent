@@ -99,6 +99,14 @@ class ToolArgumentValidationTest(unittest.TestCase):
         self.assertEqual(params["limit"], "10")
         self.assertEqual(params["opacity"], "0.25")
 
+    def test_an_object_sent_as_json_text_is_kept_parsed(self):
+        schema = [{"name": "parameters", "type": "object"}, {"name": "values", "type": "array"}]
+        params = {"parameters": '{"INPUT": "roads"}', "values": "[1, 2]"}
+        validate_parameters(params, schema)
+        self.assertEqual(params, {"parameters": {"INPUT": "roads"}, "values": [1, 2]})
+        with self.assertRaisesRegex(ValueError, "'parameters' must be a object"):
+            validate_parameters({"parameters": "roads"}, schema)
+
     def test_domain_specific_array_values_and_property_coercions_remain_supported(self):
         validate_parameters({"values": [1, 2, None]}, get_tool_by_name("set_categories").params_schema)
         validate_parameters(

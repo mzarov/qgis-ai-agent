@@ -105,6 +105,9 @@ class ExportPathTest(unittest.TestCase):
             _checked_path("/no/such/folder/data.gpkg")
         self.assertIn("does not exist", str(caught.exception))
 
+    def test_a_bare_file_name_is_written_to_the_home_folder_of_an_unsaved_project(self):
+        self.assertEqual(_checked_path("roads.gpkg"), os.path.join(os.path.expanduser("~"), "roads.gpkg"))
+
     def test_the_suffix_is_read_case_insensitively(self):
         self.assertEqual(_suffix("/tmp/DATA.GeoJSON"), ".geojson")
 

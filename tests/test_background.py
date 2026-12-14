@@ -196,5 +196,152 @@ class StopAfterTheWorkTest(unittest.TestCase):
         self.assertEqual(made, [{"OUTPUT": "Centroids_id"}])
 
 
+class _Signal:
+    def connect(self, slot):
+        self.slot = slot
+
+
+class _Task:
+    made: list["_Task"] = []
+
+    def __init__(self, algorithm, parameters, context, feedback, flags):
+        self.algorithm, self.parameters = algorithm, dict(parameters)
+        self.progressChanged, self.executed = _Signal(), _Signal()
+        _Task.made.append(self)
+
+    def isCanceled(self):
+        return False
+
+    def cancel(self):
+        self.cancelled = True
+
+
+class _Source:
+    def __init__(self, name, kind="source"):
+        self._name, self._kind = name, kind
+
+    def name(self):
+        return self._name
+
+    def type(self):
+        return self._kind
+
+
+class _Overlay:
+    @staticmethod
+    def parameterDefinitions():
+        return [_Source("INPUT"), _Source("OVERLAY"), _Source("OUTPUT", "sink")]
+
+
+class _Geometry:
+    def __init__(self, valid):
+        self._valid = valid
+
+    @staticmethod
+    def isNull():
+        return False
+
+    def isGeosValid(self):
+        return self._valid
+
+
+class _Zones:
+    @staticmethod
+    def name():
+        return "Zones"
+
+    @staticmethod
+    def id():
+        return "zones-id"
+
+    @staticmethod
+    def getFeature(feature_id):
+        return mock.Mock(geometry=lambda: _Geometry(feature_id != 1))
+
+
+# QGIS words this in its own language; the German text names no layer at all.
+INVALID = "Objekt (1) hat ungültige Geometrie. Bitte die Geometrie korrigieren."
+
+
+class InvalidGeometryTest(unittest.TestCase):
+    def setUp(self):
+        _Task.made = []
+        self.fixed, self.made, self.ended = object(), [], []
+        project = mock.Mock()
+        project.mapLayer.side_effect = lambda value: _Zones() if value == "zones-id" else None
+        self.registry = mock.Mock()
+        self.registry.createAlgorithmById.return_value = "the repair algorithm"
+        modules = {"processing": types.ModuleType("processing"), "processing.gui": None}
+        for patcher in (
+            mock.patch.object(background_run, "QgsProcessingAlgRunnerTask", _Task),
+            mock.patch.object(background_run.QgsProject, "instance", return_value=project),
+            mock.patch.object(background_run.QgsApplication, "processingRegistry", return_value=self.registry),
+            mock.patch.object(background_run.QgsApplication, "taskManager"),
+            mock.patch.dict(sys.modules, modules),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.addCleanup(background._RUNNING.clear)
+        parameters = {"INPUT": "points-id", "OVERLAY": "zones-id", "OUTPUT": "TEMPORARY_OUTPUT"}
+        self.work = ProcessingInBackground(
+            "native:clip", parameters, True, lambda out: self.made.append(out) or {"outputs": out}, 60
+        )
+        self.work.finished.connect(self.ended.append)
+        self.work._algorithm, self.work._context = _Overlay(), mock.Mock()
+        self.work._context.takeResultLayer.return_value = self.fixed
+
+    def fail_on_zones(self):
+        self.work._feedback.errors.append(INVALID)
+        self.work._executed(False, {})
+
+    def test_the_step_runs_again_on_a_repaired_copy_and_says_so(self):
+        self.fail_on_zones()
+        repair = _Task.made[0]
+        self.assertEqual((repair.algorithm, repair.parameters["INPUT"]), ("the repair algorithm", "zones-id"))
+        self.registry.createAlgorithmById.assert_called_once_with("native:fixgeometries")
+        repair.executed.slot(True, {"OUTPUT": "Fixed_id"})
+        again = _Task.made[1]
+        self.assertIs(again.parameters["OVERLAY"], self.fixed)
+        self.assertEqual(again.parameters["INPUT"], "points-id")
+        again.executed.slot(True, {"OUTPUT": "Clipped_id"})
+        self.assertEqual(self.made, [{"OUTPUT": "Clipped_id"}])
+        self.assertIn("Layer 'Zones' has invalid geometries", self.ended[0]["warnings"][0])
+        self.assertIn("unchanged", self.ended[0]["warnings"][0])
+
+    def test_a_layer_is_repaired_once(self):
+        self.fail_on_zones()
+        _Task.made[0].executed.slot(True, {"OUTPUT": "Fixed_id"})
+        self.fail_on_zones()
+        self.assertEqual(len(_Task.made), 2, "the same layer was repaired again")
+        self.assertIn("ungültige Geometrie", str(self.ended[0]))
+
+    def test_a_repair_that_fails_or_is_stopped_ends_the_step(self):
+        self.fail_on_zones()
+        _Task.made[0].executed.slot(False, {})
+        self.assertEqual(len(_Task.made), 1)
+        self.assertIn('{"INPUT": "Zones"}, output_name="Zones fixed"', str(self.ended[0]))
+
+    def test_a_stop_during_the_repair_keeps_nothing(self):
+        self.fail_on_zones()
+        self.work.cancel()
+        self.assertTrue(_Task.made[0].cancelled)
+        _Task.made[0].executed.slot(True, {"OUTPUT": "Fixed_id"})
+        self.assertEqual((len(_Task.made), [str(outcome) for outcome in self.ended]), (1, [STOPPED]))
+
+    def test_any_other_failure_is_reported_as_it_is(self):
+        self.work._feedback.errors.append("Field 'pop' was not found in INPUT source")
+        self.work._executed(False, {})
+        self.assertEqual(_Task.made, [])
+        self.assertEqual(
+            str(self.ended[0]),
+            "There were errors executing the algorithm: Field 'pop' was not found in INPUT source",
+        )
+
+    def test_the_hint_names_the_layer_whose_feature_is_broken(self):
+        hint = background_run.repair_hint(_Overlay(), self.work._parameters, INVALID)
+        self.assertIn('{"INPUT": "Zones"}, output_name="Zones fixed"', hint)
+        self.assertEqual(background_run.repair_hint(_Overlay(), self.work._parameters, "Could not create layer 2"), "")
+
+
 if __name__ == "__main__":
     unittest.main()

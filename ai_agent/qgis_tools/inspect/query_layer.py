@@ -6,9 +6,9 @@ from ai_agent.i18n import tr, tr_n
 from ai_agent.qgis_tools.base import EGRESS_FEATURE_VALUES, SAFETY_READ, BaseTool
 from ai_agent.qgis_tools.common import params
 from ai_agent.qgis_tools.common.expressions import build_context, build_request
-from ai_agent.qgis_tools.common.layers import find_layer_by_name, layer_reference
-from ai_agent.qgis_tools.inspect.aggregates import AGGREGATE_FUNCTIONS
-from ai_agent.qgis_tools.inspect.queries import DEFAULT_ROW_LIMIT, run_aggregate, run_rows
+from ai_agent.qgis_tools.common.layers import find_layer_by_name, layer_reference, target_reference
+from ai_agent.qgis_tools.inspect.aggregates import AGGREGATE_FUNCTIONS, canonical
+from ai_agent.qgis_tools.inspect.queries import DEFAULT_ROW_LIMIT, refuse_failing_filter, run_aggregate, run_rows
 
 
 class QueryLayerTool(BaseTool):
@@ -105,14 +105,16 @@ class QueryLayerTool(BaseTool):
         return tr_n("%n feature(s) matched", int(payload.get("matched") or 0))
 
     def execute(self, params: dict[str, Any]) -> dict[str, Any]:
-        layer = find_layer_by_name(params.get("layer_name") or "")
+        layer = find_layer_by_name(target_reference(params))
         if not isinstance(layer, QgsVectorLayer):
             raise ValueError(f"Layer '{layer.name()}' is not a vector layer, it cannot be queried.")
 
         context = build_context(layer)
         request = build_request(params.get("filter") or "", layer)
         selected = _restrict_to_selection(layer, request) if params.get("selected_only") else None
-        aggregate = (params.get("aggregate") or "").strip().lower()
+        # Groups without a function are a count per group, as GROUP BY reads in SQL.
+        grouped = str(params.get("group_by") or "").strip()
+        aggregate = canonical(params.get("aggregate"), required=False) or ("count" if grouped else "")
 
         result: dict[str, Any] = layer_reference(layer)
         condition = (params.get("filter") or "").strip()
@@ -124,6 +126,8 @@ class QueryLayerTool(BaseTool):
             result.update(run_aggregate(layer, request, context, params, aggregate, selected))
         else:
             result.update(run_rows(layer, request, context, params))
+        if condition and not result.get("matched"):
+            refuse_failing_filter(layer, condition)
         return result
 
 

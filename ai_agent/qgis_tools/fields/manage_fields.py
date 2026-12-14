@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from typing import Any
 
-from qgis.core import QgsVectorLayer
+from qgis.core import Qgis, QgsVectorLayer
 
 from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_DESTRUCTIVE, SAFETY_WRITE, BaseTool
@@ -14,9 +14,12 @@ from ai_agent.qgis_tools.fields.schema import (
     build_field,
     build_virtual_field,
     checked_new_name,
+    field_kind,
     field_names,
     infer_virtual_type,
+    is_key_field,
     is_virtual_field,
+    refuse_fixed_schema,
     require_field_index,
     require_vector,
 )
@@ -75,10 +78,11 @@ class AddFieldTool(BaseTool):
         prepared = bind_layer_reference(params, layer)
         if expression:
             compile_expression(expression, name, layer)
-            kind = str(params.get("type") or "").strip().lower() or infer_virtual_type(layer, expression)
+            kind = field_kind(params.get("type")) or infer_virtual_type(layer, expression)
             build_virtual_field(name, kind)
             prepared["type"] = kind
         else:
+            refuse_fixed_schema(layer, Qgis.VectorProviderCapability.AddAttributes)
             build_field(name, params.get("type") or "text")
         prepared["name"] = name
         return prepared
@@ -96,7 +100,7 @@ class AddFieldTool(BaseTool):
         name = checked_new_name(layer, params.get("name"), stored=not expression)
         if expression:
             compile_expression(expression, name, layer)
-            kind = str(params.get("type") or "").strip().lower() or infer_virtual_type(layer, expression)
+            kind = field_kind(params.get("type")) or infer_virtual_type(layer, expression)
             index = layer.addExpressionField(expression, build_virtual_field(name, kind))
             if index < 0:
                 raise ValueError(f"QGIS refused to add virtual field '{name}'.")
@@ -143,7 +147,10 @@ class RenameFieldTool(BaseTool):
     def prepare(self, params: dict[str, Any]) -> dict[str, Any]:
         layer = _field_target(params)
         index = require_field_index(layer, params.get("name") or "")
-        checked_new_name(layer, params.get("new_name"), stored=not is_virtual_field(layer, index))
+        virtual = is_virtual_field(layer, index)
+        if not virtual:
+            refuse_fixed_schema(layer, Qgis.VectorProviderCapability.RenameAttributes)
+        checked_new_name(layer, params.get("new_name"), stored=not virtual)
         return bind_layer_reference(params, layer)
 
     def summarize_call(self, params: dict[str, Any]) -> str:
@@ -190,9 +197,13 @@ class DeleteFieldTool(BaseTool):
 
     def prepare(self, params: dict[str, Any]) -> dict[str, Any]:
         layer = _field_target(params)
-        require_field_index(layer, params.get("name") or "")
+        index = require_field_index(layer, params.get("name") or "")
         if len(field_names(layer)) <= 1:
             raise ValueError("This is the layer's only field — removing it would leave no attributes at all.")
+        if not is_virtual_field(layer, index):
+            refuse_fixed_schema(layer, Qgis.VectorProviderCapability.DeleteAttributes)
+            if is_key_field(layer, index):
+                raise ValueError(f"Field '{params.get('name')}' is the layer's primary key and cannot be removed.")
         return bind_layer_reference(params, layer)
 
     def summarize_call(self, params: dict[str, Any]) -> str:

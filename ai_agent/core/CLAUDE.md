@@ -203,9 +203,12 @@ UI signal → CoreOrchestrator → AgentLoop.start()
 17. **The transport retries, but only what is worth retrying.** `llm/retry.py`
     wraps every `_dispatch` in `call_model`: three attempts, five for an
     overloaded model (429, 503, 529 — waiting is what cures it), backoff 1.5, 4,
-    10, 20 s or the server's `Retry-After` (capped at 30 s), on 408/425/429 and every
-    status ≥ 500 (529 is Anthropic's overload), never on a 429 for an exhausted
-    quota, and on connection failures that came back **fast**
+    10, 20 s or the wait the server names in `Retry-After` or in the error body
+    (capped at 60 s), on 408/425/429 and every status ≥ 500 (529 is Anthropic's
+    overload), never for an exhausted quota or balance (`is_quota`: Gemini words
+    a per-minute limit as a quota, and only a short named wait makes it a rate
+    limit), never for a request larger than the model's window, and on
+    connection failures that came back **fast**
     (under `FAST_FAILURE_SECONDS`) — a fast failure is a reset or a refusal, a
     slow one is a timeout that would only time out again; a `ModelTimeout` is
     never retried. Never after a stream
@@ -224,7 +227,9 @@ UI signal → CoreOrchestrator → AgentLoop.start()
     answer without a status is a transport failure — a `ModelTimeout` naming the
     QGIS setting when it came at that limit. A failure that survives the retries leaves the
     worker as a `TurnFailure` (`llm/failure_kinds.py`): the message plus its
-    kind — connection, timeout, key, quota, busy, not found, setup, otherwise
+    kind — connection (with its cause for the statistics, `connection_refused`:
+    the Qt error number, never the text), timeout, key, quota, busy, not found,
+    context (the request does not fit the window), setup, otherwise
     `http_<status>_<provider code>` or the error's class with the plugin file
     and line, which only the statistics tell apart. The loop
     keeps the kind (`failure_kind`), `explain_run_failure`
@@ -259,12 +264,14 @@ UI signal → CoreOrchestrator → AgentLoop.start()
     `describe_layer` turn for them cost far more than the line. The briefing
     stays metadata; values come from tools.
 20. **Anthropic thinking follows the model generation.** `anthropic.thinking_config`:
-    Fable, Mythos and Opus 5.5 always think (no `disabled`, no `budget_tokens`);
+    Fable, Mythos, Opus 5.5, Sonnet 5.5 and Haiku 5.5 always think (no `disabled`,
+    no `budget_tokens`);
     the 4.6+ generation takes only `adaptive`; older models keep
     `budget_tokens`. `display: "summarized"` where the default is "omitted".
     Thinking blocks go back unchanged whenever the model may have produced
     them. Models that bind a thinking block to the exact conversation prefix
-    (Fable 5.1, Mythos 5.1, Opus 5.5) get `block_binding: drop_block` with the
+    (Fable and Mythos 5.1 and 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) get
+    `block_binding: drop_block` with the
     `thinking-binding-controls` beta on api.anthropic.com: the state message
     and compaction edit history every turn, so a mismatched block is dropped
     instead of failing the request. A turn cut off by `max_tokens` with tool

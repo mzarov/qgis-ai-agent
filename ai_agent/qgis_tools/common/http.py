@@ -10,6 +10,8 @@ from ai_agent.qgis_tools.common.network import send
 USER_AGENT = b"AI Agent (QGIS plugin)"
 JSON_TYPE = "application/json"
 MAX_JSON_BYTES = 8 * 1024 * 1024
+CLIENT_ERRORS = range(400, 500)
+RATE_LIMITED = 429
 
 
 def get_json(url: str, feedback: Any = None) -> Any:
@@ -39,6 +41,9 @@ def _send(url: str, body: bytes | None = None, feedback: Any = None) -> bytes:
     answer = send(request, body, feedback, progress)
     if answer.failed:
         reason = answer.error or "no answer"
+        if answer.status in CLIENT_ERRORS and answer.status != RATE_LIMITED:
+            # The service answered and said no: waiting does not change a wrong id or address.
+            raise ValueError(f"{_host(url)} refused the request with HTTP {answer.status}: {reason}.")
         raise ValueError(f"{_host(url)} did not answer: {reason}. The service may be busy — retry later.")
     return answer.body
 

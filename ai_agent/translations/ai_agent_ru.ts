@@ -76,7 +76,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="34"/>
+        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="35"/>
         <source>%n empty field(s)</source>
         <translation>
             <numerusform>%n пустое поле</numerusform>
@@ -95,9 +95,9 @@
     </message>
     <message numerus="yes">
         <location filename="ai_agent/core/orchestrator/presentation.py" line="85"/>
-        <location filename="ai_agent/qgis_tools/inspect/describe_layer.py" line="60"/>
-        <location filename="ai_agent/qgis_tools/inspect/sample_features.py" line="51"/>
-        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="201"/>
+        <location filename="ai_agent/qgis_tools/inspect/describe_layer.py" line="61"/>
+        <location filename="ai_agent/qgis_tools/inspect/sample_features.py" line="56"/>
+        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="204"/>
         <location filename="ai_agent/qgis_tools/osm/run_overpass.py" line="101"/>
         <location filename="ai_agent/qgis_tools/sql/create_sql_layer.py" line="51"/>
         <source>%n feature(s)</source>
@@ -117,8 +117,8 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="ai_agent/qgis_tools/inspect/get_selection.py" line="38"/>
-        <location filename="ai_agent/qgis_tools/inspect/select_features.py" line="59"/>
+        <location filename="ai_agent/qgis_tools/inspect/get_selection.py" line="37"/>
+        <location filename="ai_agent/qgis_tools/inspect/select_features.py" line="60"/>
         <source>%n feature(s) selected</source>
         <translation>
             <numerusform>выбран %n объект</numerusform>
@@ -127,7 +127,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="31"/>
+        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="32"/>
         <source>%n feature(s) with invalid geometry</source>
         <translation>
             <numerusform>%n объект с неверной геометрией</numerusform>
@@ -136,7 +136,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="32"/>
+        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="33"/>
         <source>%n feature(s) without geometry</source>
         <translation>
             <numerusform>%n объект без геометрии</numerusform>
@@ -145,7 +145,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="33"/>
+        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="34"/>
         <source>%n geometry duplicate(s)</source>
         <translation>
             <numerusform>%n дубликат геометрии</numerusform>
@@ -209,7 +209,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="ai_agent/qgis_tools/web/search_web.py" line="61"/>
+        <location filename="ai_agent/qgis_tools/web/search_web.py" line="68"/>
         <source>%n result(s)</source>
         <translation>
             <numerusform>%n результат</numerusform>
@@ -264,7 +264,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="ai_agent/qgis_tools/inspect/field_values.py" line="53"/>
+        <location filename="ai_agent/qgis_tools/inspect/field_values.py" line="55"/>
         <source>%n value(s)</source>
         <translation>
             <numerusform>%n значение</numerusform>
@@ -337,7 +337,7 @@
         <translation>Локальному серверу ключ не нужен.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="190"/>
+        <location filename="ai_agent/core/llm/client.py" line="208"/>
         <source>A non-local model endpoint must use HTTPS. Use an SSH tunnel to localhost for a trusted LAN server.</source>
         <translation>Нелокальная конечная точка модели должна использовать HTTPS. Для доверенного сервера в локальной сети используйте SSH-туннель на localhost.</translation>
     </message>
@@ -496,7 +496,7 @@
         <translation>Добавляю подложку «{0}» под остальные слои.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/fields/manage_fields.py" line="91"/>
+        <location filename="ai_agent/qgis_tools/fields/manage_fields.py" line="95"/>
         <source>Adding field '{0}' to '{1}'.</source>
         <translation>Добавляю поле «{0}» в «{1}».</translation>
     </message>
@@ -511,7 +511,7 @@
         <translation>Добавляю слой «{0}»{1}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/fields/manage_fields.py" line="90"/>
+        <location filename="ai_agent/qgis_tools/fields/manage_fields.py" line="94"/>
         <source>Adding virtual field '{0}' to '{1}'.</source>
         <translation>Добавляю виртуальное поле «{0}» в «{1}».</translation>
     </message>
@@ -577,7 +577,7 @@
         <translation>Аэрофотоснимки (актуальные)</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="139"/>
+        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="152"/>
         <source>Algorithm: {0}</source>
         <translation>Алгоритм: {0}</translation>
     </message>
@@ -863,12 +863,12 @@
         <translation>Отменить</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="75"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="80"/>
         <source>Cancel test</source>
         <translation>Отменить проверку</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="18"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="19"/>
         <source>Cancelling the connection test…</source>
         <translation>Отменяю проверку подключения…</translation>
     </message>
@@ -942,7 +942,7 @@
         <translation>Проверять результат после применения</translation>
     </message>
     <message numerus="yes">
-        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="68"/>
+        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="69"/>
         <source>Checked %n band(s)</source>
         <translation>
             <numerusform>Проверен %n канал</numerusform>
@@ -951,7 +951,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="72"/>
+        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="73"/>
         <source>Checked %n feature(s)</source>
         <translation>
             <numerusform>Проверен %n объект</numerusform>
@@ -960,7 +960,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="70"/>
+        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="71"/>
         <source>Checked the first %n feature(s)</source>
         <translation>
             <numerusform>Проверен первый %n объект</numerusform>
@@ -974,7 +974,7 @@
         <translation>Проверено: все шаги на месте.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="61"/>
+        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="62"/>
         <source>Checking layer '{0}' for data errors.</source>
         <translation>Проверяю слой «{0}» на ошибки в данных.</translation>
     </message>
@@ -989,7 +989,7 @@
         <translation>Проверяю изменения…</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="60"/>
+        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="61"/>
         <source>Checking the layer for data errors.</source>
         <translation>Проверяю слой на ошибки в данных.</translation>
     </message>
@@ -1075,7 +1075,7 @@
         <translation>Подключён</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="15"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="16"/>
         <source>Connected · {0} · {1}</source>
         <translation>Подключено · {0} · {1}</translation>
     </message>
@@ -1093,7 +1093,7 @@
         <translation>Подключение</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="19"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="20"/>
         <source>Connection test cancelled.</source>
         <translation>Проверка подключения отменена.</translation>
     </message>
@@ -1170,7 +1170,7 @@
         <translation>Не удалось сжать разговор: {0}</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/context_window.py" line="22"/>
+        <location filename="ai_agent/core/llm/context_window.py" line="26"/>
         <source>Could not reach the server to list its models.</source>
         <translation>Не удалось связаться с сервером, чтобы получить список моделей.</translation>
     </message>
@@ -1180,7 +1180,7 @@
         <translation>Сервис недоступен — проверьте подключение к интернету или прокси в QGIS.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="62"/>
+        <location filename="ai_agent/core/llm/client.py" line="68"/>
         <source>Could not reach {endpoint}: {reason}. Check the address, the network and the QGIS proxy settings.</source>
         <translation>Не удалось достучаться до {endpoint}: {reason}. Проверьте адрес, сеть и настройки прокси в QGIS.</translation>
     </message>
@@ -1292,17 +1292,17 @@
         <translation>Удалить…</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="73"/>
+        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="74"/>
         <source>Deleting features from '{0}'.</source>
         <translation>Удаляю объекты из «{0}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/fields/manage_fields.py" line="199"/>
+        <location filename="ai_agent/qgis_tools/fields/manage_fields.py" line="210"/>
         <source>Deleting field '{0}' from '{1}'.</source>
         <translation>Удаляю поле «{0}» из «{1}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="72"/>
+        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="73"/>
         <source>Deleting {0} feature(s) from '{1}'.</source>
         <translation>Удаляю объектов: {0} — из «{1}».</translation>
     </message>
@@ -1323,7 +1323,7 @@
         <translation>Подробно</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="196"/>
+        <location filename="ai_agent/core/llm/client.py" line="214"/>
         <source>Do not put credentials in the API URL. Store the provider secret in the API key field instead.</source>
         <translation>Не добавляйте учётные данные в URL API. Сохраните секрет провайдера в поле API-ключа.</translation>
     </message>
@@ -1352,12 +1352,12 @@
         <translation>Скачай границы муниципалитетов Бразилии</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="196"/>
+        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="199"/>
         <source>Downloading '{0}' ({1}) from OSM in {2}, located with {3}.</source>
         <translation>Скачиваю из OSM «{0}» ({1}) в {2}, место ищу через {3}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="195"/>
+        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="198"/>
         <source>Downloading '{0}' ({1}) from OSM in {2}.</source>
         <translation>Скачиваю из OSM «{0}» ({1}) в {2}.</translation>
     </message>
@@ -1452,7 +1452,7 @@
         <translation>Английский</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="20"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="21"/>
         <source>Enter a model name from the provider.</source>
         <translation>Введите название модели, доступной у провайдера.</translation>
     </message>
@@ -1482,12 +1482,12 @@
         <translation>Эксперт</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/export_layer.py" line="129"/>
+        <location filename="ai_agent/qgis_tools/project/export_layer.py" line="136"/>
         <source>Exporting layer '{0}' to {1}.</source>
         <translation>Экспортирую слой «{0}» в {1}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/layout/export_layout.py" line="77"/>
+        <location filename="ai_agent/qgis_tools/layout/export_layout.py" line="78"/>
         <source>Exporting layout '{0}' to {1}.</source>
         <translation>Экспортирую макет «{0}» в {1}.</translation>
     </message>
@@ -1521,12 +1521,12 @@
         <translation>Будет добавлено объектов: {0}</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="93"/>
+        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="98"/>
         <source>Features to change: {0}</source>
         <translation>Будет изменено объектов: {0}</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="65"/>
+        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="66"/>
         <source>Features to delete: {0}</source>
         <translation>Будет удалено объектов: {0}</translation>
     </message>
@@ -1541,18 +1541,18 @@
         <translation>Файл: {0}</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="60"/>
+        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="61"/>
         <source>Filter: all, every feature is deleted</source>
         <translation>Фильтр: all — удаляются все объекты</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="227"/>
+        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="229"/>
         <source>Filter: none, every feature is changed</source>
         <translation>Фильтр не задан — меняются все объекты</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="62"/>
-        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="228"/>
+        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="63"/>
+        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="230"/>
         <source>Filter: {0}</source>
         <translation>Фильтр: {0}</translation>
     </message>
@@ -1788,7 +1788,12 @@
         <translation>Инструкции, которые агент подгружает под задачу сам. Наберите / в чате, чтобы вызвать навык вручную.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/agent/run_failure.py" line="46"/>
+        <location filename="ai_agent/core/agent/run_failure.py" line="59"/>
+        <source>It is larger than the model's context window. Start a new conversation, or load a local model with a context length of {window} tokens or more.</source>
+        <translation>Он больше контекстного окна модели. Начните новый диалог или загрузите локальную модель с длиной контекста от {window} токенов.</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/core/agent/run_failure.py" line="47"/>
         <source>It stayed busy through every retry. Try again in a minute.</source>
         <translation>Модель была занята при всех повторах. Попробуйте через минуту.</translation>
     </message>
@@ -1849,8 +1854,8 @@
     </message>
     <message>
         <location filename="ai_agent/qgis_tools/draw/draw_features.py" line="181"/>
-        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="58"/>
-        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="88"/>
+        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="59"/>
+        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="93"/>
         <source>Layer: {0}</source>
         <translation>Слой: {0}</translation>
     </message>
@@ -1994,7 +1999,7 @@
         <translation>Загружаю таблицу {0}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/add_db_layer.py" line="71"/>
+        <location filename="ai_agent/qgis_tools/project/add_db_layer.py" line="69"/>
         <source>Loading table {0}.{1} from the database.</source>
         <translation>Загружаю таблицу {0}.{1} из базы данных.</translation>
     </message>
@@ -2071,7 +2076,7 @@
         <translation>Модель</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/agent/run_failure.py" line="51"/>
+        <location filename="ai_agent/core/agent/run_failure.py" line="52"/>
         <source>Model or address not found</source>
         <translation>Модель или адрес не найдены</translation>
     </message>
@@ -2172,7 +2177,7 @@
         <translation>Новые слои: {0}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="94"/>
+        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="99"/>
         <source>New values:</source>
         <translation>Новые значения:</translation>
     </message>
@@ -2182,22 +2187,22 @@
         <translation>Ночные огни (VIIRS Black Marble 2016)</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="173"/>
+        <location filename="ai_agent/core/llm/client.py" line="191"/>
         <source>No API URL. Set one in Settings.</source>
         <translation>Не задан адрес API. Укажите его в настройках.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="45"/>
+        <location filename="ai_agent/core/llm/client.py" line="47"/>
         <source>No API key. Set one in Settings — or connect to a local model: an address on localhost needs no key.</source>
         <translation>Не задан ключ API. Укажите его в настройках — или подключитесь к локальной модели: адресу на localhost ключ не нужен.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/agent/run_failure.py" line="28"/>
+        <location filename="ai_agent/core/agent/run_failure.py" line="29"/>
         <source>No answer from {endpoint} in time. Try again, or pick a faster model.</source>
         <translation>{endpoint} не ответил вовремя. Повторите или выберите модель побыстрее.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/agent/run_failure.py" line="21"/>
+        <location filename="ai_agent/core/agent/run_failure.py" line="22"/>
         <source>No connection to the model</source>
         <translation>Нет связи с моделью</translation>
     </message>
@@ -2242,7 +2247,7 @@
         <translation>Заметок пока нет.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="144"/>
+        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="157"/>
         <source>No parameters.</source>
         <translation>Параметров нет.</translation>
     </message>
@@ -2287,7 +2292,7 @@
         <translation>Не обязателен</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="14"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="15"/>
         <source>Not tested yet.</source>
         <translation>Ещё не проверено.</translation>
     </message>
@@ -2410,12 +2415,12 @@
         <translation>Перезаписываю «{0}» текущим проектом.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/export_layer.py" line="128"/>
+        <location filename="ai_agent/qgis_tools/project/export_layer.py" line="135"/>
         <source>Overwriting {0} with exported layer '{1}'.</source>
         <translation>Перезаписываю {0} экспортированным слоем «{1}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/layout/export_layout.py" line="76"/>
+        <location filename="ai_agent/qgis_tools/layout/export_layout.py" line="77"/>
         <source>Overwriting {0} with layout '{1}'.</source>
         <translation>Перезаписываю {0} макетом «{1}».</translation>
     </message>
@@ -2430,7 +2435,7 @@
         <translation>Параметры</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="141"/>
+        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="154"/>
         <source>Parameters:</source>
         <translation>Параметры:</translation>
     </message>
@@ -2496,7 +2501,7 @@
         <translation>План отменён</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/orchestrator/run_events.py" line="118"/>
+        <location filename="ai_agent/core/orchestrator/run_events.py" line="119"/>
         <source>Plan {0}/{1}: {2}</source>
         <translation>План {0}/{1}: {2}</translation>
     </message>
@@ -2643,7 +2648,7 @@
         <translation>Редко</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/inspect/describe_layer.py" line="56"/>
+        <location filename="ai_agent/qgis_tools/inspect/describe_layer.py" line="57"/>
         <source>Reading layer '{0}'.</source>
         <translation>Смотрю слой «{0}».</translation>
     </message>
@@ -2653,7 +2658,7 @@
         <translation>Смотрю макет «{0}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/inspect/sample_features.py" line="48"/>
+        <location filename="ai_agent/qgis_tools/inspect/sample_features.py" line="53"/>
         <source>Reading records of layer '{0}'.</source>
         <translation>Смотрю записи слоя «{0}».</translation>
     </message>
@@ -2693,7 +2698,7 @@
         <translation>Смотрю текущий охват карты.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/inspect/get_selection.py" line="35"/>
+        <location filename="ai_agent/qgis_tools/inspect/get_selection.py" line="34"/>
         <source>Reading the current selection.</source>
         <translation>Смотрю текущее выделение.</translation>
     </message>
@@ -2708,7 +2713,7 @@
         <translation>Смотрю оформление слоя.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/inspect/describe_layer.py" line="55"/>
+        <location filename="ai_agent/qgis_tools/inspect/describe_layer.py" line="56"/>
         <source>Reading the layer.</source>
         <translation>Смотрю слой.</translation>
     </message>
@@ -2763,7 +2768,7 @@
         <translation>Смотрю таблицы подключения «{0}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/inspect/field_values.py" line="50"/>
+        <location filename="ai_agent/qgis_tools/inspect/field_values.py" line="52"/>
         <source>Reading values of field '{0}' in layer '{1}'.</source>
         <translation>Смотрю значения поля «{0}» в слое «{1}».</translation>
     </message>
@@ -2798,7 +2803,7 @@
         <translation>Опытный</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/orchestrator/run_events.py" line="112"/>
+        <location filename="ai_agent/core/orchestrator/run_events.py" line="113"/>
         <source>Rejected: {0}</source>
         <translation>Отклонено: {0}</translation>
     </message>
@@ -2853,22 +2858,22 @@
         <translation>Переименовать</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/fields/manage_fields.py" line="150"/>
+        <location filename="ai_agent/qgis_tools/fields/manage_fields.py" line="157"/>
         <source>Renaming field '{0}' to '{1}'.</source>
         <translation>Переименовываю поле «{0}» в «{1}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/inspect/render_map.py" line="55"/>
+        <location filename="ai_agent/qgis_tools/inspect/render_map.py" line="56"/>
         <source>Rendering layer '{0}' to an image.</source>
         <translation>Делаю снимок слоя «{0}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/layout/render_layout.py" line="54"/>
+        <location filename="ai_agent/qgis_tools/layout/render_layout.py" line="55"/>
         <source>Rendering layout '{0}' to an image.</source>
         <translation>Делаю снимок макета «{0}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/inspect/render_map.py" line="54"/>
+        <location filename="ai_agent/qgis_tools/inspect/render_map.py" line="55"/>
         <source>Rendering the map to an image.</source>
         <translation>Делаю снимок карты.</translation>
     </message>
@@ -2948,7 +2953,7 @@
         <translation>Журнал прогона</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/orchestrator/run_events.py" line="134"/>
+        <location filename="ai_agent/core/orchestrator/run_events.py" line="135"/>
         <source>Run journal: {0}</source>
         <translation>Журнал прогона: {0}</translation>
     </message>
@@ -2973,7 +2978,7 @@
         <translation>Выполнить с подтверждением</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="134"/>
+        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="147"/>
         <source>Run {0} ({1}{2}){3}.</source>
         <translation>Запустить {0} ({1}{2}){3}.</translation>
     </message>
@@ -3033,7 +3038,7 @@
         <translation>Спутники и снимки</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="22"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="27"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
@@ -3043,7 +3048,7 @@
         <translation>Сохранить модель Processing «{0}» ({1}).</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="23"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="28"/>
         <source>Save anyway</source>
         <translation>Всё равно сохранить</translation>
     </message>
@@ -3083,7 +3088,7 @@
         <translation>Поиск коннекторов</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/web/search_web.py" line="51"/>
+        <location filename="ai_agent/qgis_tools/web/search_web.py" line="58"/>
         <source>Searching DuckDuckGo/Wikipedia: {0}.</source>
         <translation>Ищу в DuckDuckGo/Wikipedia: {0}.</translation>
     </message>
@@ -3108,7 +3113,7 @@
         <translation>Ищу снимки {0} в Planetary Computer.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/inspect/select_features.py" line="56"/>
+        <location filename="ai_agent/qgis_tools/inspect/select_features.py" line="57"/>
         <source>Selecting features in '{0}'.</source>
         <translation>Выделяю объекты в «{0}».</translation>
     </message>
@@ -3381,39 +3386,39 @@
     </message>
     <message>
         <location filename="ai_agent/ui/settings_dialog.py" line="181"/>
-        <location filename="ai_agent/ui/settings_probe.py" line="145"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="154"/>
         <source>Test connection</source>
         <translation>Проверить подключение</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="17"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="18"/>
         <source>Testing the connection…</source>
         <translation>Проверяю подключение…</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="187"/>
-        <location filename="ai_agent/core/llm/client.py" line="177"/>
-        <location filename="ai_agent/core/llm/client.py" line="185"/>
+        <location filename="ai_agent/core/llm/client.py" line="205"/>
+        <location filename="ai_agent/core/llm/client.py" line="195"/>
+        <location filename="ai_agent/core/llm/client.py" line="203"/>
         <source>The API URL is malformed. Check its host, brackets and port.</source>
         <translation>URL API некорректен. Проверьте адрес узла, скобки и порт.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="180"/>
+        <location filename="ai_agent/core/llm/client.py" line="198"/>
         <source>The API URL must use http or https.</source>
         <translation>URL API должен использовать http или https.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="319"/>
+        <location filename="ai_agent/core/llm/client.py" line="343"/>
         <source>The API returned non-JSON: {0}</source>
         <translation>API вернул не JSON: {0}</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="322"/>
+        <location filename="ai_agent/core/llm/client.py" line="346"/>
         <source>The API returned something that is not a JSON object.</source>
         <translation>API вернул нечто, что не является объектом JSON.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="141"/>
+        <location filename="ai_agent/core/llm/client.py" line="159"/>
         <source>The API returned {0}: {1}</source>
         <translation>API вернул {0}: {1}</translation>
     </message>
@@ -3488,17 +3493,17 @@
         <translation>Автор отмечает эту версию как экспериментальную.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/agent/run_failure.py" line="7"/>
+        <location filename="ai_agent/core/agent/run_failure.py" line="8"/>
         <source>The configured server</source>
         <translation>Сервер из настроек</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="16"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="17"/>
         <source>The connection failed</source>
         <translation>Подключиться не удалось</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/agent/run_failure.py" line="58"/>
+        <location filename="ai_agent/core/agent/run_failure.py" line="68"/>
         <source>The connection is not set up</source>
         <translation>Подключение не настроено</translation>
     </message>
@@ -3523,7 +3528,7 @@
         <translation>Разговор возвращён к моменту до этого сообщения; само сообщение — в поле ввода.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/agent/run_failure.py" line="33"/>
+        <location filename="ai_agent/core/agent/run_failure.py" line="34"/>
         <source>The key was not accepted</source>
         <translation>Ключ не подошёл</translation>
     </message>
@@ -3543,12 +3548,12 @@
         <translation>Модель перегружена · повтор через {0} ({1}/{2})</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/agent/run_failure.py" line="45"/>
+        <location filename="ai_agent/core/agent/run_failure.py" line="46"/>
         <source>The model is overloaded</source>
         <translation>Модель перегружена</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/orchestrator/run_events.py" line="140"/>
+        <location filename="ai_agent/core/orchestrator/run_events.py" line="141"/>
         <source>The model returned nothing. Try rephrasing.</source>
         <translation>Модель ничего не вернула. Попробуйте переформулировать.</translation>
     </message>
@@ -3558,7 +3563,12 @@
         <translation>Модель работает на {0}, на этом устройстве.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/agent/run_failure.py" line="27"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="23"/>
+        <source>The model runs with a window of {0} tokens, too small for the agent: raise its context length to {1} or more on the model's server.</source>
+        <translation>Модель запущена с окном {0} токенов — агенту этого мало: увеличьте длину контекста до {1} или больше на сервере модели.</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/core/agent/run_failure.py" line="28"/>
         <source>The model took too long</source>
         <translation>Модель отвечала слишком долго</translation>
     </message>
@@ -3593,17 +3603,22 @@
         <translation>Снимок проекта для этого сообщения больше недоступен, поэтому проект не откатывался.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/agent/run_failure.py" line="40"/>
+        <location filename="ai_agent/core/agent/run_failure.py" line="41"/>
         <source>The provider refused: the account's limit or balance is used up.</source>
         <translation>Провайдер отказал: лимит или баланс аккаунта исчерпан.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/agent/run_failure.py" line="39"/>
+        <location filename="ai_agent/core/agent/run_failure.py" line="40"/>
         <source>The quota ran out</source>
         <translation>Лимит исчерпан</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/agent/run_failure.py" line="57"/>
+        <location filename="ai_agent/core/agent/run_failure.py" line="58"/>
+        <source>The request does not fit the model</source>
+        <translation>Запрос не помещается в модель</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/core/agent/run_failure.py" line="67"/>
         <source>The request failed</source>
         <translation>Запрос не выполнен</translation>
     </message>
@@ -3618,12 +3633,12 @@
         <translation>Результат — на панели слоёв.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/context_window.py" line="23"/>
+        <location filename="ai_agent/core/llm/context_window.py" line="27"/>
         <source>The server answered {0} instead of a model list.</source>
         <translation>Сервер ответил {0} вместо списка моделей.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/agent/run_failure.py" line="52"/>
+        <location filename="ai_agent/core/agent/run_failure.py" line="53"/>
         <source>The server knows no such path or model. Check the address {address} and the model “{model}” in Settings.</source>
         <translation>Сервер не знает такого пути или модели. Проверьте адрес {address} и модель «{model}» в настройках.</translation>
     </message>
@@ -3633,7 +3648,7 @@
         <translation>Сервер не перечисляет модели.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/context_window.py" line="21"/>
+        <location filename="ai_agent/core/llm/context_window.py" line="25"/>
         <source>The server refused the key, so it did not list its models.</source>
         <translation>Сервер не принял ключ и не показал список моделей.</translation>
     </message>
@@ -3723,7 +3738,7 @@
         <translation>Эта модель не принимает картинки, поэтому {0} не отправлено.</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="21"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="22"/>
         <source>This model does not see pictures: the agent checks the map by reading the data instead.</source>
         <translation>Эта модель не видит картинки: агент проверяет карту, читая данные.</translation>
     </message>
@@ -3888,12 +3903,12 @@
         <translation>Без названия</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="109"/>
+        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="114"/>
         <source>Updating features of '{0}': {1}.</source>
         <translation>Обновляю объекты «{0}»: {1}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="108"/>
+        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="113"/>
         <source>Updating {0} feature(s) of '{1}': {2}.</source>
         <translation>Обновляю объектов: {0} — в «{1}»: {2}.</translation>
     </message>
@@ -3913,7 +3928,7 @@
         <translation>Используется в ответах. Пусто — без имени.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/orchestrator/run_events.py" line="124"/>
+        <location filename="ai_agent/core/orchestrator/run_events.py" line="125"/>
         <source>Using {0}</source>
         <translation>Использую {0}</translation>
     </message>
@@ -4103,7 +4118,7 @@
         <translation>обращается к внешнему сервису после подтверждения</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="29"/>
+        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="30"/>
         <source>coordinates do not fit the CRS</source>
         <translation>координаты не соответствуют системе координат</translation>
     </message>
@@ -4118,7 +4133,7 @@
         <translation>черновик</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="30"/>
+        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="31"/>
         <source>empty extent</source>
         <translation>пустой охват</translation>
     </message>
@@ -4143,17 +4158,17 @@
         <translation>операция может быть необратимой; требуется дополнительное подтверждение</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="74"/>
+        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="75"/>
         <source>no problems found</source>
         <translation>проблем не найдено</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="236"/>
+        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="238"/>
         <source>no tag</source>
         <translation>без тега</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="28"/>
+        <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="29"/>
         <source>no valid CRS</source>
         <translation>нет корректной системы координат</translation>
     </message>
@@ -4173,7 +4188,7 @@
         <translation>выбираю объекты</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="266"/>
+        <location filename="ai_agent/core/llm/client.py" line="290"/>
         <source>service unavailable</source>
         <translation>сервис недоступен</translation>
     </message>
@@ -4188,7 +4203,7 @@
         <translation>заданную величину</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="192"/>
+        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="195"/>
         <source>the given extent</source>
         <translation>заданном охвате</translation>
     </message>
@@ -4208,7 +4223,7 @@
         <translation>в чат ↵</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="139"/>
+        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="152"/>
         <source>unknown</source>
         <translation>неизвестно</translation>
     </message>
@@ -4293,22 +4308,22 @@
         <translation>{0}, {1}. Отменить нельзя.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="41"/>
+        <location filename="ai_agent/core/llm/client.py" line="43"/>
         <source>{endpoint} did not answer within {seconds} s, the QGIS network timeout. Raise it in Settings → Options → Network → Timeout, or use a faster model.</source>
         <translation>{endpoint} не ответил за {seconds} с — это сетевой тайм-аут QGIS. Увеличьте его в меню Настройки → Параметры → Сеть → Тайм-аут или выберите модель побыстрее.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="37"/>
+        <location filename="ai_agent/core/llm/client.py" line="39"/>
         <source>{endpoint} did not answer within {seconds} s. The model may still be working on it; try again, or use a faster model.</source>
         <translation>{endpoint} не ответил за {seconds} с. Возможно, модель ещё работает; попробуйте снова или выберите модель побыстрее.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/agent/run_failure.py" line="22"/>
+        <location filename="ai_agent/core/agent/run_failure.py" line="23"/>
         <source>{endpoint} does not answer. Check that the server is running and the address is right.</source>
         <translation>{endpoint} не отвечает. Проверьте, что сервер запущен и адрес верный.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/agent/run_failure.py" line="34"/>
+        <location filename="ai_agent/core/agent/run_failure.py" line="35"/>
         <source>{endpoint} refused the API key. Check it in Settings.</source>
         <translation>{endpoint} не принял ключ API. Проверьте его в настройках.</translation>
     </message>

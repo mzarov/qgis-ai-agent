@@ -8,6 +8,7 @@ from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_WRITE, BaseTool
 from ai_agent.qgis_tools.common.paths import (
     check_overwrites,
     numbered_output_paths,
+    output_path,
     outputs_safety,
 )
 from ai_agent.qgis_tools.layout.pages import find_layout
@@ -91,10 +92,10 @@ class ExportLayoutTool(BaseTool):
 
 
 def _checked_path(raw: str) -> str:
-    path = raw.strip()
+    path = output_path(raw)
     if not path.lower().endswith(SUPPORTED):
         raise ValueError(f"The path must end in {' or '.join(SUPPORTED)}, got '{path}'.")
-    folder = os.path.dirname(path) or "."
+    folder = os.path.dirname(path)
     if not os.path.isdir(folder):
         raise ValueError(f"The folder '{folder}' does not exist — create it or pick another path.")
     return path

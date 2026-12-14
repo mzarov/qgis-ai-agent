@@ -1,3 +1,4 @@
+import re
 from collections import Counter
 from contextlib import suppress
 from typing import Any
@@ -24,6 +25,9 @@ GEOMETRY_NAMES = ("point", "line", "polygon")
 LAYER_PINS_KEY = "_ai_agent_layer_pins"
 # Remote featureCount() may run COUNT(*) on the main thread, or answer -1.
 COUNTABLE_PROVIDERS = frozenset({"ogr", "memory", "delimitedtext", "spatialite", "virtual"})
+# A model copies the file name or the type beside the name: "roads.shp", "Roads (line)".
+DECORATION = re.compile(r"\s*\([^()]*\)$|\.[A-Za-z0-9]{2,7}$")
+QUEUED_LAYER_HINT = "A layer that a queued step creates exists only after apply_now."
 NOT_COUNTED_NOTE = "Features are not counted for remote sources; use query_layer with aggregate=count."
 
 
@@ -286,17 +290,17 @@ def find_layer_by_name(name: str) -> QgsMapLayer:
             return matches[0]
         if len(matches) > 1:
             raise _ambiguous_layer(wanted, matches)
-        lowered = wanted.lower()
-        insensitive = [
-            layer for layer in project.mapLayers().values() if (layer.name() or "").strip().lower() == lowered
-        ]
-        if len(insensitive) == 1:
-            return insensitive[0]
-        if len(insensitive) > 1:
-            raise _ambiguous_layer(wanted, insensitive)
+        for spelling in dict.fromkeys((wanted.lower(), DECORATION.sub("", wanted).strip().lower())):
+            loose = [
+                layer for layer in project.mapLayers().values() if (layer.name() or "").strip().lower() == spelling
+            ]
+            if len(loose) == 1:
+                return loose[0]
+            if len(loose) > 1:
+                raise _ambiguous_layer(wanted, loose)
     available = [_layer_reference(layer) for layer in project.mapLayers().values()]
     hint = ", ".join(available) if available else "the project has no layers"
-    raise ValueError(f"Layer not found: '{wanted}'. Available layers: {hint}.")
+    raise ValueError(f"Layer not found: '{wanted}'. Available layers: {hint}. {QUEUED_LAYER_HINT}")
 
 
 def target_reference(params: dict[str, Any]) -> str:

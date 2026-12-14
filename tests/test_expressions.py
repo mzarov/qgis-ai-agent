@@ -27,6 +27,9 @@ class ParseOrderByTest(unittest.TestCase):
     def test_quoted_name_with_space_is_kept(self):
         self.assertEqual(parse_order_by('"поле с пробелом"'), ('"поле с пробелом"', True))
 
+    def test_a_pasted_order_by_clause_keeps_only_its_field(self):
+        self.assertEqual(parse_order_by("ORDER BY population DESC"), ("population", False))
+
     def test_empty(self):
         self.assertEqual(parse_order_by(""), ("", True))
 
@@ -61,8 +64,17 @@ class Fields:
     def names(self):
         return ["name", "pop2020"]
 
+    def lookupField(self, name):
+        return next((index for index, known in enumerate(self.names()) if known.lower() == name.lower()), -1)
+
 
 class Layer:
+    def __init__(self, provider=""):
+        self._provider = provider
+
+    def providerType(self):
+        return self._provider
+
     def fields(self):
         return Fields()
 
@@ -75,9 +87,50 @@ class CheckColumnsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "popul.*single quotes"):
             check_columns(Referencing("popul"), Layer(), "filter", '"popul" > 5')
 
+    def test_a_local_layer_finds_a_field_without_its_letter_case_and_a_database_does_not(self):
+        check_columns(Referencing("Name", "POP2020"), Layer("ogr"), "filter", "Name = 'Berlin'")
+        with self.assertRaisesRegex(ValueError, "Name.*Similar fields: name"):
+            check_columns(Referencing("Name"), Layer("postgres"), "filter", "Name = 'Berlin'")
+
     def test_an_expression_in_double_quotes_is_told_to_drop_them(self):
         with self.assertRaisesRegex(ValueError, "without quotes.*geometry\\(@parent\\)"):
             check_columns(Referencing("within($geometry, @geometry)"), Layer(), "expression", "aggregate(...)")
+
+
+class Unparsed:
+    def __init__(self, text):
+        pass
+
+    def hasParserError(self):
+        return True
+
+    def parserErrorString(self):
+        return "syntax error, unexpected EQ"
+
+
+class SyntaxHintTest(unittest.TestCase):
+    def test_what_came_over_from_sql_or_python_is_named(self):
+        with mock.patch.object(expressions_module, "QgsExpression", Unparsed):
+            for text, hint in (
+                ('"pop" == 5', "Equality is a single =."),
+                ('"a" > 1 && "b" < 2', "Write AND, not &&."),
+                ("`name` = 'x'", "double quotes"),
+                ('where "pop" > 5', "without WHERE"),
+                ('"pop" > 5 LIMIT 10', "LIMIT is not part"),
+                ('"pop" > 5;', "Drop the semicolon"),
+                ("addr:city = 'x'", '"addr:city"'),
+            ):
+                with self.subTest(text=text), self.assertRaisesRegex(ValueError, hint):
+                    compile_expression(text, "filter")
+            with self.assertRaises(ValueError) as refused:
+                compile_expression("\"addr:city\" = 'x' +", "filter")
+            self.assertTrue(str(refused.exception).endswith("'x' +"))
+
+    def test_a_built_in_taken_for_a_field_is_named(self):
+        with self.assertRaisesRegex(ValueError, r"geometry is \$geometry"):
+            check_columns(Referencing("geometry"), Layer(), "filter", "geometry IS NOT NULL")
+        with self.assertRaisesRegex(ValueError, r"id is \$id"):
+            check_columns(Referencing("fid"), Layer(), "filter", "fid = 1")
 
 
 class Parsed:

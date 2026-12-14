@@ -3,15 +3,22 @@ from typing import Any
 
 NUMERIC_AGGREGATES = ("sum", "mean", "median", "min", "max", "stdev")
 AGGREGATE_FUNCTIONS = ("count", "count_distinct", "concatenate") + NUMERIC_AGGREGATES
+ALIASES = {"avg": "mean", "average": "mean", "minimum": "min", "maximum": "max", "stddev": "stdev"}
 CONCAT_SEPARATOR = ", "
 MAX_CONCAT_ITEMS = 50
 ROUND_DIGITS = 4
 
 
-def compute(function: str, values: list[Any], matched: int) -> Any:
-    name = (function or "").strip().lower()
-    if name not in AGGREGATE_FUNCTIONS:
+def canonical(function: Any, required: bool = True) -> str:
+    name = str(function or "").strip().lower()
+    name = ALIASES.get(name, name)
+    if name not in AGGREGATE_FUNCTIONS and (name or required):
         raise ValueError(f"Unknown aggregate function: '{function}'. Available: {', '.join(AGGREGATE_FUNCTIONS)}.")
+    return name
+
+
+def compute(function: str, values: list[Any], matched: int) -> Any:
+    name = canonical(function)
     if name == "count":
         return matched
     filled = [value for value in values if value is not None]

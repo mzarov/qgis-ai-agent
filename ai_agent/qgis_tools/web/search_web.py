@@ -18,7 +18,14 @@ from ai_agent.qgis_tools.web.url_policy import bounded_text, encoded, short_text
 SEARCH_ENDPOINT = "https://html.duckduckgo.com/html/?q={query}"
 MAX_RESULTS = 8
 MAX_QUERY_CHARS = 500
-NOTHING = "The search returned no results — try different words."
+# The engine answers a search within a second or not at all, so its page is not waited for like a document.
+ENGINE_TIMEOUT_MS = 10_000
+NOTHING = (
+    "Nothing found: the search engine gave no results (it refuses many automated requests) and Wikipedia has no "
+    "article for these words. Rephrasing rarely helps: search once more with the topic's name alone, or read a "
+    "page you know with fetch_url."
+)
+ANY_WORD = " OR "
 WIKIPEDIA_ENDPOINT = (
     "https://{lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch={query}&format=json&utf8=&srlimit={limit}"
 )
@@ -65,7 +72,7 @@ class SearchWebTool(BaseTool):
         epoch = cancellation_epoch()
         guard_not_cancelled(epoch)
         try:
-            html = get_text(SEARCH_ENDPOINT.format(query=encoded(query)), epoch=epoch)
+            html = get_text(SEARCH_ENDPOINT.format(query=encoded(query)), epoch=epoch, timeout_ms=ENGINE_TIMEOUT_MS)
             guard_not_cancelled(epoch)
             results = parse_results(html)
         except ValueError:
@@ -178,12 +185,19 @@ def _unwrapped(href: str) -> str:
 
 def wikipedia_results(query: str, *, epoch: int | None = None) -> list[dict[str, str]]:
     lang, url = _wikipedia_request(query)
-    body = get_text(url, epoch=epoch)
-    return parse_wikipedia(body, lang)
+    results = parse_wikipedia(get_text(url, epoch=epoch), lang)
+    words = query.split()
+    if results or len(words) < 2:
+        return results
+    # Wikipedia matches every word, so a question finds nothing; any of its words ranks the topic's article first.
+    try:
+        return parse_wikipedia(get_text(_wikipedia_request(ANY_WORD.join(words), lang)[1], epoch=epoch), lang)
+    except ValueError:
+        return []
 
 
-def _wikipedia_request(query: str) -> tuple[str, str]:
-    lang = DEFAULT_LANGUAGE if query.isascii() else ui_language()
+def _wikipedia_request(query: str, lang: str = "") -> tuple[str, str]:
+    lang = lang or (DEFAULT_LANGUAGE if query.isascii() else ui_language())
     return lang, WIKIPEDIA_ENDPOINT.format(lang=lang, query=encoded(query), limit=MAX_RESULTS)
 
 
