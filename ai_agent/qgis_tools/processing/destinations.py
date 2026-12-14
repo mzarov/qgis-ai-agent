@@ -1,15 +1,17 @@
 import os
 import re
+from contextlib import suppress
 from typing import Any
 
 from qgis.core import QgsDataSourceUri, QgsProviderRegistry
 
-from ai_agent.qgis_tools.common.paths import check_overwrite
+from ai_agent.qgis_tools.common.paths import check_overwrite, output_path
 
 TEMPORARY_OUTPUT = "TEMPORARY_OUTPUT"
 MEMORY_PREFIX = "memory:"
 # native:alignrasters names its outputs inside the LAYERS items, not in a destination parameter.
 ITEM_OUTPUT_KEY = "outputFile"
+GDAL_VIRTUAL = "/vsi"
 OGR_PROVIDER = "ogr"
 # Processing writes "key://uri", or "key:uri" with a key of three or more characters, through that provider.
 PROVIDER_URI = re.compile(r"(\w+?)://(.+)|(.{3,}?):(.*)", re.DOTALL)
@@ -97,3 +99,51 @@ def _table_names(database: str) -> set[str] | None:
         return None
     names = {str(detail.name()).casefold() for detail in details if detail.name()}
     return names or None
+
+
+def name_layer_outputs(
+    parameters: dict[str, Any], layer_destinations: list[str], output_name: str
+) -> tuple[dict[str, Any], str]:
+    # A model names the result in OUTPUT ("memory:Roads UTM", "Roads UTM"): QGIS reads neither as the layer's name.
+    named = dict(parameters)
+    chosen = (output_name or "").strip()
+    for name in layer_destinations:
+        value = named.get(name)
+        text = value.strip() if isinstance(value, str) else ""
+        if text.startswith(MEMORY_PREFIX):
+            chosen = chosen or text[len(MEMORY_PREFIX) :].strip()
+        elif _is_bare_name(text):
+            named[name] = TEMPORARY_OUTPUT
+            chosen = chosen or text
+    return named, chosen
+
+
+def with_full_paths(parameters: dict[str, Any], destination_names: list[str]) -> dict[str, Any]:
+    full = dict(parameters)
+    for name in destination_names:
+        value = full.get(name)
+        if isinstance(value, str) and _is_file_path(value.strip()):
+            full[name] = output_path(value)
+    return full
+
+
+def make_output_folders(parameters: dict[str, Any], destination_names: list[str]) -> None:
+    # QGIS creates no folder for a new file: a vector output fails, a raster one reports success and writes nothing.
+    for name in destination_names:
+        value = parameters.get(name)
+        path = value.split("|", 1)[0].strip() if isinstance(value, str) else ""
+        on_disk = _is_file_path(path) and os.path.isabs(path) and not path.startswith(GDAL_VIRTUAL)
+        if on_disk and os.path.splitext(path)[1]:
+            # A folder that cannot be made is left to QGIS, which names the path it could not write.
+            with suppress(OSError):
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+
+
+def _is_file_path(text: str) -> bool:
+    special = not text or text.upper() == TEMPORARY_OUTPUT or text.startswith(MEMORY_PREFIX)
+    return not special and not provider_destination(text)[0]
+
+
+def _is_bare_name(text: str) -> bool:
+    plain = _is_file_path(text) and not os.path.isabs(text) and not os.path.splitext(text)[1]
+    return plain and os.sep not in text and "/" not in text

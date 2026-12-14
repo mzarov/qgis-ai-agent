@@ -1,3 +1,4 @@
+import re
 from contextlib import suppress
 from typing import Any
 
@@ -6,11 +7,12 @@ from qgis.core import QgsVectorLayer
 from ai_agent.i18n import tr, tr_n
 from ai_agent.qgis_tools.base import EGRESS_FEATURE_VALUES, SAFETY_READ, BaseTool
 from ai_agent.qgis_tools.common import params
-from ai_agent.qgis_tools.common.layers import field_type_name, find_layer_by_name, layer_reference
+from ai_agent.qgis_tools.common.layers import field_type_name, find_layer_by_name, layer_reference, target_reference
 from ai_agent.qgis_tools.common.values import clamp_limit, plain_value, suggest_fields
 
 DEFAULT_LIMIT = 25
 MAX_LIMIT = 100
+QUOTED_NAME = re.compile(r'^"([^"]+)"$')
 NUMERIC_TYPES = ("int", "double", "real", "float", "numeric", "long", "short")
 
 
@@ -53,11 +55,11 @@ class GetFieldValuesTool(BaseTool):
         return tr_n("%n value(s)", len(payload.get("unique_values") or []))
 
     def execute(self, params: dict[str, Any]) -> dict[str, Any]:
-        layer = find_layer_by_name(params.get("layer_name") or "")
+        layer = find_layer_by_name(target_reference(params))
         if not isinstance(layer, QgsVectorLayer):
             raise ValueError(f"Layer '{layer.name()}' is not a vector layer, it has no attribute fields.")
-        field_name = (params.get("field_name") or "").strip()
-        index = self._field_index(layer, field_name)
+        index = self._field_index(layer, str(params.get("field_name") or ""))
+        field_name = layer.fields().at(index).name()
         limit = clamp_limit(params.get("limit"), DEFAULT_LIMIT, MAX_LIMIT)
 
         result: dict[str, Any] = {
@@ -72,10 +74,14 @@ class GetFieldValuesTool(BaseTool):
 
     @staticmethod
     def _field_index(layer: QgsVectorLayer, field_name: str) -> int:
-        index = layer.fields().indexOf(field_name)
+        # As an expression would name it: quoted, and in any letter case.
+        wanted = QUOTED_NAME.sub(r"\1", field_name.strip())
+        if not wanted:
+            raise ValueError(f"field_name is required. {suggest_fields([], layer.fields().names())}")
+        index = layer.fields().lookupField(wanted)
         if index < 0:
-            hint = suggest_fields([field_name], layer.fields().names())
-            raise ValueError(f"Field not found: '{field_name}'. {hint}")
+            hint = suggest_fields([wanted], layer.fields().names())
+            raise ValueError(f"Field not found: '{wanted}'. {hint}")
         return index
 
     @staticmethod

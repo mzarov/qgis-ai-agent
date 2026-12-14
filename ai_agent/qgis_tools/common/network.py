@@ -21,6 +21,7 @@ class Answer:
     body: bytes = b""
     failed: bool = False
     error: str = ""
+    code: int = 0
     headers: dict[str, str] = field(default_factory=dict)
     cancelled: bool = False
     timed_out: bool = False
@@ -67,6 +68,7 @@ def _blocking(
         body=bytes(content.content()),
         failed=failed,
         error=str(caller.errorMessage() or "") if failed else "",
+        code=_integer(content.error()) if failed else 0,
         headers=_headers(content),
         cancelled=failed and feedback is not None and bool(feedback.isCanceled()),
         timed_out=code == QgsBlockingNetworkRequest.ErrorCode.TimeoutError,
@@ -198,6 +200,7 @@ class _Exchange(QObject):
             status=_status(reply),
             failed=failed,
             error=str(reply.errorString() or "") if failed else "",
+            code=_integer(reply.error()) if failed else 0,
             headers=_headers(reply),
             cancelled=self.cancelled,
             timed_out=self.timed_out,

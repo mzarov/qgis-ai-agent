@@ -10,7 +10,10 @@ from ai_agent.core.agent.run_failure import (
 )
 from ai_agent.core.llm import failure_kinds as kinds
 from ai_agent.core.llm import turns
-from ai_agent.core.llm.client import ApiResponseError
+from ai_agent.core.llm.client import ApiResponseError, TransportFailure, link_cause
+from ai_agent.core.llm.context_window import WORKABLE_WINDOW_LABEL
+
+GEMINI_WRONG_KEY = '[{"error": {"code": 400, "message": "Please pass a valid API key", "status": "INVALID_ARGUMENT"}}]'
 
 
 class LabelTest(unittest.TestCase):
@@ -43,6 +46,16 @@ class ExplainTest(unittest.TestCase):
             with self.subTest(kind=kind):
                 self.assertTrue(explain_run_failure(kind, "x", "http://localhost:9").retry_helps)
 
+    def test_a_request_past_the_window_names_the_size_a_local_model_needs(self):
+        failure = explain_run_failure(kinds.CONTEXT, "context length of only 4096 tokens")
+        self.assertIn(WORKABLE_WINDOW_LABEL, failure.detail)
+        self.assertFalse(failure.retry_helps)
+
+    def test_a_connection_counted_by_its_cause_is_explained_as_a_connection(self):
+        failure = explain_run_failure("connection_refused", "x", "http://localhost:11434/v1")
+        self.assertEqual(failure.kind, kinds.CONNECTION)
+        self.assertIn("localhost:11434", failure.detail)
+
     def test_an_unknown_kind_shows_the_message_itself(self):
         failure = explain_run_failure("", "Something odd")
         self.assertEqual((failure.kind, failure.title, failure.detail), (kinds.OTHER, RUN_FAILED, "Something odd"))
@@ -53,8 +66,16 @@ class KindTest(unittest.TestCase):
     def test_an_unexplained_failure_keeps_its_status_or_its_class_for_the_statistics(self):
         cases = [
             (ApiResponseError(401, "bad key"), kinds.AUTH),
-            (ApiResponseError(402, "Insufficient credits"), "http_402"),
+            (ApiResponseError(402, "Insufficient credits"), kinds.QUOTA),
+            (ApiResponseError(400, '{"error": {"message": "Your credit balance is too low"}}'), kinds.QUOTA),
+            (ApiResponseError(400, GEMINI_WRONG_KEY), kinds.AUTH),
+            (ApiResponseError(400, '{"error": "context length of only 4096 tokens"}'), kinds.CONTEXT),
+            (ApiResponseError(429, "Request too large: tokens per min, reduce the length"), kinds.BUSY),
             (ApiResponseError(500, "boom"), "http_500"),
+            (TransportFailure("Could not reach x: Connection refused", link_cause(1)), "connection_refused"),
+            (TransportFailure("Could not reach x", link_cause(103)), "connection_proxy"),
+            (TransportFailure("Could not reach x", link_cause(99)), "connection_network"),
+            (ConnectionError("cancelled"), kinds.CONNECTION),
             (KeyError("choices"), "keyerror"),
             (json.JSONDecodeError("Expecting value", "", 0), "jsondecodeerror"),
             (type("Ошибка", (Exception,), {})(), kinds.OTHER),
@@ -69,22 +90,22 @@ class KindTest(unittest.TestCase):
                 json.dumps(
                     {
                         "error": {
-                            "message": "too long",
+                            "message": "bad schema",
                             "type": "invalid_request_error",
-                            "code": "context_length_exceeded",
+                            "code": "invalid_function_parameters",
                         }
                     }
                 ),
-                "http_400_context_length_exceeded",
+                "http_400_invalid_function_parameters",
             ),
             (
                 json.dumps(
-                    {"type": "error", "error": {"type": "invalid_request_error", "message": "prompt is too long"}}
+                    {"type": "error", "error": {"type": "invalid_request_error", "message": "roles must alternate"}}
                 ),
                 "http_400_invalid_request_error",
             ),
             (
-                json.dumps([{"error": {"code": 400, "message": "API key not valid", "status": "INVALID_ARGUMENT"}}]),
+                json.dumps([{"error": {"code": 400, "message": "Unknown name", "status": "INVALID_ARGUMENT"}}]),
                 "http_400_invalid_argument",
             ),
             (json.dumps({"error": {"code": "req_8f3a2", "type": "Invalid Request"}}), "http_400"),

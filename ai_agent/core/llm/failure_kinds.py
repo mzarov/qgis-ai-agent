@@ -4,7 +4,8 @@ from pathlib import PurePath
 from types import TracebackType
 
 from ai_agent.core.llm.client import ApiResponseError, ModelTimeout, SetupError
-from ai_agent.core.llm.retry import QUOTA_MARKERS, is_overload
+from ai_agent.core.llm.refusals import overflows_context
+from ai_agent.core.llm.retry import is_overload, is_quota
 
 CONNECTION = "connection"
 TIMEOUT = "timeout"
@@ -12,11 +13,16 @@ AUTH = "auth"
 QUOTA = "quota"
 BUSY = "busy"
 NOT_FOUND = "not_found"
+CONTEXT = "context"
 SETUP = "setup"
 OTHER = "other"
 AUTH_STATUSES = frozenset({401, 403})
+BAD_REQUEST = 400
 NOT_FOUND_STATUS = 404
-RATE_LIMITED = 429
+# Gemini answers a wrong key with 400 INVALID_ARGUMENT, not 401.
+REFUSED_KEY = re.compile(
+    r"api[ _]key[ _](?:not valid|invalid)|valid api key|invalid api key|invalid authorization header"
+)
 ERROR_NAME = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 KIND = re.compile(r"^[a-z][a-z0-9_]{0,48}$")
 # Digits are refused so an account or request id can never pass for a code.
@@ -41,18 +47,26 @@ def failure_kind(error: BaseException) -> str:
         return SETUP
     if isinstance(error, ApiResponseError):
         status = error.status_code
-        if status in AUTH_STATUSES:
-            return AUTH
-        if status == RATE_LIMITED and any(marker in (error.body or "").lower() for marker in QUOTA_MARKERS):
+        if is_quota(error):
             return QUOTA
+        if status in AUTH_STATUSES or (status == BAD_REQUEST and REFUSED_KEY.search((error.body or "").lower())):
+            return AUTH
+        if overflows_context(error):
+            return CONTEXT
         if is_overload(error):
             return BUSY
         if status == NOT_FOUND_STATUS:
             return NOT_FOUND
         return _http_kind(status, error.body) if isinstance(status, int) else OTHER
     if isinstance(error, ConnectionError):
-        return CONNECTION
+        cause = str(getattr(error, "cause", "") or "")
+        return f"{CONNECTION}_{cause}" if cause else CONNECTION
     return _error_kind(error)
+
+
+def family(kind: str) -> str:
+    # connection_refused is counted as itself and explained as a connection.
+    return CONNECTION if kind.startswith(f"{CONNECTION}_") else kind
 
 
 def _provider_code(body: str) -> str:

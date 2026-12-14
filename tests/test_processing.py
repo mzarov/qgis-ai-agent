@@ -226,6 +226,9 @@ class _Parsed:
     def referencedFunctions(self):
         return {name for name in ("env", "eval", "upper") if f"{name}(" in self._text}
 
+    def hasParserError(self):
+        return False
+
 
 class _Calculator:
     @staticmethod
@@ -397,7 +400,7 @@ class RunnerParametersTest(unittest.TestCase):
 
         tool = run_processing.RunProcessingTool()
         with (
-            mock.patch.object(tool, "_ready", return_value=(_Buffer(), {"OUTPUT": "TEMPORARY_OUTPUT"}, False)),
+            mock.patch.object(tool, "_ready", return_value=(_Buffer(), {"OUTPUT": "TEMPORARY_OUTPUT"}, False, "")),
             mock.patch.object(tool, "_get_runner", return_value=runner),
             mock.patch.object(run_processing, "project_layer_ids", return_value=set()),
         ):

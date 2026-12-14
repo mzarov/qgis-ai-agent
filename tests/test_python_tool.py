@@ -1,10 +1,16 @@
+import enum
+import json
 import pathlib
+import sys
+import types
 import unittest
+from unittest import mock
 
 from ai_agent.core.agent.executor import ToolExecutor
 from ai_agent.core.llm.turns import ToolCall
 from ai_agent.core.orchestrator.planning import CodeDetails
 from ai_agent.qgis_tools.base import SAFETY_DESTRUCTIVE
+from ai_agent.qgis_tools.python import sandbox
 from ai_agent.qgis_tools.python.run_python import (
     MAX_CODE_CHARS,
     MAX_INTENT_CHARS,
@@ -12,7 +18,7 @@ from ai_agent.qgis_tools.python.run_python import (
     _checked_code,
     _checked_intent,
 )
-from ai_agent.qgis_tools.python.sandbox import BudgetExceeded, LineBudget, run_snippet
+from ai_agent.qgis_tools.python.sandbox import BudgetExceeded, LineBudget, OldQtNames, import_for_snippet, run_snippet
 from ai_agent.ui.confirmations import destructive_confirmation_text
 
 DOCK_SOURCE = (pathlib.Path(__file__).resolve().parent.parent / "ai_agent" / "ui" / "confirmations.py").read_text(
@@ -126,10 +132,60 @@ class RunSnippetTest(unittest.TestCase):
         result = run_snippet("print(project is not None)")
         self.assertIn("True", result["output"])
 
+    def test_a_clean_exit_is_not_a_failure(self):
+        self.assertNotIn("error", run_snippet("import sys\nprint('done')\nsys.exit(0)"))
+        self.assertIn("error", run_snippet("import sys\nsys.exit(2)"))
+
     def test_a_failure_still_reports_what_was_printed(self):
         result = run_snippet("print('before')\nraise RuntimeError('after')")
         self.assertIn("before", result["output"])
         self.assertIn("after", result["error"])
+
+
+class _Painter:
+    class CompositionMode(enum.Enum):
+        Multiply = 13
+
+    class RenderHint(enum.Flag):
+        Antialiasing = 1
+
+    Antialiasing = "already a name of the class"
+
+
+class QtSixTest(unittest.TestCase):
+    def test_qt5_enum_names_exist_while_a_snippet_runs_and_not_after(self):
+        module = types.SimpleNamespace(QPainter=_Painter, version="6")
+        with OldQtNames([module]):
+            self.assertIs(_Painter.Multiply, _Painter.CompositionMode.Multiply)
+            self.assertEqual(_Painter.Antialiasing, "already a name of the class")
+        self.assertFalse(hasattr(_Painter, "Multiply"))
+        self.assertEqual(_Painter.Antialiasing, "already a name of the class")
+
+    def test_a_snippet_uses_the_short_name_of_a_real_qt_class(self):
+        module = types.ModuleType("fake_qt")
+        module.QPainter = _Painter
+        with (
+            mock.patch.dict(sys.modules, {"fake_qt": module}),
+            mock.patch.object(sandbox, "_qt_modules", return_value=[module]),
+            mock.patch.object(OldQtNames, "_found", None),
+        ):
+            result = run_snippet("from fake_qt import QPainter\nprint(QPainter.Multiply.value)")
+        self.assertEqual((result.get("error"), result["output"]), (None, "13\n"))
+        self.assertFalse(hasattr(_Painter, "Multiply"))
+
+    def test_a_pyqt5_import_gets_the_qgis_wrapper(self):
+        core, package = sys.modules["qgis.PyQt.QtCore"], sys.modules["qgis.PyQt"]
+        self.assertIs(import_for_snippet("PyQt5.QtCore", fromlist=("Qt",)), core)
+        self.assertIs(import_for_snippet("PyQt5.QtGui"), package)
+        self.assertIs(import_for_snippet("PyQt5", fromlist=("QtCore",)), package)
+        self.assertIs(import_for_snippet("json"), json)
+        result = run_snippet("from PyQt5.QtCore import Qt\nimport json\nprint(json.dumps([Qt is not None]))")
+        self.assertEqual((result.get("error"), result["output"]), (None, "[true]\n"))
+
+    def test_the_names_a_qgis3_snippet_expects_are_ready(self):
+        with mock.patch.object(sys.modules["qgis.core"], "edit", "the edit context manager", create=True):
+            result = run_snippet("print(edit)")
+        self.assertEqual(result["output"], "the edit context manager\n")
 
 
 class ToolTest(unittest.TestCase):

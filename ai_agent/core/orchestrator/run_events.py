@@ -20,7 +20,7 @@ from ai_agent.core.orchestrator.notices import (
 )
 from ai_agent.core.state.trace import CANCELLED as PLAN_CANCELLED
 from ai_agent.core.state.trace import FAILED as PLAN_FAILED
-from ai_agent.core.tool_failures import failure_reason
+from ai_agent.core.tool_failures import NEVER_RAN, failure_reason
 from ai_agent.i18n import tr
 from ai_agent.qgis_tools.call_summary import CallSummary
 from ai_agent.qgis_tools.registry import get_tool_by_name
@@ -85,11 +85,12 @@ class RunEventsMixin(OrchestratorHost):
     def on_tool_finished(self, tool_name: str, ok: bool, note: str = "") -> None:
         # Only the plugin's own names leave: a model invents tool names, and a user names local skills.
         if get_tool_by_name(tool_name) is not None:
-            self.usage.note("tools", tool_name)
-            if not ok:
+            reason = "" if ok else failure_reason(tool_name, str(getattr(self.agent, "last_tool_error", "")))
+            # A step skipped after another one failed, or stopped by the user, is not a call of its tool.
+            if reason not in NEVER_RAN:
+                self.usage.note("tools", tool_name)
+            if reason and reason not in NEVER_RAN:
                 self.usage.note("tool_errors", tool_name)
-                error = str(getattr(self.agent, "last_tool_error", ""))
-                reason = failure_reason(tool_name, error)
                 self.usage.note(usage_payload.TOOL_REASONS, usage_payload.reason_key(tool_name, reason))
         plan = self._applying_plan()
         if plan is not None and self._plan_step >= 0:

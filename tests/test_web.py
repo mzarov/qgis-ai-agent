@@ -477,7 +477,8 @@ class NetworkRequestPolicyTest(unittest.TestCase):
         self.assertIn("reply.read(remaining)", source)
         self.assertIn("if chunk is not None", source)
         self.assertGreaterEqual(source.count("reply.abort()"), 2)
-        self.assertIn("timer.setInterval(TIMEOUT_MS)", source)
+        self.assertIn("timeout_ms: int = TIMEOUT_MS", source)
+        self.assertIn("timer.setInterval(timeout_ms)", source)
         self.assertIn("exceeded 2 MB and was discarded", source)
         self.assertIn('state["timed_out"] or not reply.isOpen()', source)
         self.assertLess(source.index("try:"), source.index("timer.start()"))
@@ -777,6 +778,7 @@ WIKI = """{"query": {"search": [
 
 
 BOT_CHECK = "<html><body><div class='anomaly-modal'>Select all squares</div></body></html>"
+NO_HITS = '{"query": {"searchinfo": {"totalhits": 0}, "search": []}}'
 
 
 class WikipediaFallbackTest(unittest.TestCase):
@@ -817,7 +819,63 @@ class WikipediaFallbackTest(unittest.TestCase):
             self.assertRaises(ValueError) as caught,
         ):
             SearchWebTool().execute({"query": "kazan"})
-        self.assertIn("no results", str(caught.exception))
+        self.assertIn("Nothing found", str(caught.exception))
+        self.assertIn("fetch_url", str(caught.exception), "the model is told what to do instead of searching again")
+
+    def test_a_question_wikipedia_has_no_article_for_is_searched_by_any_of_its_words(self):
+        seen = []
+
+        def fake(url, **options):
+            seen.append((url, options))
+            if "duckduckgo" in url:
+                return BOT_CHECK
+            return WIKI if "%20OR%20" in url else NO_HITS
+
+        with mock.patch.object(search_module, "get_text", side_effect=fake):
+            result = SearchWebTool().execute({"query": "EPSG code for Kazan"})
+        self.assertEqual(result["engine"], "wikipedia")
+        self.assertEqual(result["results"][0]["title"], "UTM-метки")
+        self.assertIn("srsearch=EPSG%20OR%20code%20OR%20for%20OR%20Kazan&", seen[2][0])
+        self.assertEqual([url.split("/")[2] for url, _ in seen[1:]], ["en.wikipedia.org"] * 2)
+
+    def test_one_word_with_no_article_is_not_searched_twice(self):
+        with (
+            mock.patch.object(search_module, "get_text", side_effect=[BOT_CHECK, NO_HITS]) as fetch,
+            self.assertRaises(ValueError),
+        ):
+            SearchWebTool().execute({"query": "zzqxv"})
+        self.assertEqual(fetch.call_count, 2)
+
+    def test_a_failed_second_wikipedia_search_reads_as_no_results(self):
+        answers = [BOT_CHECK, NO_HITS, ValueError("Could not fetch https://en.wikipedia.org/w/api.php: HTTP 429.")]
+        with (
+            mock.patch.object(search_module, "get_text", side_effect=answers),
+            self.assertRaisesRegex(ValueError, "Nothing found"),
+        ):
+            SearchWebTool().execute({"query": "two words"})
+
+    def test_the_engine_is_not_waited_for_like_a_document(self):
+        seen = []
+
+        def fake(url, **options):
+            seen.append(options.get("timeout_ms"))
+            return DDG
+
+        with mock.patch.object(search_module, "get_text", side_effect=fake):
+            SearchWebTool().execute({"query": "epsg kazan"})
+        self.assertEqual(seen, [search_module.ENGINE_TIMEOUT_MS])
+        self.assertLess(search_module.ENGINE_TIMEOUT_MS, http_module.TIMEOUT_MS)
+
+    def test_the_search_timeout_reaches_the_download(self):
+        with (
+            mock.patch.object(http_module, "request_uses_proxy", return_value=False),
+            mock.patch.object(http_module, "_resolved_addresses", return_value={"93.184.216.34"}),
+            mock.patch.object(
+                http_module, "_download_once", return_value=http_module._Hop(b"ok", 200, content_type="text/plain")
+            ) as download,
+        ):
+            http_module.get_text("https://public.example/search", timeout_ms=1234)
+        self.assertEqual(download.call_args.kwargs["timeout_ms"], 1234)
 
     def test_the_language_follows_the_query(self):
         seen = []

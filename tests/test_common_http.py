@@ -71,6 +71,17 @@ class HttpTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "did not answer: no answer"):
             http.get_bytes("https://tiles.example/a.tif", MB)
 
+    def test_a_refusal_is_not_told_to_be_retried_and_a_rate_limit_is(self):
+        self.reply = Answer(failed=True, status=404, error="server replied: Not Found")
+        with self.assertRaises(ValueError) as refused:
+            http.get_json("https://stac.example/items/unknown")
+        self.assertEqual(
+            str(refused.exception), "stac.example refused the request with HTTP 404: server replied: Not Found."
+        )
+        self.reply = Answer(failed=True, status=429, error="Too Many Requests")
+        with self.assertRaisesRegex(ValueError, "retry later"):
+            http.get_json("https://stac.example/search")
+
     def test_an_answer_that_is_not_json_is_refused_with_its_start(self):
         self.answer(b"<html>Service unavailable</html>")
         with self.assertRaisesRegex(ValueError, r"stac\.example sent something that is not JSON: b'<html>Service"):

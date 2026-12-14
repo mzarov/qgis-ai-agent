@@ -10,6 +10,7 @@ from ai_agent.qgis_tools.osm.args import (
     geometry,
     required_key,
     selectors,
+    tag,
     territory,
     wanted_name,
 )
@@ -33,9 +34,10 @@ NOTHING_FOUND = (
 )
 NOTHING_IN_BBOX = " Change the tag or widen the bbox."
 NOTHING_BY_NAME = (
-    " Or no territory carries exactly this name: area is matched whole against name, name:en "
-    "and int_name, so 'Berlin' works and 'Berlin, Germany' does not. Change the tag, pass the "
-    'bare place name, or pass a bbox ("canvas" is the current map view).'
+    " Or no territory carries this name: area is matched whole against name, name:en and "
+    "int_name, and 'Berlin, Germany' is read as Berlin inside Germany, so each part must be a "
+    "name OSM knows. Change the tag, pass the bare place name, or pass a bbox "
+    '("canvas" is the current map view).'
 )
 GEOCODER_HINT = (
     " With a geocoder chosen in Settings → Geocoding the place would be looked up instead of "
@@ -172,13 +174,14 @@ class DownloadOsmTool(BaseTool):
         chosen = selectors(params)
         prepared = dict(params)
         prepared["key"] = "" if chosen else required_key(params)
+        prepared["value"] = "" if chosen else tag(params)[1]
         prepared["selectors"] = chosen
         prepared["geometry"] = geometry(params)
         prepared["name"] = wanted_name(params)
         area, bbox = territory(params)
         prepared["area"] = area
         prepared["bbox"] = as_text(bbox) if bbox else ""
-        build_query(prepared["key"], params.get("value") or "", area, bbox, prepared["geometry"], chosen)
+        build_query(prepared["key"], prepared["value"], area, bbox, prepared["geometry"], chosen)
         # Only Settings name the geocoder: whatever came in under these keys is dropped.
         prepared.pop(PROVIDER_KEY, None)
         prepared.pop(URL_KEY, None)
@@ -215,7 +218,7 @@ def _job(params: dict[str, Any]) -> _Job:
     area, bbox = territory(params)
     return _Job(
         key="" if chosen else required_key(params),
-        value=params.get("value") or "",
+        value="" if chosen else tag(params)[1],
         selectors=tuple(chosen),
         geometry=geometry(params),
         name=wanted_name(params),
@@ -230,8 +233,7 @@ def _what(params: dict[str, Any]) -> str:
     chosen = params.get("selectors") or []
     if chosen:
         return "; ".join(str(item) for item in chosen)
-    key = (params.get("key") or "").strip()
-    value = (params.get("value") or "").strip()
+    key, value = tag(params)
     if not key:
         return tr("no tag")
     return f"{key}={value}" if value else key

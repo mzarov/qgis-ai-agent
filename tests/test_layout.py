@@ -5,6 +5,7 @@ from unittest.mock import Mock, patch
 
 from qgis.core import QgsVectorLayer
 
+from ai_agent.qgis_tools.common import paths as paths_module
 from ai_agent.qgis_tools.layout import add_layout_item as add_module
 from ai_agent.qgis_tools.layout import configure_layout_item as configure_module
 from ai_agent.qgis_tools.layout import export_layout as export_module
@@ -302,6 +303,41 @@ class NorthArrowPathTest(unittest.TestCase):
                 self.assertEqual(north_arrow_path("simple"), arrow)
 
 
+class NamedLayout:
+    def __init__(self, name):
+        self._name = name
+
+    def name(self):
+        return self._name
+
+
+class LayoutManager:
+    def __init__(self, names):
+        self.layouts = [NamedLayout(name) for name in names]
+
+    def layoutByName(self, name):
+        return next((layout for layout in self.layouts if layout.name() == name), None)
+
+    def printLayouts(self):
+        return list(self.layouts)
+
+
+class FindLayoutTest(unittest.TestCase):
+    def _find(self, names, wanted):
+        with patch.object(pages, "layout_manager", lambda: LayoutManager(names)):
+            return pages.find_layout(wanted)
+
+    def test_a_name_in_another_letter_case_finds_its_layout(self):
+        self.assertEqual(self._find(["City Map", "Overview"], "city map").name(), "City Map")
+        self.assertEqual(self._find(["Map", "map"], "map").name(), "map")
+
+    def test_an_ambiguous_or_missing_name_lists_the_layouts(self):
+        with self.assertRaisesRegex(ValueError, "Layout not found: 'MAP'. Available: 'Map', 'map'"):
+            self._find(["Map", "map"], "MAP")
+        with self.assertRaisesRegex(ValueError, "the project has no layouts.*apply_now first"):
+            self._find([], "Poster")
+
+
 class ExportPathTest(unittest.TestCase):
     def test_wrong_extension_is_refused(self):
         with self.assertRaises(ValueError) as caught:
@@ -316,6 +352,20 @@ class ExportPathTest(unittest.TestCase):
     def test_valid_pdf_path_passes(self):
         path = os.path.join(tempfile.gettempdir(), "map.pdf")
         self.assertEqual(_checked_path(path), path)
+
+    def test_a_bare_file_name_lands_beside_the_project(self):
+        with tempfile.TemporaryDirectory() as folder:
+            project = type("Project", (), {"homePath": lambda self: folder})()
+            holder = type("ProjectHolder", (), {"instance": staticmethod(lambda: project)})
+            with patch.object(paths_module, "QgsProject", holder):
+                self.assertEqual(_checked_path("map.pdf"), os.path.join(folder, "map.pdf"))
+                with self.assertRaisesRegex(ValueError, "does not exist"):
+                    _checked_path("missing/map.pdf")
+
+    def test_an_unsaved_project_exports_to_the_home_folder(self):
+        home = os.path.expanduser("~")
+        self.assertEqual(_checked_path("map.png"), os.path.join(home, "map.png"))
+        self.assertEqual(_checked_path("~/map.pdf"), os.path.join(home, "map.pdf"))
 
     def test_summary_never_raises(self):
         saved = export_module.find_layout

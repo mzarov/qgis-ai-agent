@@ -10,12 +10,17 @@ REFUSAL_WORDS = (
     r"not allowed|not permitted|unrecognized|unrecognised|unknown|unexpected|extra inputs|"
     r"invalid (?:field|parameter|argument)|no endpoints found that support|is not enabled|requires --"
 )
+CONTEXT_OVERFLOW_WORDS = (
+    r"context[_ ]length|maximum context|context window|context size|prompt is too long|too many tokens|"
+    r"reduce the length|input token count|tokens to keep"
+)
+CONTEXT_OVERFLOW = re.compile(CONTEXT_OVERFLOW_WORDS, re.IGNORECASE)
 NEVER_A_REFUSAL = re.compile(
-    r"context[_ ]length|maximum context|context window|prompt is too long|too many tokens|"
-    r"reduce the length|rate[_ ]limit|quota|invalid schema|bound to a different conversation|"
+    CONTEXT_OVERFLOW_WORDS + r"|rate[_ ]limit|quota|invalid schema|bound to a different conversation|"
     r"prefix_binding|block_binding|invalid `?signature",
     re.IGNORECASE,
 )
+RATE_LIMITED = 429
 FEATURE_WORDS = {
     "tools": r"tools?|tool_choice|tool[_ ]calls?|function[_ ]calling|functions",
     "streaming": r"stream|streaming|stream_options|server-sent events|event-stream",
@@ -51,6 +56,11 @@ def refuses(err: ApiResponseError, feature: str) -> bool:
     if _structured_parameter(body) in FEATURE_PARAMETERS[feature]:
         return True
     return bool(PATTERNS[feature].search(body))
+
+
+def overflows_context(err: ApiResponseError) -> bool:
+    # A 429 that counts tokens is a rate limit per minute, not a full window.
+    return err.status_code != RATE_LIMITED and bool(CONTEXT_OVERFLOW.search(err.body or ""))
 
 
 def tools_unsupported(err: ApiResponseError) -> bool:

@@ -1,4 +1,5 @@
 import os
+import re
 from collections.abc import Collection
 from contextlib import suppress
 from typing import Any
@@ -21,6 +22,7 @@ DESTINATION_TYPES = {
     "vectordestination",
     "vectortiledestination",
 }
+LAYER_DESTINATION_TYPES = {"pointclouddestination", "rasterdestination", "sink", "vectordestination"}
 LAYER_PARAMETER_TYPES = {
     "annotation",
     "layer",
@@ -33,7 +35,20 @@ LAYER_PARAMETER_TYPES = {
     "source",
     "vector",
 }
+LAYER_LIST_TYPES = {"multilayer", "multiplelayers"}
+PREFERRED_PROVIDER = "native:"
+MAX_NEAR_IDS = 5
+OUTPUT_NAME_TAKEN = (
+    "A layer named '{0}' is already in the project: a later step that names it would get the old layer. "
+    "Give output_name another name."
+)
 TEMPORARY_OUTPUT = "TEMPORARY_OUTPUT"
+SOURCE_MARKS = ("/", "\\", ":", "|", "?", "=")
+CRS_TYPE = "crs"
+EPSG_PREFIX = "EPSG:"
+MIN_ENUM_WORD = 3
+MAX_LISTED_OPTIONS = 40
+WORD_PATTERN = re.compile(r"\w+")
 EXPRESSION_TYPE = "expression"
 # A fields mapping and an aggregates list carry one expression per item, under these keys.
 ITEM_EXPRESSION_KEYS = {"fields_mapping": "expression", "aggregates": "input"}
@@ -76,9 +91,27 @@ def find_algorithm(algorithm_id: str) -> Any:
     if not wanted:
         raise ValueError("No algorithm identifier was given.")
     algorithm = get_registry().algorithmById(wanted)
-    if algorithm is None:
-        raise ValueError(f"Algorithm not found: {wanted}. Look the exact identifier up with search_processing.")
-    return algorithm
+    if algorithm is not None:
+        return algorithm
+    same_id, same_name = _named_alike(wanted.lower())
+    native = [found for found in same_name if found.id().startswith(PREFERRED_PROVIDER)]
+    alike = same_id or native or same_name
+    if len(alike) == 1:
+        return alike[0]
+    near = f" Algorithms with that name: {', '.join(found.id() for found in alike[:MAX_NEAR_IDS])}." if alike else ""
+    raise ValueError(f"Algorithm not found: {wanted}.{near} Look the exact identifier up with search_processing.")
+
+
+def _named_alike(lowered: str) -> tuple[list[Any], list[Any]]:
+    # "native:Buffer", a bare "buffer", or the name under a provider that is not installed.
+    same_id, same_name = [], []
+    for algorithm in get_registry().algorithms():
+        identifier = (algorithm.id() or "").lower()
+        if identifier == lowered:
+            same_id.append(algorithm)
+        elif identifier.split(":")[-1] == lowered.split(":")[-1]:
+            same_name.append(algorithm)
+    return same_id, same_name
 
 
 def algorithm_brief(algorithm) -> dict[str, Any]:
@@ -148,10 +181,33 @@ def coerce_parameters(algorithm, arguments: dict[str, Any]) -> dict[str, Any]:
         if param_type == "enum" and name in result:
             result[name] = coerce_enum(parameter, result[name])
         elif param_type in LAYER_PARAMETER_TYPES and name in result:
-            result[name] = _coerce_layer_reference(result[name])
-        elif param_type in DESTINATION_TYPES and name not in result and not is_optional(parameter):
+            result[name] = _coerce_layer_reference(_one_layer(result[name], param_type))
+        elif param_type == CRS_TYPE and name in result:
+            result[name] = _coerce_crs(result[name])
+        elif param_type in DESTINATION_TYPES and name not in result and _made_when_omitted(parameter, param_type):
             result[name] = TEMPORARY_OUTPUT
     return result
+
+
+def _coerce_crs(value: Any) -> Any:
+    code = str(value).strip()
+    numeric = not isinstance(value, bool) and isinstance(value, (int, str)) and code.isdigit()
+    return f"{EPSG_PREFIX}{code}" if numeric else value
+
+
+def _one_layer(value: Any, param_type: str) -> Any:
+    single = isinstance(value, (list, tuple)) and len(value) == 1 and param_type not in LAYER_LIST_TYPES
+    return value[0] if single else value
+
+
+def _made_when_omitted(parameter: Any, param_type: str) -> bool:
+    if not is_optional(parameter):
+        return True
+    # A join's OUTPUT is optional: left out, the run would succeed and make nothing. QGIS's own dialog makes these.
+    try:
+        return param_type in LAYER_DESTINATION_TYPES and parameter.createByDefault() is True
+    except AttributeError:
+        return False
 
 
 def check_parameter_names(algorithm: Any, arguments: dict[str, Any]) -> None:
@@ -185,9 +241,20 @@ def check_parameter_values(algorithm: Any, prepared: dict[str, Any]) -> None:
                 "describe_processing shows what it takes."
             )
         raise ValueError(
-            f"{algorithm.id()} does not accept {name}={value!r}: it takes a value of type {parameter.type()}. "
-            "describe_processing shows what it takes."
+            f"{algorithm.id()} does not accept {name}={value!r}: "
+            + (_options_hint(parameter) or f"it takes a value of type {parameter.type()}.")
+            + " describe_processing shows what it takes."
         )
+
+
+def _options_hint(parameter: Any) -> str:
+    options = parameter_options(parameter)[:MAX_LISTED_OPTIONS]
+    if not options:
+        return ""
+    if uses_static_strings(parameter):
+        return f"it takes one of {', '.join(repr(option) for option in options)}."
+    listed = ", ".join(f"{index} = {option}" for index, option in enumerate(options))
+    return f"it takes the number of one of these options: {listed}."
 
 
 def expression_texts(algorithm: Any, arguments: dict[str, Any]) -> list[tuple[str, str]]:
@@ -208,6 +275,14 @@ def expression_texts(algorithm: Any, arguments: dict[str, Any]) -> list[tuple[st
 
 def destination_parameter_names(algorithm: Any) -> list[str]:
     return [parameter.name() for parameter in algorithm.parameterDefinitions() if _is_destination(parameter)]
+
+
+def layer_destination_names(algorithm: Any) -> list[str]:
+    return [
+        parameter.name()
+        for parameter in algorithm.parameterDefinitions()
+        if str(parameter.type()).lower() in LAYER_DESTINATION_TYPES
+    ]
 
 
 def _is_destination(parameter: Any) -> bool:
@@ -265,7 +340,16 @@ def _coerce_enum_value(options: list[str], value: Any) -> Any:
     for index, option in enumerate(options):
         if option.lower() == lowered:
             return index
-    return value
+    close = [index for index, option in enumerate(options) if _reads_as(lowered, option.lower())]
+    return close[0] if len(close) == 1 else value
+
+
+def _reads_as(text: str, option: str) -> bool:
+    # "hexagon" for "Hexagon (Polygon)", "intersects" for "intersect": only a single such option is taken.
+    if len(text) < MIN_ENUM_WORD:
+        return False
+    longer = len(option) >= MIN_ENUM_WORD and text.startswith(option)
+    return option.startswith(text) or longer or text in WORD_PATTERN.findall(option)
 
 
 def resolve_layer(value: Any) -> QgsMapLayer | None:
@@ -280,6 +364,35 @@ def resolve_layer(value: Any) -> QgsMapLayer | None:
         return find_layer_by_name(value)
     except ValueError:
         return None
+
+
+def check_layers_exist(algorithm: Any, prepared: dict[str, Any]) -> None:
+    for parameter in algorithm.parameterDefinitions():
+        value = prepared.get(parameter.name())
+        if str(parameter.type()).lower() not in LAYER_PARAMETER_TYPES - LAYER_LIST_TYPES:
+            continue
+        if isinstance(value, str) and _reads_as_layer_name(value) and resolve_layer(value) is None:
+            names = ", ".join(repr(layer.name()) for layer in _project_layers())
+            raise ValueError(
+                f"Layer not found: '{value}' for {parameter.name()}. Layers in the project: {names or 'none'}. "
+                "A layer an earlier step makes is found by that step's output_name."
+            )
+
+
+def _reads_as_layer_name(value: str) -> bool:
+    # A path, a provider URI or a memory layer definition is left to QGIS to open.
+    text = value.strip()
+    return bool(text) and not any(mark in text for mark in SOURCE_MARKS) and not os.path.exists(text)
+
+
+def check_output_name_free(output_name: str) -> None:
+    wanted = output_name.strip().lower()
+    if wanted and any((layer.name() or "").strip().lower() == wanted for layer in _project_layers()):
+        raise ValueError(OUTPUT_NAME_TAKEN.format(output_name.strip()))
+
+
+def _project_layers() -> list[Any]:
+    return list(QgsProject.instance().mapLayers().values())
 
 
 def project_layer_ids() -> set[str]:

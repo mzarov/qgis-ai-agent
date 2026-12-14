@@ -603,6 +603,23 @@ class SettingsBehaviourTest(PluginCase):
         self.dialog._on_images_checked(True)
         self.assertIs(get_supports_images(*scope), True)
 
+    def test_a_window_too_small_for_the_agent_is_said_beside_the_reply_and_survives_the_picture_check(self) -> None:
+        from ai_agent.core.settings import reset_capabilities
+        from ai_agent.ui import settings_probe
+
+        scope = ("http://probe.invalid/v1", "small-window", "openai")
+        self.addCleanup(reset_capabilities, *scope)
+        self.dialog._probe_scope = scope
+        self.dialog._probe_started = 0.0
+        self.dialog._on_probe_completed(True, "Model replied: ok")
+        self.dialog._on_window_found(128_000)
+        self.assertEqual(self.dialog.status_card.detail.text(), "Model replied: ok")
+        self.dialog._on_window_found(4096)
+        self.dialog._on_images_checked(False)
+        shown = self.dialog.status_card.detail.text()
+        self.assertIn(settings_probe.SMALL_WINDOW.format(4096, "16 000"), shown)
+        self.assertIn(settings_probe.TEXT_ONLY, shown)
+
     def test_finding_a_setting_opens_its_page_at_the_row(self) -> None:
         from ai_agent.ui import settings_advanced
 

@@ -21,7 +21,8 @@ THINKING_BLOCKS = (THINKING_BLOCK, REDACTED_THINKING_BLOCK)
 THINKING_KEY = "thinking_blocks"
 MIN_THINKING_BUDGET = 1024
 ANSWER_HEADROOM = 4096
-ALWAYS_THINKING_PREFIXES = ("claude-fable", "claude-mythos", "claude-opus-5-5")
+# Sonnet 5.5 refuses `disabled`, Haiku 5.5 refuses a budget: both think by themselves like the rest of this list.
+ALWAYS_THINKING_PREFIXES = ("claude-fable", "claude-mythos", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5")
 ADAPTIVE_PREFIXES = (
     "claude-opus-5",
     "claude-sonnet-5",
@@ -32,7 +33,15 @@ ADAPTIVE_PREFIXES = (
 )
 SUMMARY_DEFAULT_PREFIXES = ("claude-opus-4-6", "claude-sonnet-4-6")
 DISABLE_PREFIXES = ("claude-sonnet-5", "claude-opus-4-8", "claude-opus-4-7")
-BINDING_PREFIXES = ("claude-fable-5-1", "claude-mythos-5-1", "claude-opus-5-5")
+BINDING_PREFIXES = (
+    "claude-fable-5-1",
+    "claude-fable-5-2",
+    "claude-mythos-5-1",
+    "claude-mythos-5-2",
+    "claude-opus-5-5",
+    "claude-sonnet-5-5",
+    "claude-haiku-5-5",
+)
 BINDING_BETA = "thinking-binding-controls-2026-08-01"
 ADAPTIVE_MAX_TOKENS = 32000
 FALLBACK_MAX_TOKENS = 4096

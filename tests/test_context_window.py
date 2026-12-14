@@ -299,6 +299,20 @@ class DetectionTest(unittest.TestCase):
         )
         self.assertEqual(found, 0, "the trained maximum is not the window Ollama runs")
 
+    def test_ollama_names_the_window_of_a_running_model(self):
+        found, _asked = self.detect(
+            "http://localhost:11434/v1",
+            {"http://localhost:11434/api/ps": {"models": [{"name": "m0"}, {"name": "m1", "context_length": 4096}]}},
+        )
+        self.assertEqual(found, 4096)
+
+    def test_lm_studio_answers_with_the_window_it_loaded_not_the_models_maximum(self):
+        found, _asked = self.detect(
+            "http://localhost:1234/v1",
+            {"http://localhost:1234/api/v0/models/m1": {"max_context_length": 131072, "loaded_context_length": 4096}},
+        )
+        self.assertEqual(found, 4096)
+
     def test_lm_studio_and_only_the_configured_host(self):
         found, asked = self.detect(
             "http://localhost:1234/v1",

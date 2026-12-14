@@ -87,7 +87,7 @@ class ProcessingEffectsTest(unittest.TestCase):
 
         tool = RunProcessingTool()
         with (
-            patch.object(tool, "_prepare", return_value=(Algorithm(), {"INPUT": "roads-id"})),
+            patch.object(tool, "_prepare", return_value=(Algorithm(), {"INPUT": "roads-id"}, "")),
             patch("ai_agent.qgis_tools.processing.run_processing.destination_parameter_names", return_value=[]),
             patch("ai_agent.qgis_tools.processing.run_processing._security_risk", return_value=True),
         ):

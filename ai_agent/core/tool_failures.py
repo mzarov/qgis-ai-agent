@@ -33,7 +33,8 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         (FIELD_NOT_FOUND, r"field not found|has no field|fields that do not exist|no field named"),
         (
             BAD_EXPRESSION,
-            r"could not (parse|evaluate) the expression|\(\) is not allowed|read-only select|the query failed",
+            r"could not (parse|evaluate) the expression|\(\) is not allowed|read-only select|the query failed|"
+            r"overpass refused the query|is not osm data",
         ),
         (
             NOT_SUPPORTED,
@@ -50,18 +51,23 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
             r"could not fetch|did not answer|unreachable|is not json|\bhttp \d|service unavailable|"
             r"could not be resolved|redirect|connection|network addresses",
         ),
-        (TOO_LARGE, r"more than \S+ features match|over the limit|too (large|big|many)|at most \d|exceeded"),
+        (
+            TOO_LARGE,
+            r"more than \S+ features match|over the limit|too (large|big|many)|at most \d|exceeded|"
+            r"broke the query off",
+        ),
         (QGIS_REFUSED, r"qgis (refused|could not)|provider refused|could not commit"),
         (
             BAD_ARGUMENTS,
             r"must be|must run|must not|is required|is one of|unknown |is empty|has no parameter|needs a value|"
-            r"does not accept|algorithm not found|does not exist|is not a number|is malformed",
+            r"does not accept|not found|does not exist|is not a number|is malformed",
         ),
     )
 )
 TOOL_FALLBACKS = {"run_processing": ALGORITHM_FAILED, "run_python": SNIPPET_FAILED}
 # A snippet's error is the user's own text: only what the plugin itself says about the run is read from it.
 RUN_REASONS = (SKIPPED, CANCELLED, TIMEOUT)
+NEVER_RAN = (SKIPPED, CANCELLED)
 FOREIGN_TEXT_TOOLS = ("run_python",)
 REASONS = (*dict.fromkeys(reason for reason, _ in PATTERNS), ALGORITHM_FAILED, SNIPPET_FAILED, OTHER)
 

@@ -26,9 +26,15 @@ def find_layout(name: str) -> Any:
     wanted = (name or "").strip()
     layout = layout_manager().layoutByName(wanted) if wanted else None
     if layout is None:
-        names = [item.name() for item in layout_manager().printLayouts()]
-        hint = ", ".join(f"'{title}'" for title in names) or "the project has no layouts"
-        raise ValueError(f"Layout not found: '{wanted}'. Available: {hint}.")
+        layouts = list(layout_manager().printLayouts())
+        same = [item for item in layouts if str(item.name()).strip().lower() == wanted.lower()]
+        if len(same) == 1:
+            return same[0]
+        hint = ", ".join(f"'{item.name()}'" for item in layouts) or "the project has no layouts"
+        raise ValueError(
+            f"Layout not found: '{wanted}'. Available: {hint}. "
+            "A layout created in this run exists only once applied: call apply_now first."
+        )
     return layout
 
 

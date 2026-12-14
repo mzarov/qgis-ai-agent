@@ -15,6 +15,8 @@ TURNED_OFF = (
 QUERY_TIMEOUT_SEC = 90
 ELEMENTS = ("node", "way", "relation")
 AREA_NAME_KEYS = ("name", "name:en", "int_name")
+PLACE_SEPARATOR = ","
+OUTER_BINDING = "(area.outer)"
 RECURSE_DOWN = "(._;>;);"
 AREA_BINDING = "(area.searchArea)"
 GEOMETRY_ELEMENTS = {
@@ -74,9 +76,18 @@ def _wrapped(statements: list[str], header: str, binding: str) -> str:
 
 
 def _area_header(area: str) -> str:
-    clean = _escaped(area)
-    matches = "\n".join(f'  area["{key}"="{clean}"];' for key in AREA_NAME_KEYS)
-    return f"[out:xml][timeout:{QUERY_TIMEOUT_SEC}];\n(\n{matches}\n)->.searchArea;\n"
+    head = f"[out:xml][timeout:{QUERY_TIMEOUT_SEC}];\n"
+    parts = [part.strip() for part in area.split(PLACE_SEPARATOR) if part.strip()]
+    if len(parts) < 2:
+        return f"{head}(\n{_named_areas(area)}\n)->.searchArea;\n"
+    # "Berlin, Germany" is no area's name: it is read as the first part inside the last one.
+    inside = _named_areas(parts[0], OUTER_BINDING)
+    return f"{head}(\n{_named_areas(parts[-1])}\n)->.outer;\n(\n{_named_areas(area)}\n{inside}\n)->.searchArea;\n"
+
+
+def _named_areas(name: str, binding: str = "") -> str:
+    clean = _escaped(name)
+    return "\n".join(f'  area["{key}"="{clean}"]{binding};' for key in AREA_NAME_KEYS)
 
 
 def _area_id_header(area_id: int) -> str:

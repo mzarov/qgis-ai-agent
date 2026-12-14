@@ -9,6 +9,8 @@ from qgis.PyQt.QtNetwork import QNetworkRequest, QSslSocket
 
 from ai_agent.core.llm import extra_headers
 from ai_agent.core.llm.dialects import (
+    ANTHROPIC_PATH,
+    OPENAI_PATH,
     headers_for,
     host_of,
     is_loopback_host,
@@ -58,6 +60,10 @@ ERROR_STATUS = {
     "overloaded_error": 529,
 }
 DEFAULT_ERROR_STATUS = 502
+REQUEST_PATHS = (OPENAI_PATH, ANTHROPIC_PATH)
+# QNetworkReply::NetworkError by number: the statistics count the cause, the Qt text stays on the machine.
+LINK_CAUSES = {1: "refused", 2: "closed", 3: "dns", 4: "timeout", 5: "aborted", 6: "ssl"}
+PROXY_ERRORS = range(101, 200)
 ANSWER_KEYS = ("choices", "content")
 TRANSPORT_FAILED = tr(
     "Could not reach {endpoint}: {reason}. Check the address, the network and the QGIS proxy settings."
@@ -130,6 +136,18 @@ class ModelTimeout(ConnectionError):
     pass
 
 
+class TransportFailure(ConnectionError):
+    def __init__(self, message: str, cause: str = ""):
+        super().__init__(message)
+        self.cause = cause
+
+
+def link_cause(code: int) -> str:
+    if code in PROXY_ERRORS:
+        return "proxy"
+    return LINK_CAUSES.get(code, "network" if code else "")
+
+
 class SetupError(ValueError):
     pass
 
@@ -168,7 +186,7 @@ def retry_after_of(answer: Answer) -> float | None:
 
 
 def resolve_endpoint(url_override: str | None = None) -> str:
-    url = (url_override or get_api_url() or "").strip().rstrip("/")
+    url = _without_request_path((url_override or get_api_url() or "").strip().rstrip("/"))
     if not url:
         raise SetupError(tr("No API URL. Set one in Settings."))
     try:
@@ -196,6 +214,12 @@ def resolve_endpoint(url_override: str | None = None) -> str:
             tr("Do not put credentials in the API URL. Store the provider secret in the API key field instead.")
         )
     return url
+
+
+def _without_request_path(url: str) -> str:
+    # A full endpoint pasted from a provider's docs: the dialect adds this path itself.
+    pasted = next((path for path in REQUEST_PATHS if url.lower().endswith(path)), "")
+    return url[: len(url) - len(pasted)].rstrip("/")
 
 
 def build_request(
@@ -264,7 +288,7 @@ def _transport_failure(answer: Answer, endpoint: str, elapsed: float, timeout: i
     if not cancelled and elapsed >= timeout * TIMEOUT_TOLERANCE:
         return ModelTimeout(MODEL_TIMED_OUT.format(endpoint=label, seconds=int(timeout)))
     reason = answer.error or tr("service unavailable")
-    return ConnectionError(TRANSPORT_FAILED.format(endpoint=label, reason=reason))
+    return TransportFailure(TRANSPORT_FAILED.format(endpoint=label, reason=reason), link_cause(answer.code))
 
 
 def build_network_request(

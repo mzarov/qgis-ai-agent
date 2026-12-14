@@ -7,6 +7,10 @@ from ai_agent.qgis_tools.osm.selectors import SHAPE_HINT, normalize
 CANVAS = "canvas"
 DEFAULT_GEOMETRY = "all"
 DEFAULT_SELECTOR_NAME = "OSM selection"
+QUOTES = "\"'"
+TAG_SEPARATOR = "="
+# Overpass has no wildcard value: the bare key already means any value.
+ANY_VALUE = "*"
 
 
 def selectors(params: dict[str, Any]) -> list[str]:
@@ -18,8 +22,16 @@ def selectors(params: dict[str, Any]) -> list[str]:
     return normalize(raw)
 
 
+def tag(params: dict[str, Any]) -> tuple[str, str]:
+    key, value = (str(params.get(name) or "").strip().strip(QUOTES).strip() for name in ("key", "value"))
+    if TAG_SEPARATOR in key:
+        key, _, written = (part.strip().strip(QUOTES) for part in key.partition(TAG_SEPARATOR))
+        value = value or written
+    return key, "" if value == ANY_VALUE else value
+
+
 def required_key(params: dict[str, Any]) -> str:
-    key = (params.get("key") or "").strip()
+    key = tag(params)[0]
     if not key:
         raise ValueError(
             "Neither key nor selectors was given. The simple case is a key such as amenity "
@@ -60,9 +72,8 @@ def wanted_name(params: dict[str, Any]) -> str:
         return given
     if params.get("selectors"):
         return DEFAULT_SELECTOR_NAME
-    key = (params.get("key") or "osm").strip()
-    value = (params.get("value") or "").strip()
-    return f"{key}={value}" if value else key
+    key, value = tag(params)
+    return f"{key}={value}" if value else key or "osm"
 
 
 def as_text(bbox: tuple[float, float, float, float]) -> str:

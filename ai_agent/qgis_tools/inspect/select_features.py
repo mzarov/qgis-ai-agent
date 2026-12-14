@@ -7,7 +7,8 @@ from ai_agent.i18n import tr, tr_n
 from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_READ, BaseTool
 from ai_agent.qgis_tools.common import params
 from ai_agent.qgis_tools.common.expressions import compile_expression
-from ai_agent.qgis_tools.common.layers import find_layer_by_name, layer_reference
+from ai_agent.qgis_tools.common.layers import find_layer_by_name, layer_reference, target_reference
+from ai_agent.qgis_tools.inspect.queries import refuse_failing_filter
 
 MAX_FLASH = 200
 NOTHING_MATCHED = (
@@ -59,8 +60,9 @@ class SelectFeaturesTool(BaseTool):
         return tr_n("%n feature(s) selected", int(payload.get("selected") or 0))
 
     def execute(self, params: dict[str, Any]) -> dict[str, Any]:
-        layer = _require_vector(params.get("layer_name") or "")
-        expression = str(params.get("filter") or "").strip()
+        layer = _require_vector(target_reference(params))
+        # QGIS itself calls this "select by expression", and models send it under that name.
+        expression = str(params.get("filter") or params.get("expression") or "").strip()
         if not expression:
             raise ValueError("filter is required — an expression saying what to select.")
         compile_expression(expression, "filter", layer)
@@ -73,6 +75,7 @@ class SelectFeaturesTool(BaseTool):
             # selectByExpression clears the selection when nothing matches: give the user theirs back.
             if previous_ids:
                 layer.selectByIds(previous_ids)
+            refuse_failing_filter(layer, expression)
             return {**result, "note": NOTHING_MATCHED}
         zoom = params.get("zoom")
         if zoom is True or (zoom is None and follows_changes()):

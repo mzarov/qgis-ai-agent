@@ -4,6 +4,7 @@ from typing import Any
 from qgis.core import Qgis, QgsFeatureRequest, QgsField, QgsVectorLayer
 from qgis.PyQt.QtCore import QMetaType
 
+from ai_agent.qgis_tools.common.editing import refuse_uneditable
 from ai_agent.qgis_tools.common.expressions import build_context, compile_expression
 from ai_agent.qgis_tools.common.layers import find_layer_by_id, find_layer_by_name
 from ai_agent.qgis_tools.common.values import suggest_fields
@@ -24,12 +25,18 @@ VIRTUAL_TYPES = {
     "date": QMetaType.Type.QDate,
     "datetime": QMetaType.Type.QDateTime,
 }
+TYPE_ALIASES = {"string": "text", "int": "integer", "float": "double", "real": "double", "bool": "boolean"}
 FALLBACK_VIRTUAL_TYPE = "text"
 TYPE_SAMPLE_FEATURES = 20
 DATE_CLASSES = {"QDate": "date", "QDateTime": "datetime"}
 MAX_NAME_CHARS = 63
 SHAPEFILE_STORAGE = "ESRI Shapefile"
 SHAPEFILE_NAME_BYTES = 10
+FIXED_SCHEMA = (
+    "The fields of layer '{name}' cannot be changed: its source is read-only or does not support this change "
+    "(a delimited text file, a web service, a virtual layer). A virtual field still works: pass an expression "
+    "to add_field. Otherwise export the layer to a GeoPackage with export_layer and change that copy."
+)
 
 
 def require_vector(layer_name: str, layer_id: str = "") -> QgsVectorLayer:
@@ -54,6 +61,17 @@ def require_field_index(layer: QgsVectorLayer, name: str) -> int:
             f"Layer '{layer.name()}' has no field '{wanted}'. {suggest_fields([wanted], field_names(layer))}"
         )
     return index
+
+
+def refuse_fixed_schema(layer: QgsVectorLayer, capability: Any) -> None:
+    refuse_uneditable(layer, capability, FIXED_SCHEMA)
+
+
+def is_key_field(layer: QgsVectorLayer, index: int) -> bool:
+    try:
+        return index in list(layer.primaryKeyAttributes())
+    except Exception:
+        return False
 
 
 def is_virtual_field(layer: QgsVectorLayer, index: int) -> bool:
@@ -81,8 +99,10 @@ def checked_new_name(layer: QgsVectorLayer, name: Any, stored: bool = True) -> s
             f"'{wanted}' does not fit a Shapefile field name, which holds {SHAPEFILE_NAME_BYTES} bytes "
             f"({SHAPEFILE_NAME_BYTES} Latin letters). Pass a shorter name, or export the layer to GeoPackage first."
         )
-    if wanted in field_names(layer):
-        raise ValueError(f"Layer '{layer.name()}' already has a field named '{wanted}'.")
+    # GeoPackage and most databases read names without their case: a second "Name" fails at commit.
+    taken = next((name for name in field_names(layer) if name.lower() == wanted.lower()), "")
+    if taken:
+        raise ValueError(f"Layer '{layer.name()}' already has a field named '{taken}'.")
     return wanted
 
 
@@ -121,15 +141,20 @@ def value_type_name(value: Any) -> str:
     return DATE_CLASSES.get(type(value).__name__, FALLBACK_VIRTUAL_TYPE)
 
 
-def build_virtual_field(name: str, kind: Any) -> QgsField:
+def field_kind(kind: Any) -> str:
     wanted = str(kind or "").strip().lower()
+    return TYPE_ALIASES.get(wanted, wanted)
+
+
+def build_virtual_field(name: str, kind: Any) -> QgsField:
+    wanted = field_kind(kind)
     if wanted not in VIRTUAL_TYPES:
         raise ValueError(f"Unknown virtual field type '{kind}'. Available: {', '.join(sorted(VIRTUAL_TYPES))}.")
     return QgsField(name, VIRTUAL_TYPES[wanted])
 
 
 def build_field(name: str, kind: Any) -> QgsField:
-    wanted = str(kind or "").strip().lower()
+    wanted = field_kind(kind)
     if wanted not in FIELD_TYPES:
         raise ValueError(f"Unknown field type '{kind}'. Available: {', '.join(sorted(FIELD_TYPES))}.")
     variant, length, precision = FIELD_TYPES[wanted]

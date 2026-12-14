@@ -515,6 +515,28 @@ class CatalogueTest(unittest.TestCase):
                 known.coerce_all({colours[0].name: "не цвет"})
 
 
+class LenientTargetTest(StyleWriteCase):
+    fields = (Field("name"), Field("area-km2", numeric=True))
+
+    def test_a_field_is_found_quoted_and_in_any_letter_case(self):
+        for written in ("NAME", '"name"', ' "Name" '):
+            self.assertEqual(apply.require_field(self.layer, written), "name")
+        self.assertEqual(apply.require_field(self.layer, '"area-km2"'), "area-km2")
+        with self.assertRaisesRegex(ValueError, "has no field 'kind'"):
+            apply.require_field(self.layer, '"kind"')
+
+    def test_the_label_field_is_stored_under_the_layers_own_name(self):
+        prepared = set_labels.SetLabelsTool().prepare({"layer_name": "Дороги", "properties": {"field": "NAME"}})
+        self.assertEqual(prepared["properties"]["field"], "name")
+
+    def test_a_table_without_geometry_has_no_style(self):
+        self.layer.isSpatial = lambda: False
+        with self.assertRaisesRegex(ValueError, "table without geometry"):
+            apply.require_vector_layer({"layer_name": "Дороги"})
+        self.layer.isSpatial = lambda: True
+        self.assertIs(apply.require_vector_layer({"layer_name": "Дороги"}), self.layer)
+
+
 class SetOpacityTest(StyleWriteCase):
     def setUp(self):
         super().setUp()

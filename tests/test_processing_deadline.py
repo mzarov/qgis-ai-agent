@@ -39,8 +39,10 @@ class TimedOutRunTest(unittest.TestCase):
         self.saved = (run_processing.RunProcessingTool._prepare, run_processing.RunProcessingTool._get_runner)
         self.saved_limit = limits.tool_seconds
         self.saved_names = run_processing.destination_parameter_names
-        algorithm = type("Algorithm", (), {"id": lambda self: "native:buffer"})()
-        run_processing.RunProcessingTool._prepare = staticmethod(lambda params: (algorithm, {}))
+        algorithm = type(
+            "Algorithm", (), {"id": lambda self: "native:buffer", "parameterDefinitions": lambda self: []}
+        )()
+        run_processing.RunProcessingTool._prepare = staticmethod(lambda params: (algorithm, {}, ""))
         run_processing.destination_parameter_names = lambda algorithm: []
         limits.tool_seconds = lambda: 0
 

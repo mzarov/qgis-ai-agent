@@ -1,5 +1,8 @@
+import json
 from collections.abc import Iterable
 from typing import Any
+
+JSON_KINDS = ("object", "array")
 
 
 def validate_parameters(params: dict[str, Any], schema: Iterable[dict[str, Any]]) -> None:
@@ -10,8 +13,18 @@ def validate_parameters(params: dict[str, Any], schema: Iterable[dict[str, Any]]
         if not name or name not in params or params[name] is None:
             continue
         kind = parameter.get("type", "string")
+        if kind in JSON_KINDS and isinstance(params[name], str):
+            # Some models send an object as its JSON text: the call keeps the parsed value.
+            params[name] = _parsed(params[name])
         if not _matches_type(params[name], kind):
             raise ValueError(f"Parameter '{name}' must be a {kind}.")
+
+
+def _parsed(text: str) -> Any:
+    try:
+        return json.loads(text)
+    except ValueError:
+        return text
 
 
 def _matches_type(value: Any, kind: str) -> bool:

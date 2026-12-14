@@ -1,27 +1,34 @@
+import re
 from contextlib import suppress
 from typing import Any
 
 from qgis.core import QgsStyle, QgsSymbol, QgsVectorLayer
 from qgis.PyQt.QtGui import QColor
 
-from ai_agent.qgis_tools.common.layers import find_layer_by_name, target_reference
+from ai_agent.qgis_tools.common.layers import find_layer_by_name, is_spatial, target_reference
 from ai_agent.qgis_tools.common.values import suggest_fields
 
 RAMPS_SHOWN = 24
+QUOTED_NAME = re.compile(r'^"([^"]+)"$')
 
 
 def require_vector_layer(params: dict[str, Any]) -> QgsVectorLayer:
     layer = find_layer_by_name(target_reference(params))
     if not isinstance(layer, QgsVectorLayer):
         raise ValueError(f"Layer '{layer.name()}' is not a vector layer. Symbol styling applies to vector layers only.")
+    if not is_spatial(layer):
+        raise ValueError(f"Layer '{layer.name()}' is a table without geometry: it draws nothing, so it has no style.")
     return layer
 
 
 def require_field(layer: QgsVectorLayer, field_name: str) -> str:
+    # As QGIS reads a field in an expression: quoted or not, in any letter case.
+    wanted = QUOTED_NAME.sub(r"\1", field_name.strip())
     names = field_names(layer)
-    if field_name in names:
-        return field_name
-    raise ValueError(f"Layer '{layer.name()}' has no field '{field_name}'. {suggest_fields([field_name], names)}")
+    match = wanted if wanted in names else next((name for name in names if name.lower() == wanted.lower()), "")
+    if match:
+        return match
+    raise ValueError(f"Layer '{layer.name()}' has no field '{wanted}'. {suggest_fields([wanted], names)}")
 
 
 def field_names(layer: QgsVectorLayer) -> list[str]:

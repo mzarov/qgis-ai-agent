@@ -1,6 +1,8 @@
 import os
+import re
 import tempfile
 from collections.abc import Iterable
+from contextlib import suppress
 from typing import Any
 
 from qgis.core import QgsProject
@@ -25,14 +27,19 @@ CSV_SUFFIXES = (".csv", ".csvt")
 GPKG_SUFFIXES = ("", "-wal", "-shm", "-journal")
 SLUG_CHARS = 60
 PRIVATE_FOLDER = 0o700
+# Windows opens these names as devices, whatever the extension.
+DEVICE_NAME = re.compile(r"^(con|prn|aux|nul|com\d|lpt\d)$", re.IGNORECASE)
 
 
 def download_folder(subfolder: str, temporary_prefix: str) -> tuple[str, bool]:
     home = _project_home()
     if home:
         folder = os.path.join(home, subfolder)
-        os.makedirs(folder, exist_ok=True)
-        return folder, False
+        # A project on a read-only share keeps its download in a temporary folder instead.
+        with suppress(OSError):
+            os.makedirs(folder, exist_ok=True)
+            if os.access(folder, os.W_OK):
+                return folder, False
     folder = tempfile.mkdtemp(prefix=temporary_prefix)
     os.chmod(folder, PRIVATE_FOLDER)
     return folder, True
@@ -40,7 +47,16 @@ def download_folder(subfolder: str, temporary_prefix: str) -> tuple[str, bool]:
 
 def file_slug(text: Any, fallback: str) -> str:
     kept = [char if char.isalnum() or char in "-_" else "_" for char in str(text or fallback)]
-    return "".join(kept)[:SLUG_CHARS] or fallback
+    slug = "".join(kept)[:SLUG_CHARS] or fallback
+    return f"_{slug}" if DEVICE_NAME.match(slug) else slug
+
+
+def output_path(raw: str) -> str:
+    path = os.path.expanduser(str(raw or "").strip())
+    if os.path.isabs(path):
+        return path
+    # A bare file name would land in the folder QGIS runs from, which the user can neither write nor find.
+    return os.path.normpath(os.path.join(_project_home() or os.path.expanduser("~"), path))
 
 
 def _project_home() -> str:

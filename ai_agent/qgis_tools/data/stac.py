@@ -13,6 +13,9 @@ CLOUD = "eo:cloud_cover"
 TOKEN_MARGIN_S = 15 * 60
 TOKEN_FALLBACK_S = 45 * 60
 MAX_FETCHED = 30
+# The service drops a request now and then: one refused at once is worth a second try, a slow one is not.
+RETRY_WITHIN_S = 5.0
+CLOCK = time.monotonic
 _tokens: dict[str, tuple[str, float, str]] = {}
 
 
@@ -38,7 +41,7 @@ def search(
 
 
 def item(collection: str, item_id: str) -> dict[str, Any]:
-    found = get_json(f"{STAC_ROOT}/collections/{quote(collection)}/items/{quote(item_id, safe='')}")
+    found = _asked_twice(f"{STAC_ROOT}/collections/{quote(collection)}/items/{quote(item_id, safe='')}")
     if not isinstance(found, dict) or not found.get("assets"):
         raise ValueError(f"Scene '{item_id}' was not found in {collection}. Use an id from search_imagery.")
     return found
@@ -63,13 +66,23 @@ def sas_token(href: str) -> tuple[str, str]:
     cached = _tokens.get(key)
     if cached and cached[1] - time.time() > TOKEN_MARGIN_S:
         return cached[0], cached[2]
-    answer = get_json(SAS_ENDPOINT.format(account=quote(account), container=quote(container)))
+    answer = _asked_twice(SAS_ENDPOINT.format(account=quote(account), container=quote(container)))
     token = str((answer or {}).get("token") or "")
     if not token:
         raise ValueError("The Planetary Computer did not issue a read token. Retry in a minute.")
     expiry = str(answer.get("msft:expiry") or "")
     _tokens[key] = (token, _epoch(expiry) or time.time() + TOKEN_FALLBACK_S, expiry)
     return token, expiry
+
+
+def _asked_twice(url: str) -> Any:
+    started = CLOCK()
+    try:
+        return get_json(url)
+    except ValueError:
+        if CLOCK() - started > RETRY_WITHIN_S:
+            raise
+        return get_json(url)
 
 
 def _container(href: str) -> tuple[str, str]:

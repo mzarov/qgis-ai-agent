@@ -5,7 +5,13 @@ from qgis.core import QgsFeatureRequest, QgsVectorLayer
 from ai_agent.i18n import tr, tr_n
 from ai_agent.qgis_tools.base import EGRESS_FEATURE_VALUES, SAFETY_READ, BaseTool
 from ai_agent.qgis_tools.common import params
-from ai_agent.qgis_tools.common.layers import enum_name, feature_count_block, find_layer_by_name, layer_reference
+from ai_agent.qgis_tools.common.layers import (
+    enum_name,
+    feature_count_block,
+    find_layer_by_name,
+    layer_reference,
+    target_reference,
+)
 from ai_agent.qgis_tools.common.values import clamp_limit, plain_value, short_value, wanted_fields
 
 DEFAULT_LIMIT = 5
@@ -50,7 +56,7 @@ class SampleFeaturesTool(BaseTool):
         return tr_n("%n feature(s)", int(payload.get("shown") or 0))
 
     def execute(self, params: dict[str, Any]) -> dict[str, Any]:
-        layer = find_layer_by_name(params.get("layer_name") or "")
+        layer = find_layer_by_name(target_reference(params))
         if not isinstance(layer, QgsVectorLayer):
             raise ValueError(f"Layer '{layer.name()}' is not a vector layer, it has no records.")
         limit = clamp_limit(params.get("limit"), DEFAULT_LIMIT, MAX_LIMIT)

@@ -33,8 +33,9 @@ report. A report holds:
 - why a tool call failed, as a kind from a fixed list such as "layer not
   found", "timed out" or "bad arguments". The error text and the names in it
   are not sent;
-- how many runs failed, by kind: a category such as a timeout or a refused
-  key, otherwise the HTTP status code with the provider's short error code
+- how many runs failed, by kind: a category such as a timeout, a refused key
+  or a connection with its cause ("refused", "name not found", "TLS"),
+  otherwise the HTTP status code with the provider's short error code
   (such as `context_length_exceeded`), or the error's class name with the
   plugin file and line it came from. The error text is not sent.
 

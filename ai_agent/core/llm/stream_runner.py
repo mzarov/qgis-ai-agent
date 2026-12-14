@@ -4,8 +4,10 @@ from typing import Any
 from ai_agent.core.llm.client import (
     ApiResponseError,
     ModelTimeout,
+    TransportFailure,
     build_network_request,
     error_status,
+    link_cause,
     retry_after_of,
 )
 from ai_agent.core.llm.dialects import safe_endpoint_label
@@ -16,6 +18,7 @@ STREAM_TIMED_OUT = "The streaming connection to {endpoint} went quiet and was cl
 STREAM_CANCELLED = "The streaming connection to {endpoint} was cancelled."
 STREAM_FAILED = "Could not stream from {endpoint}: {reason}."
 STREAM_INCOMPLETE = "The stream from {endpoint} ended before the answer was complete."
+CUT_SHORT = "incomplete"
 STREAM_EVENTS_KEY = "_stream_events"
 ACCEPT_HEADER = {"Accept": "text/event-stream"}
 
@@ -50,7 +53,8 @@ def post_stream(
         text = b"".join(error_tail).decode("utf-8", errors="replace")
         raise ApiResponseError(answer.status, text or f"HTTP {answer.status}", retry_after=retry_after_of(answer))
     if answer.failed:
-        raise ConnectionError(STREAM_FAILED.format(endpoint=safe_endpoint_label(endpoint), reason=answer.error))
+        failed = STREAM_FAILED.format(endpoint=safe_endpoint_label(endpoint), reason=answer.error)
+        raise TransportFailure(failed, link_cause(answer.code))
     for event in accumulator.flush():
         completion.take(event)
     return _finished_response(completion, accumulator, endpoint)
@@ -65,5 +69,5 @@ def _finished_response(completion: Any, accumulator: SseAccumulator, endpoint: s
         response = plain if isinstance(plain, dict) else completion.response()
         return {**response, STREAM_EVENTS_KEY: 0}
     if not getattr(completion, "finished", True):
-        raise ConnectionError(STREAM_INCOMPLETE.format(endpoint=safe_endpoint_label(endpoint)))
+        raise TransportFailure(STREAM_INCOMPLETE.format(endpoint=safe_endpoint_label(endpoint)), CUT_SHORT)
     return {**completion.response(), STREAM_EVENTS_KEY: accumulator.event_count}

@@ -88,6 +88,11 @@ class BuildRequestTest(unittest.TestCase):
     def test_trailing_slash_is_trimmed(self):
         self.assertEqual(resolve_endpoint("http://localhost:11434/v1/"), "http://localhost:11434/v1")
 
+    def test_a_pasted_request_path_is_not_sent_twice(self):
+        for pasted in ("https://api.openai.com/v1/chat/completions", "https://api.anthropic.com/v1/Messages/"):
+            with self.subTest(pasted=pasted):
+                self.assertTrue(resolve_endpoint(pasted).endswith("/v1"))
+
     def test_empty_url_is_refused(self):
         with self.assertRaises(ValueError):
             resolve_endpoint("   ")

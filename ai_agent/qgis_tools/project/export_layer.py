@@ -24,7 +24,13 @@ from ai_agent.qgis_tools.common.layers import (
     layer_reference,
     pinned_layer,
 )
-from ai_agent.qgis_tools.common.paths import check_overwrites, outputs_safety, related_output_paths, same_path
+from ai_agent.qgis_tools.common.paths import (
+    check_overwrites,
+    output_path,
+    outputs_safety,
+    related_output_paths,
+    same_path,
+)
 from ai_agent.qgis_tools.project.export_fields import field_changes
 
 FORMATS = {
@@ -254,11 +260,11 @@ def _suffix(path: str) -> str:
 
 
 def _checked_path(raw: str) -> str:
-    path = raw.strip()
+    path = output_path(raw)
     suffix = _suffix(path)
     if suffix not in FORMATS:
         raise ValueError(f"Unknown export format '{suffix or path}'. Available: {', '.join(sorted(FORMATS))}.")
-    folder = os.path.dirname(path) or "."
+    folder = os.path.dirname(path)
     if not os.path.isdir(folder):
         raise ValueError(f"The folder '{folder}' does not exist — create it or pick another path.")
     return path

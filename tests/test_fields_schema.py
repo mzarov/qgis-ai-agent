@@ -108,9 +108,62 @@ class VirtualFieldTest(FieldsCase):
         self.assertTrue(DeleteFieldTool().has_external_effect({}))
 
 
+class FixedSchemaTest(FieldsCase):
+    def setUp(self):
+        super().setUp()
+        self.layer = StoredLayer(("fid", "name", "double"), virtual=("double",))
+        self.layer.supportsEditing = lambda: False
+        self.layer.primaryKeyAttributes = lambda: [0]
+
+    def test_a_read_only_source_is_refused_while_the_step_is_queued(self):
+        for tool, arguments in (
+            (AddFieldTool(), {"name": "population", "type": "integer"}),
+            (RenameFieldTool(), {"name": "name", "new_name": "title"}),
+            (DeleteFieldTool(), {"name": "name"}),
+        ):
+            with self.subTest(arguments=arguments), self.assertRaisesRegex(ValueError, "cannot be changed.*virtual"):
+                tool.prepare({"layer_name": "towns", **arguments})
+
+    def test_virtual_fields_of_a_read_only_source_still_pass(self):
+        AddFieldTool().prepare({"layer_name": "towns", "name": "twice", "expression": "1", "type": "integer"})
+        RenameFieldTool().prepare({"layer_name": "towns", "name": "double", "new_name": "twice"})
+        DeleteFieldTool().prepare({"layer_name": "towns", "name": "double"})
+
+    def test_a_layer_the_user_is_editing_is_refused(self):
+        self.layer.supportsEditing = lambda: True
+        self.layer.editing = True
+        with self.assertRaisesRegex(ValueError, "editing mode.*save or cancel"):
+            AddFieldTool().prepare({"layer_name": "towns", "name": "population", "type": "integer"})
+
+    def test_the_primary_key_is_not_deleted(self):
+        del self.layer.supportsEditing
+        with self.assertRaisesRegex(ValueError, "'fid' is the layer's primary key"):
+            DeleteFieldTool().prepare({"layer_name": "towns", "name": "fid"})
+        DeleteFieldTool().prepare({"layer_name": "towns", "name": "name"})
+
+
+class NewNameTest(FieldsCase):
+    def setUp(self):
+        super().setUp()
+        self.layer = StoredLayer()
+
+    def test_a_name_that_differs_only_by_case_is_taken(self):
+        with self.assertRaisesRegex(ValueError, "already has a field named 'name'"):
+            AddFieldTool().prepare({"layer_name": "towns", "name": "Name", "type": "text"})
+        with self.assertRaisesRegex(ValueError, "already has a field named 'type'"):
+            RenameFieldTool().prepare({"layer_name": "towns", "name": "name", "new_name": "TYPE"})
+
+
 class FieldTypeTest(unittest.TestCase):
     def test_a_date_leaves_its_length_to_the_format(self):
         self.assertEqual(schema.FIELD_TYPES["date"][1:], (0, 0))
+
+    def test_the_type_names_of_other_tools_are_understood(self):
+        for alias, kind in (("string", "text"), ("INT", "integer"), ("float", "double"), ("bool", "boolean")):
+            self.assertEqual(schema.field_kind(alias), kind)
+            schema.build_field("value", alias)
+        with self.assertRaisesRegex(ValueError, "Unknown field type 'varchar'"):
+            schema.build_field("value", "varchar")
 
 
 if __name__ == "__main__":
