@@ -13,7 +13,7 @@ from ai_agent.qgis_tools.common.network import Answer, send
 from ai_agent.qgis_tools.osm.overpass import QUERY_TIMEOUT_SEC
 
 CONTENT_TYPE = "application/x-www-form-urlencoded"
-USER_AGENT = "AI Agent"
+USER_AGENT = "AI Agent (QGIS plugin; https://github.com/mzarov/qgis-ai-agent)"
 EMPTY_MARKERS = ("<osm", "</osm>")
 MAX_BYTES = 80 * 1024 * 1024
 TOO_BIG = (
@@ -24,7 +24,7 @@ TOO_BIG = (
 REMARK = re.compile(r"<remark>(.*?)</remark>", re.DOTALL)
 MAX_REMARK_CHARS = 300
 # A server that could not take the query, as opposed to a query it could not run; osm3s_ is its own database.
-BUSY_MARKERS = ("too busy", "timed out", "timeout", "rate_limited", "load too high", "at capacity", "osm3s_")
+BUSY_MARKERS = ("too busy", "timed out", "timeout", "rate_limited", "load too high", "at capacity", "osm3s_", "banned")
 BUSY_STATUS = 429
 # A server that says it is full: the same query may pass a little later.
 FULL_MARKERS = ("too busy", "rate_limited", "load too high", "at capacity")
@@ -33,7 +33,7 @@ CLIENT_ERROR = 400
 SERVER_ERROR = 500
 REFUSAL = re.compile(r"<strong[^>]*>\s*Error\s*</strong>\s*:\s*(.*?)</p>", re.DOTALL | re.IGNORECASE)
 LOG_TAG = "AI Agent"
-MIRROR_FAILED_TOO = "The mirror {host} was tried as well and did not answer either."
+MIRRORS_FAILED_TOO = "Tried as well, and did not answer either: {hosts}."
 REFUSED = "Overpass refused the query: {said} Fix the query; sending it again unchanged will not help."
 NOT_OSM = (
     "Overpass returned something that is not OSM data: {said} "
@@ -77,7 +77,8 @@ def fetch_anywhere(query: str, urls: tuple[str, ...], feedback: Any = None) -> s
         if _cancelled(feedback):
             break
     if len(failures) > 1:
-        raise ValueError(f"{failures[0]} {MIRROR_FAILED_TOO.format(host=_host(urls[-1]))}")
+        mirrors = ", ".join(_host(url) for url in urls[1 : len(failures)])
+        raise ValueError(f"{failures[0]} {MIRRORS_FAILED_TOO.format(hosts=mirrors)}")
     raise failures[0]
 
 

@@ -5,7 +5,10 @@ from qgis.core import QgsSettings
 from ai_agent.config.connectors import disabled_connectors
 
 DEFAULT_ENDPOINT = "https://overpass-api.de/api/interpreter"
-FALLBACK_ENDPOINT = "https://overpass.private.coffee/api/interpreter"
+FALLBACK_ENDPOINTS = (
+    "https://maps.vk.com/osm/tools/overpass/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+)
 SETTINGS_KEY = "ai_agent/overpass_url"
 CONNECTOR = "openstreetmap"
 TURNED_OFF = (
@@ -41,9 +44,9 @@ def endpoint() -> str:
 
 
 def endpoints() -> tuple[str, ...]:
-    # The mirror stands in for the public server only: a server the user set is the one they chose.
+    # The mirrors stand in for the public server only: a server the user set is the one they chose.
     chosen = endpoint()
-    return (chosen, FALLBACK_ENDPOINT) if chosen == DEFAULT_ENDPOINT else (chosen,)
+    return (chosen, *FALLBACK_ENDPOINTS) if chosen == DEFAULT_ENDPOINT else (chosen,)
 
 
 def build_query(

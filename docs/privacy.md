@@ -55,11 +55,11 @@ the model and are not saved on disk.
 
 When a request needs them, tools also contact:
 
-- the Overpass API for OpenStreetMap data: `overpass-api.de`, and the mirror
-  `overpass.private.coffee` when the first one is busy or unreachable. A
-  server you set yourself has no mirror. With a geocoder chosen in Settings, a
-  download for a named place first sends that name to the geocoder; the plan
-  line says so;
+- the Overpass API for OpenStreetMap data: `overpass-api.de`, and the mirrors
+  `maps.vk.com` and `overpass.private.coffee` when the first one is busy or
+  unreachable. A server you set yourself has no mirror. With a geocoder chosen
+  in Settings, a download for a named place first sends that name to the
+  geocoder; the plan line says so;
 - the Microsoft Planetary Computer (the search area and dates; imagery is read
   through a short-lived signed link), GitHub (Natural Earth and geoBoundaries
   files) and the geoBoundaries API (the country code);

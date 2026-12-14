@@ -702,6 +702,7 @@ DATABASE_DOWN = (
     b'<html xmlns="http://www.w3.org/1999/xhtml"><body><p><strong style="color:#FF0000">Error</strong>: '
     b"runtime error: open64: 2 No such file or directory /opt/osm/db//osm3s_osm_base Unix_Socket::7 </p></body></html>"
 )
+BANNED = b'{"error": "Your queries are permanently banned from overpass-api.de."}'
 PARSE_ERROR = (
     b"<html><body><p>The data included in this document is from www.openstreetmap.org.</p>"
     b'<p><strong style="color:#FF0000">Error</strong>: line 1: parse error: Unknown type &quot;nod&quot; </p>'
@@ -750,6 +751,7 @@ class MirrorTest(unittest.TestCase):
             Answer(status=200, body=TIMED_OUT_ANSWER),
             Answer(status=200, body=b"<html>The server is probably too busy to handle your request.</html>"),
             Answer(status=200, body=DATABASE_DOWN),
+            Answer(status=200, body=BANNED),
             Answer(status=0, body=b""),
             Answer(status=0, failed=True, error="Operation canceled", timed_out=True),
         )
@@ -795,6 +797,12 @@ class MirrorTest(unittest.TestCase):
         self.assertEqual(len(servers.asked), 2)
         self.assertIn("Gateway Timeout", str(failure))
         self.assertIn("mirror.test", str(failure))
+
+    def test_every_mirror_that_failed_is_named(self):
+        busy = Answer(status=504, failed=True, error="Gateway Timeout")
+        failure, servers = self._fetch(busy, busy, busy, urls=(*self.URLS, "https://second.test/api/interpreter"))
+        self.assertEqual(len(servers.asked), 3)
+        self.assertIn("mirror.test, second.test", str(failure))
 
     def test_a_server_whose_database_is_down_is_quoted_and_not_blamed_on_the_query(self):
         failure, _ = self._fetch(Answer(status=200, body=DATABASE_DOWN), urls=(OVERPASS_URL,))
@@ -880,16 +888,16 @@ class MirrorTest(unittest.TestCase):
             fetch.fetch_anywhere("[out:xml];node(1);out body;", self.URLS, stopping)
         self.assertEqual(len(servers.asked), len(self.URLS))
 
-    def test_only_the_public_server_has_a_mirror(self):
+    def test_only_the_public_server_has_mirrors(self):
         with mock.patch.object(overpass, "endpoint", return_value=overpass.DEFAULT_ENDPOINT):
-            self.assertEqual(overpass.endpoints(), (overpass.DEFAULT_ENDPOINT, overpass.FALLBACK_ENDPOINT))
+            self.assertEqual(overpass.endpoints(), (overpass.DEFAULT_ENDPOINT, *overpass.FALLBACK_ENDPOINTS))
         with mock.patch.object(overpass, "endpoint", return_value="https://overpass.example.org/api/interpreter"):
             self.assertEqual(overpass.endpoints(), ("https://overpass.example.org/api/interpreter",))
 
     def test_every_overpass_host_is_one_the_connector_names(self):
         sources = pathlib.Path(overpass.__file__).parents[1] / "data" / "sources"
         hosts = json.loads((sources / f"{overpass.CONNECTOR}.json").read_text(encoding="utf-8"))["hosts"]
-        for url in (overpass.DEFAULT_ENDPOINT, overpass.FALLBACK_ENDPOINT):
+        for url in (overpass.DEFAULT_ENDPOINT, *overpass.FALLBACK_ENDPOINTS):
             self.assertIn(urlsplit(url).hostname, hosts)
 
 
