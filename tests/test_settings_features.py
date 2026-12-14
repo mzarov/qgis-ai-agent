@@ -126,6 +126,7 @@ class DeferredPagesTest(SettingsCase):
             settings_layout.GEOCODING,
             settings_layout.CONNECTORS,
             settings_layout.PERSONALISATION,
+            settings_layout.WEB_SEARCH,
         }
         self.assertEqual(set(self.dialog._unbuilt_pages), deferred)
         self.assertEqual(self.dialog._built_pages, {})

@@ -85,6 +85,12 @@
  },
  {
   "depth": 2,
+  "type": "QPushButton",
+  "text": "Web search",
+  "checked": false
+ },
+ {
+  "depth": 2,
   "type": "QLabel",
   "text": "AI Agent 0.2.0 · QGIS 4.0"
  },

@@ -8,8 +8,8 @@ from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction, QDialog
 
 from ai_agent import i18n
-from ai_agent.config import personal
-from ai_agent.core import credentials, usage_payload, usage_stats
+from ai_agent.config import credentials, personal
+from ai_agent.core import usage_payload, usage_stats
 from ai_agent.core.orchestrator.map_pick import MapPicker
 from ai_agent.core.orchestrator.orchestrator import CoreOrchestrator
 from ai_agent.i18n import tr

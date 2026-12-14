@@ -5,8 +5,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from qgis.core import QgsSettings
 
-from ai_agent.config import geocoder, personal
-from ai_agent.core import credentials
+from ai_agent.config import credentials, geocoder, personal
 
 SETTINGS_PREFIX = "ai_agent"
 CREDENTIAL_SCOPE_PREFIX = "api_key:"

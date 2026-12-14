@@ -14,6 +14,7 @@ from qgis.PyQt.QtWidgets import QApplication, QLabel, QPushButton, QScrollArea, 
 
 import ai_agent
 from ai_agent import i18n
+from ai_agent.config.search import SEARCH_SERPER
 from ai_agent.core.agent import failures, run_failure
 from ai_agent.core.llm import failure_kinds
 from ai_agent.core.orchestrator import notices
@@ -29,7 +30,16 @@ LOCAL_MODEL = "qwen3"
 NARROW_WIDTH = 380
 SETTINGS_WIDTH = 900
 SETTINGS_HEIGHT = 640
-SETTINGS_PAGES = ("connection", "privacy", "skills", "geocoding", "advanced", "connectors", "personalisation")
+SETTINGS_PAGES = (
+    "connection",
+    "privacy",
+    "skills",
+    "geocoding",
+    "advanced",
+    "connectors",
+    "personalisation",
+    "web_search",
+)
 PINNED_PLUGIN_VERSION = "0.2.0"
 PINNED_QGIS_VERSION = "4.0"
 PROFILE_MARKER = "ai-agent-integration-"
@@ -515,6 +525,10 @@ class SettingsScreens(ScreenCase):
                 dialog.connectors.open("pdok")
                 self.check("settings_connector_detail", dialog)
                 dialog.connectors.close_detail()
+            with self.subTest(page="web_search_key"):
+                settings_layout.show_page(dialog, settings_layout.WEB_SEARCH)
+                dialog._page(settings_layout.WEB_SEARCH)._choose(SEARCH_SERPER)
+                self.check("settings_web_search_key", dialog)
         finally:
             dialog.reject()
             dialog.deleteLater()

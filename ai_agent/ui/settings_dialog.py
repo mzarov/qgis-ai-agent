@@ -54,6 +54,7 @@ from ai_agent.ui.connectors_settings import ConnectorsSettings
 from ai_agent.ui.geocoder_settings import GeocoderSettings
 from ai_agent.ui.model_list import MODEL_HINT, ModelListMixin
 from ai_agent.ui.personalisation_settings import PersonalisationSettings
+from ai_agent.ui.search_settings import SearchSettings
 from ai_agent.ui.settings_probe import MODEL_REQUIRED, SAVE, ConnectionProbeMixin
 from ai_agent.ui.settings_status import SettingsStatusMixin
 from ai_agent.ui.skills_settings import SkillsSettings
@@ -82,6 +83,7 @@ DEFERRED_PAGES = {
     settings_layout.GEOCODING: GeocoderSettings,
     settings_layout.CONNECTORS: ConnectorsSettings,
     settings_layout.PERSONALISATION: PersonalisationSettings,
+    settings_layout.WEB_SEARCH: SearchSettings,
 }
 
 
@@ -438,7 +440,7 @@ class SettingsDialog(ConnectionProbeMixin, ModelListMixin, SettingsStatusMixin, 
             return
         if self._probe_before_save():
             return
-        if not self._store_key_and_personalisation(url, dialect):
+        if not self._store_key_and_personalisation(url, dialect) or not self._store_search():
             return
         set_api_url(url)
         set_model(model)
@@ -486,6 +488,16 @@ class SettingsDialog(ConnectionProbeMixin, ModelListMixin, SettingsStatusMixin, 
                         set_api_key(stored_key, url, dialect)
                 self._show(str(error), style.danger(self.palette()))
                 return False
+        return True
+
+    def _store_search(self) -> bool:
+        if not self._built(settings_layout.WEB_SEARCH):
+            return True
+        try:
+            self._page(settings_layout.WEB_SEARCH).save()
+        except (ValueError, RuntimeError) as error:
+            self._show(str(error), style.danger(self.palette()))
+            return False
         return True
 
     def _overrides(self) -> dict[str, Any]:

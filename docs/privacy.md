@@ -39,7 +39,8 @@ model. The request starts only after **Apply**. In Auto mode they run without
 asking, like the rest of the plan.
 
 - `search_web` sends the search phrase to DuckDuckGo, and to Wikipedia if
-  DuckDuckGo fails.
+  DuckDuckGo fails. With Serper chosen in Settings, the phrase goes to
+  `google.serper.dev` under your key, and to no other service.
 - `geocode` sends the place name to the Photon demo or your own Nominatim
   server, chosen in Settings. Geocoding is off until you choose one. The public
   OSMF server `nominatim.openstreetmap.org` is refused under its

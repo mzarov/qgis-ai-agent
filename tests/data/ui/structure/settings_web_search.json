@@ -1,0 +1,201 @@
+[
+ {
+  "depth": 0,
+  "type": "SettingsDialog"
+ },
+ {
+  "depth": 1,
+  "type": "QWidget",
+  "name": "settingsNav"
+ },
+ {
+  "depth": 2,
+  "type": "SettingsSearch"
+ },
+ {
+  "depth": 3,
+  "type": "QLineEdit",
+  "text": "Find a setting"
+ },
+ {
+  "depth": 4,
+  "type": "QToolButton"
+ },
+ {
+  "depth": 2,
+  "type": "QLabel",
+  "text": "Model"
+ },
+ {
+  "depth": 2,
+  "type": "QPushButton",
+  "text": "Connection",
+  "checked": false
+ },
+ {
+  "depth": 2,
+  "type": "QPushButton",
+  "text": "Privacy",
+  "checked": false
+ },
+ {
+  "depth": 2,
+  "type": "QPushButton",
+  "text": "Advanced",
+  "checked": false
+ },
+ {
+  "depth": 2,
+  "type": "QLabel",
+  "text": "Customize"
+ },
+ {
+  "depth": 2,
+  "type": "QPushButton",
+  "text": "Personalisation",
+  "checked": false
+ },
+ {
+  "depth": 2,
+  "type": "QPushButton",
+  "text": "Skills",
+  "checked": false
+ },
+ {
+  "depth": 3,
+  "type": "QLabel",
+  "text": "19"
+ },
+ {
+  "depth": 2,
+  "type": "QLabel",
+  "text": "Data"
+ },
+ {
+  "depth": 2,
+  "type": "QPushButton",
+  "text": "Connectors",
+  "checked": false
+ },
+ {
+  "depth": 2,
+  "type": "QPushButton",
+  "text": "Geocoding",
+  "checked": false
+ },
+ {
+  "depth": 2,
+  "type": "QPushButton",
+  "text": "Web search",
+  "checked": true
+ },
+ {
+  "depth": 2,
+  "type": "QLabel",
+  "text": "AI Agent 0.2.0 · QGIS 4.0"
+ },
+ {
+  "depth": 1,
+  "type": "QFrame",
+  "name": "settingsSeparator"
+ },
+ {
+  "depth": 1,
+  "type": "QWidget",
+  "name": "settingsContent"
+ },
+ {
+  "depth": 2,
+  "type": "QStackedWidget"
+ },
+ {
+  "depth": 3,
+  "type": "QScrollArea"
+ },
+ {
+  "depth": 4,
+  "type": "QWidget"
+ },
+ {
+  "depth": 5,
+  "type": "QLabel",
+  "text": "Web search"
+ },
+ {
+  "depth": 5,
+  "type": "QLabel",
+  "text": "Where the agent looks things up on the internet, as when you ask for a projection's code."
+ },
+ {
+  "depth": 5,
+  "type": "QLabel",
+  "text": "Service"
+ },
+ {
+  "depth": 5,
+  "type": "TileGrid"
+ },
+ {
+  "depth": 6,
+  "type": "ChoiceTile",
+  "name": "choiceTile"
+ },
+ {
+  "depth": 7,
+  "type": "ElidedLabel",
+  "text": "Built in"
+ },
+ {
+  "depth": 7,
+  "type": "QLabel",
+  "text": "DuckDuckGo, then Wikipedia. No key, but it often finds nothing"
+ },
+ {
+  "depth": 7,
+  "type": "Radio"
+ },
+ {
+  "depth": 6,
+  "type": "ChoiceTile",
+  "name": "choiceTile"
+ },
+ {
+  "depth": 7,
+  "type": "ElidedLabel",
+  "text": "Serper"
+ },
+ {
+  "depth": 7,
+  "type": "QLabel",
+  "text": "Google results, with your own key; the first searches are free"
+ },
+ {
+  "depth": 7,
+  "type": "Radio"
+ },
+ {
+  "depth": 2,
+  "type": "QFrame",
+  "name": "settingsSeparator"
+ },
+ {
+  "depth": 2,
+  "type": "PaintedDot"
+ },
+ {
+  "depth": 2,
+  "type": "QLabel",
+  "text": "All changes saved"
+ },
+ {
+  "depth": 2,
+  "type": "QPushButton",
+  "text": "Cancel"
+ },
+ {
+  "depth": 2,
+  "type": "QPushButton",
+  "text": "Save",
+  "enabled": false
+ }
+]

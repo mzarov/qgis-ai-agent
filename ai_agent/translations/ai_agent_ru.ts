@@ -209,7 +209,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="ai_agent/qgis_tools/web/search_web.py" line="68"/>
+        <location filename="ai_agent/qgis_tools/web/search_web.py" line="76"/>
         <source>%n result(s)</source>
         <translation>
             <numerusform>%n результат</numerusform>
@@ -322,7 +322,7 @@
         <translation>Nominatim в вашей сети или публичный, которым вам можно пользоваться</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="76"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="77"/>
         <source>A budget must be a whole number of tokens, such as 200000 or 200k; empty means no limit.</source>
         <translation>Бюджет — целое число токенов, например 200000 или 200k; пустое поле — без ограничения.</translation>
     </message>
@@ -332,7 +332,7 @@
         <translation>В двух словах. От этого зависит, какие данные и методы агент берёт первыми.</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="79"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="80"/>
         <source>A local server needs no key.</source>
         <translation>Локальному серверу ключ не нужен.</translation>
     </message>
@@ -372,7 +372,8 @@
         <translation>Формат API</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="221"/>
+        <location filename="ai_agent/ui/search_settings.py" line="15"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="223"/>
         <source>API key</source>
         <translation>Ключ API</translation>
     </message>
@@ -587,7 +588,7 @@
         <translation>Все</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="74"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="75"/>
         <source>All changes saved</source>
         <translation>Все изменения сохранены</translation>
     </message>
@@ -627,7 +628,7 @@
         <translation>Только Anthropic: 0 отключает расширенное рассуждение. Для Sonnet 5 любое положительное значение включает адаптивное рассуждение; более старым моделям требуется не менее 1024 токенов, а заданное значение используется как бюджет рассуждения.</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="69"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="70"/>
         <source>Any OpenAI-compatible server works. Keys are kept in the QGIS authentication database, not in the project.</source>
         <translation>Подойдёт любой OpenAI-совместимый сервер. Ключи хранятся в менеджере аутентификации QGIS, а не в проекте.</translation>
     </message>
@@ -819,6 +820,11 @@
         <translation>Blue Marble: рельеф и батиметрия</translation>
     </message>
     <message>
+        <location filename="ai_agent/ui/search_settings.py" line="19"/>
+        <source>Built in</source>
+        <translation>Встроенный</translation>
+    </message>
+    <message>
         <location filename="ai_agent/ui/skills_settings.py" line="16"/>
         <source>Built in · {0}</source>
         <translation>Встроенные · {0}</translation>
@@ -858,7 +864,7 @@
         <location filename="ai_agent/ui/confirmations.py" line="54"/>
         <location filename="ai_agent/ui/confirmations.py" line="116"/>
         <location filename="ai_agent/ui/plan.py" line="153"/>
-        <location filename="ai_agent/ui/settings_dialog.py" line="249"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="251"/>
         <source>Cancel</source>
         <translation>Отменить</translation>
     </message>
@@ -1087,7 +1093,7 @@
     <message>
         <location filename="ai_agent/ui/failure_card.py" line="19"/>
         <location filename="ai_agent/ui/settings_advanced.py" line="51"/>
-        <location filename="ai_agent/ui/settings_dialog.py" line="68"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="69"/>
         <location filename="ai_agent/ui/settings_layout.py" line="42"/>
         <source>Connection</source>
         <translation>Подключение</translation>
@@ -1185,7 +1191,7 @@
         <translation>Не удалось достучаться до {endpoint}: {reason}. Проверьте адрес, сеть и настройки прокси в QGIS.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/credentials.py" line="19"/>
+        <location filename="ai_agent/config/credentials.py" line="19"/>
         <source>Could not remove the key from the QGIS authentication database: {reason}.</source>
         <translation>Не удалось удалить ключ из базы учётных данных QGIS: {reason}.</translation>
     </message>
@@ -1200,7 +1206,7 @@
         <translation>Не удалось сохранить разговор: {0}. Он останется только до закрытия QGIS.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/credentials.py" line="15"/>
+        <location filename="ai_agent/config/credentials.py" line="15"/>
         <source>Could not save the key to the QGIS authentication database: {reason}.&#10;&#10;The key is stored encrypted inside your QGIS profile and is unlocked by the QGIS master password.</source>
         <translation>Не удалось сохранить ключ в базу учётных данных QGIS: {reason}.&#10;&#10;Ключ хранится зашифрованным внутри профиля QGIS и открывается мастер-паролем QGIS.</translation>
     </message>
@@ -1216,7 +1222,7 @@
     </message>
     <message>
         <location filename="ai_agent/core/llm/providers.py" line="6"/>
-        <location filename="ai_agent/ui/settings_dialog.py" line="72"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="73"/>
         <source>Custom address</source>
         <translation>Свой адрес</translation>
     </message>
@@ -1407,6 +1413,11 @@
         <translation>Рисую полигоны ({0}) в новом временном слое «{1}».</translation>
     </message>
     <message>
+        <location filename="ai_agent/ui/search_settings.py" line="19"/>
+        <source>DuckDuckGo, then Wikipedia. No key, but it often finds nothing</source>
+        <translation>DuckDuckGo, затем Википедия. Без ключа, но часто ничего не находит</translation>
+    </message>
+    <message>
         <location filename="ai_agent/ui/personalisation_settings.py" line="90"/>
         <source>Dutch</source>
         <translation>Нидерландский</translation>
@@ -1455,6 +1466,11 @@
         <location filename="ai_agent/ui/settings_probe.py" line="21"/>
         <source>Enter a model name from the provider.</source>
         <translation>Введите название модели, доступной у провайдера.</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/ui/search_settings.py" line="17"/>
+        <source>Enter the Serper key, or choose the built-in search.</source>
+        <translation>Введите ключ Serper или выберите встроенный поиск.</translation>
     </message>
     <message>
         <location filename="ai_agent/ui/plan.py" line="43"/>
@@ -1637,6 +1653,11 @@
         <translation>Французский</translation>
     </message>
     <message>
+        <location filename="ai_agent/ui/search_settings.py" line="16"/>
+        <source>From serper.dev. Kept in the QGIS authentication database.</source>
+        <translation>С сайта serper.dev. Хранится в базе аутентификации QGIS.</translation>
+    </message>
+    <message>
         <location filename="ai_agent/qgis_tools/data/sources/gebco.json" line="39"/>
         <source>GEBCO latest grid</source>
         <translation>Последняя сетка GEBCO</translation>
@@ -1671,6 +1692,11 @@
         <location filename="ai_agent/ui/personalisation_settings.py" line="84"/>
         <source>German</source>
         <translation>Немецкий</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/ui/search_settings.py" line="20"/>
+        <source>Google results, with your own key; the first searches are free</source>
+        <translation>Результаты Google, со своим ключом; первые запросы бесплатны</translation>
     </message>
     <message>
         <location filename="ai_agent/qgis_tools/style/set_graduated.py" line="109"/>
@@ -1823,7 +1849,7 @@
         <translation>Всё осталось как было — необратимые шаги не применялись.</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="78"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="79"/>
         <source>Kept in the QGIS authentication database.</source>
         <translation>Хранится в базе учётных данных QGIS.</translation>
     </message>
@@ -2070,7 +2096,7 @@
     </message>
     <message>
         <location filename="ai_agent/ui/settings_advanced.py" line="90"/>
-        <location filename="ai_agent/ui/settings_dialog.py" line="222"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="224"/>
         <location filename="ai_agent/ui/settings_layout.py" line="16"/>
         <source>Model</source>
         <translation>Модель</translation>
@@ -2287,7 +2313,7 @@
         <translation>Не нужен: открытые данные</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="73"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="74"/>
         <source>Not required</source>
         <translation>Не обязателен</translation>
     </message>
@@ -2385,12 +2411,12 @@
         <translation>OpenAI-совместимые API. Медленнее, больше токенов.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/data/sources/openstreetmap.json" line="45"/>
+        <location filename="ai_agent/qgis_tools/data/sources/openstreetmap.json" line="46"/>
         <source>OpenStreetMap and satellite backgrounds</source>
         <translation>Подложки OpenStreetMap и спутниковые</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/data/sources/openstreetmap.json" line="23"/>
+        <location filename="ai_agent/qgis_tools/data/sources/openstreetmap.json" line="24"/>
         <source>OpenStreetMap features by tag</source>
         <translation>Объекты OpenStreetMap по тегам</translation>
     </message>
@@ -2431,6 +2457,7 @@
     </message>
     <message>
         <location filename="ai_agent/ui/geocoder_settings.py" line="23"/>
+        <location filename="ai_agent/ui/search_settings.py" line="14"/>
         <source>Parameters</source>
         <translation>Параметры</translation>
     </message>
@@ -2567,13 +2594,13 @@
         <translation>Предлагает план, ничего не меняет</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="186"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="188"/>
         <source>Provider</source>
         <translation>Провайдер</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="215"/>
-        <location filename="ai_agent/ui/settings_dialog.py" line="355"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="217"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="357"/>
         <source>Provider key</source>
         <translation>Ключ провайдера</translation>
     </message>
@@ -2623,12 +2650,12 @@
         <translation>Код PyQGIS для того, чего не умеют инструменты; сначала его видите вы</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/credentials.py" line="12"/>
+        <location filename="ai_agent/config/credentials.py" line="12"/>
         <source>QGIS did not provide its authentication database.</source>
         <translation>QGIS не предоставил свою базу учётных данных.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/credentials.py" line="20"/>
+        <location filename="ai_agent/config/credentials.py" line="20"/>
         <source>QGIS refused to remove the key.</source>
         <translation>QGIS отказался удалить ключ.</translation>
     </message>
@@ -2818,7 +2845,7 @@
         <translation>Убрать</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="217"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="219"/>
         <source>Remove key</source>
         <translation>Удалить ключ</translation>
     </message>
@@ -3088,9 +3115,14 @@
         <translation>Поиск коннекторов</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/web/search_web.py" line="58"/>
+        <location filename="ai_agent/qgis_tools/web/search_web.py" line="63"/>
         <source>Searching DuckDuckGo/Wikipedia: {0}.</source>
         <translation>Ищу в DuckDuckGo/Wikipedia: {0}.</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/web/search_web.py" line="62"/>
+        <source>Searching Serper: {0}.</source>
+        <translation>Ищу в Serper: {0}.</translation>
     </message>
     <message>
         <location filename="ai_agent/qgis_tools/processing/search_processing.py" line="44"/>
@@ -3139,7 +3171,7 @@
     </message>
     <message>
         <location filename="ai_agent/ui/geocoder_settings.py" line="24"/>
-        <location filename="ai_agent/ui/settings_dialog.py" line="227"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="229"/>
         <source>Server address</source>
         <translation>Адрес сервера</translation>
     </message>
@@ -3150,6 +3182,7 @@
     </message>
     <message>
         <location filename="ai_agent/ui/geocoder_settings.py" line="22"/>
+        <location filename="ai_agent/ui/search_settings.py" line="13"/>
         <source>Service</source>
         <translation>Сервис</translation>
     </message>
@@ -3174,7 +3207,7 @@
         <translation>Настройки</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="61"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="62"/>
         <source>Settings — AI Agent</source>
         <translation>Настройки — AI Agent</translation>
     </message>
@@ -3385,7 +3418,7 @@
         <translation>Рельеф и океаны</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="181"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="183"/>
         <location filename="ai_agent/ui/settings_probe.py" line="154"/>
         <source>Test connection</source>
         <translation>Проверить подключение</translation>
@@ -3438,17 +3471,17 @@
         <translation>Генеральная батиметрическая карта океанов: единая сетка глубин морского дна и высот суши на всю планету.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/credentials.py" line="13"/>
+        <location filename="ai_agent/config/credentials.py" line="13"/>
         <source>The QGIS authentication database is disabled for this session.</source>
         <translation>База учётных данных QGIS отключена в этом сеансе.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/credentials.py" line="21"/>
+        <location filename="ai_agent/config/credentials.py" line="21"/>
         <source>The QGIS authentication database is unavailable: {reason}. API keys cannot be loaded or saved.</source>
         <translation>База учётных данных QGIS недоступна: {reason}. Ключи API нельзя загрузить или сохранить.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/credentials.py" line="14"/>
+        <location filename="ai_agent/config/credentials.py" line="14"/>
         <source>The QGIS master password was not entered, so the key stays locked.</source>
         <translation>Мастер-пароль QGIS не введён, поэтому ключ остаётся закрытым.</translation>
     </message>
@@ -3683,7 +3716,7 @@
         <translation>Шаг не выполнился — агент видит причину и может попробовать иначе.</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="77"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="78"/>
         <source>The stored key for this endpoint was removed.</source>
         <translation>Сохранённый ключ для этого адреса удалён.</translation>
     </message>
@@ -3888,7 +3921,7 @@
         <translation>Единицы</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="75"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="76"/>
         <source>Unsaved changes</source>
         <translation>Есть несохранённые изменения</translation>
     </message>
@@ -3963,6 +3996,12 @@
         <translation>Жду вашего ответа — прогон продолжится с него.</translation>
     </message>
     <message>
+        <location filename="ai_agent/ui/search_settings.py" line="11"/>
+        <location filename="ai_agent/ui/settings_layout.py" line="49"/>
+        <source>Web search</source>
+        <translation>Веб-поиск</translation>
+    </message>
+    <message>
         <location filename="ai_agent/ui/skill_summaries.py" line="22"/>
         <source>Web search, reading pages, geocoding</source>
         <translation>Поиск в интернете, чтение страниц, геокодирование</translation>
@@ -3998,12 +4037,17 @@
         <translation>Когда вы упоминаете то, что пригодится в следующий раз.</translation>
     </message>
     <message>
+        <location filename="ai_agent/ui/search_settings.py" line="12"/>
+        <source>Where the agent looks things up on the internet, as when you ask for a projection's code.</source>
+        <translation>Где агент ищет в интернете, например когда вы спрашиваете код проекции.</translation>
+    </message>
+    <message>
         <location filename="ai_agent/ui/welcome.py" line="33"/>
         <source>Which layers are in the project and what is in them?</source>
         <translation>Какие слои есть в проекте и что в них?</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="227"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="229"/>
         <source>Without /chat/completions.</source>
         <translation>Без /chat/completions.</translation>
     </message>
@@ -4228,7 +4272,7 @@
         <translation>неизвестно</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/credentials.py" line="96"/>
+        <location filename="ai_agent/config/credentials.py" line="96"/>
         <source>unknown error</source>
         <translation>неизвестная ошибка</translation>
     </message>

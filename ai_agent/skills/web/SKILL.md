@@ -9,8 +9,9 @@ tools: [search_web, fetch_url, geocode]
 Three tools, in the order you should reach for them.
 
 Every call crosses a network boundary and pauses for the user's exact
-confirmation. `search_web` sends the query to DuckDuckGo and, if that fails,
-Wikipedia; `geocode` sends the place name to the Photon demo or custom
+confirmation. `search_web` sends the query to the service chosen in Settings:
+Serper under the user's key, or else DuckDuckGo and, if that fails, Wikipedia;
+`geocode` sends the place name to the Photon demo or custom
 Nominatim-compatible service selected in Settings; `fetch_url` contacts the
 public HTTPS host in the URL. Do not describe any of these as a local read, and
 do not bundle speculative calls.

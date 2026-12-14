@@ -11,11 +11,11 @@ from ai_agent.ui import settings_fields as fields
 from ai_agent.ui.settings_search import SettingsSearch
 from ai_agent.ui.skills_settings import usable_count
 
-CONNECTION, PRIVACY, SKILLS, GEOCODING, ADVANCED, CONNECTORS, PERSONALISATION = range(7)
+CONNECTION, PRIVACY, SKILLS, GEOCODING, ADVANCED, CONNECTORS, PERSONALISATION, WEB_SEARCH = range(8)
 GROUPS = (
     (tr("Model"), (CONNECTION, PRIVACY, ADVANCED)),
     (tr("Customize"), (PERSONALISATION, SKILLS)),
-    (tr("Data"), (CONNECTORS, GEOCODING)),
+    (tr("Data"), (CONNECTORS, GEOCODING, WEB_SEARCH)),
 )
 CAPTION_MARGINS = (8, 10, 8, 4)
 CAPTION_SCALE = 11 / 13
@@ -46,6 +46,7 @@ def build_body(owner: Any, palette: Any) -> tuple[QHBoxLayout, QVBoxLayout]:
         (tr("Advanced"), "advanced", settings_advanced.build_advanced(owner, palette)),
         (tr("Connectors"), "connectors", None),
         (tr("Personalisation"), "personalisation", None),
+        (tr("Web search"), "search", None),
     )
     owner.search = SettingsSearch(palette)
     owner.search.opened.connect(lambda index, row: _open_result(owner, index, row))

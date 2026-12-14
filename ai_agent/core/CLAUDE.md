@@ -181,8 +181,8 @@ UI signal → CoreOrchestrator → AgentLoop.start()
    Plugin unload cancels and waits for every thread, retired ones included, and
    keeps a thread that is still running alive until it finishes; nothing ever
    calls `terminate`.
-15. **Keys live in the QGIS authentication database.** `credentials.py` talks to
-    `QgsAuthManager`: the encrypted `qgis-auth.db` inside the profile, the same
+15. **Keys live in the QGIS authentication database.** `config/credentials.py`
+    talks to `QgsAuthManager`: the encrypted `qgis-auth.db` inside the profile, the same
     store QGIS uses for layer passwords. It ships with QGIS, so the plugin needs
     no dependency for it, behaves the same on all three platforms, and the
     master password is a dialog the user already knows. Only the identifier of
@@ -328,7 +328,6 @@ UI signal → CoreOrchestrator → AgentLoop.start()
 | `llm/probe.py`           | the connection check and the picture check for the settings dialog |
 | `llm/providers.py`       | provider presets for the settings dialog            |
 | `llm/context_window.py`  | the model's window: setting, detected, guessed; the 90 % mark |
-| `credentials.py`         | API keys in the QGIS authentication database        |
 | `usage_stats.py`         | daily usage counts, on by default after a one-time notice; a no stops them, today's counts a minute after a change (the collector keeps a day's latest), the last few missed days sent oldest first |
 | `usage_payload.py`       | what a day's ping holds: counters, fixed ranges, the provider family from a fixed list, per tool why its calls failed; conversation keys stay local and leave as a histogram |
 | `tool_failures.py`       | why a tool call failed, as one code of a fixed list read off the tool's English error (`AgentLoop.last_tool_error`); only the code is counted, never the text |

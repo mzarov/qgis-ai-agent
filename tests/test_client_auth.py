@@ -2,7 +2,7 @@ import pathlib
 import unittest
 from unittest import mock
 
-from ai_agent.core import credentials
+from ai_agent.config import credentials
 from ai_agent.core.llm import client
 from ai_agent.core.llm.client import build_request, is_local, resolve_endpoint
 from ai_agent.core.llm.dialects import safe_endpoint_label

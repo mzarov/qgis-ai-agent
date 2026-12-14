@@ -1,4 +1,5 @@
 import ipaddress
+import json
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import parse_qsl, urljoin, urlsplit, urlunsplit
@@ -41,12 +42,15 @@ MAX_BODY_BYTES = 2_000_000
 DNS_TIMEOUT_MS = 10_000
 MAX_REDIRECTS = 3
 MAX_LOCATION_BYTES = 8_192
+MAX_REFUSAL_BYTES = 2_048
 FETCH_FAILED = "Could not fetch {url}: {reason}."
 NOT_TEXT = "{url} is {kind}, not text. The web tools read pages and text files only; look for an HTML or text source."
 PRIVATE_ADDRESS = "The web tool does not access local, private, link-local or reserved network addresses."
 HTTPS_REQUIRED = "Web tools require an https URL."
 CROSS_ORIGIN_REDIRECT = "A cross-origin redirect from {source} was blocked."
 REQUEST_CANCELLED = "The web request was cancelled."
+POST_REDIRECTED = "{url} answered a request that carries a key with a redirect, which is not followed."
+JSON_TYPE = "application/json"
 STATUS_ATTRIBUTE = QNetworkRequest.Attribute.HttpStatusCodeAttribute
 _ACTIVE_REPLIES: list[Any] = []
 _ACTIVE_LOOKUPS: dict[int, Any] = {}
@@ -59,6 +63,19 @@ class RequestCancelled(RuntimeError):
 
 class _AddressFailure(RuntimeError):
     pass
+
+
+class StatusFailure(ValueError):
+    def __init__(self, message: str, status: int, body: str = ""):
+        super().__init__(message)
+        self.status = status
+        self.body = body
+
+
+@dataclass(frozen=True)
+class _Post:
+    payload: bytes
+    headers: tuple[tuple[str, str], ...]
 
 
 @dataclass(frozen=True)
@@ -116,7 +133,16 @@ def get_text(url: str, *, epoch: int | None = None, timeout_ms: int = TIMEOUT_MS
     return get_document(url, epoch=epoch, timeout_ms=timeout_ms)[0]
 
 
-def get_document(url: str, *, epoch: int | None = None, timeout_ms: int = TIMEOUT_MS) -> tuple[str, str]:
+def post_json(
+    url: str, body: dict[str, Any], headers: dict[str, str], *, epoch: int | None = None, timeout_ms: int = TIMEOUT_MS
+) -> str:
+    post = _Post(json.dumps(body).encode("utf-8"), tuple(headers.items()))
+    return get_document(url, epoch=epoch, timeout_ms=timeout_ms, post=post)[0]
+
+
+def get_document(
+    url: str, *, epoch: int | None = None, timeout_ms: int = TIMEOUT_MS, post: _Post | None = None
+) -> tuple[str, str]:
     request_epoch = cancellation_epoch() if epoch is None else epoch
     guard_not_cancelled(request_epoch)
     current = checked_url(url, resolve=False)
@@ -135,6 +161,7 @@ def get_document(url: str, *, epoch: int | None = None, timeout_ms: int = TIMEOU
                 address=address,
                 epoch=request_epoch,
                 timeout_ms=timeout_ms,
+                post=post,
             )
         except _AddressFailure as error:
             failure = error
@@ -149,11 +176,14 @@ def _download_document(
     address: str,
     epoch: int,
     timeout_ms: int,
+    post: _Post | None = None,
 ) -> tuple[str, str]:
     for redirect_count in range(MAX_REDIRECTS + 1):
         guard_not_cancelled(epoch)
-        hop = _download_once(current, address=address, epoch=epoch, timeout_ms=timeout_ms)
+        hop = _download_once(current, address=address, epoch=epoch, timeout_ms=timeout_ms, post=post)
         guard_not_cancelled(epoch)
+        if post is not None and 300 <= hop.status < 400:
+            raise ValueError(POST_REDIRECTED.format(url=safe_url_label(current)))
         if hop.redirect and 300 <= hop.status < 400:
             if redirect_count >= MAX_REDIRECTS:
                 raise ValueError(f"Too many redirects while fetching {safe_url_label(current)}.")
@@ -163,7 +193,8 @@ def _download_document(
             current = redirected
             continue
         if hop.status >= 400:
-            raise ValueError(FETCH_FAILED.format(url=safe_url_label(current), reason=f"HTTP {hop.status}"))
+            failure = FETCH_FAILED.format(url=safe_url_label(current), reason=f"HTTP {hop.status}")
+            raise StatusFailure(failure, hop.status, decoded_text(hop.body[:MAX_REFUSAL_BYTES], hop.charset))
         if 300 <= hop.status < 400:
             raise ValueError(FETCH_FAILED.format(url=safe_url_label(current), reason="redirect without a target"))
         if hop.error:
@@ -206,12 +237,14 @@ def confirmation_url_label(url: str) -> str:
         return safe_url_label(url)
 
 
-def _download_once(url: str, *, address: str, epoch: int, timeout_ms: int = TIMEOUT_MS) -> _Hop:
+def _download_once(
+    url: str, *, address: str, epoch: int, timeout_ms: int = TIMEOUT_MS, post: _Post | None = None
+) -> _Hop:
     guard_not_cancelled(epoch)
     manager = QgsNetworkAccessManager.instance()
     request = _network_request(url, address=address, manager=manager)
     guard_not_cancelled(epoch)
-    reply = manager.get(request)
+    reply = manager.get(request) if post is None else _posted(manager, request, post)
     _ACTIVE_REPLIES.append(reply)
     loop = QEventLoop()
     timer = QTimer()
@@ -268,6 +301,13 @@ def _download_once(url: str, *, address: str, epoch: int, timeout_ms: int = TIME
         if reply in _ACTIVE_REPLIES:
             _ACTIVE_REPLIES.remove(reply)
         reply.deleteLater()
+
+
+def _posted(manager: Any, request: QNetworkRequest, post: _Post) -> Any:
+    request.setHeader(QNetworkRequest.KnownHeaders.ContentTypeHeader, JSON_TYPE)
+    for name, value in post.headers:
+        request.setRawHeader(name.encode("ascii"), value.encode("utf-8"))
+    return manager.post(request, post.payload)
 
 
 def _require_public_host(host: str, *, epoch: int | None = None) -> tuple[str, ...]:

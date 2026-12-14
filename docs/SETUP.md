@@ -72,6 +72,13 @@ Geocoding is off by default. On the **Geocoding** page choose the Photon demo
 service for occasional lookups, or your own Nominatim server. Each lookup asks
 for confirmation first.
 
+### Web search
+
+The built-in search asks DuckDuckGo, which refuses most automated requests,
+and then Wikipedia. For results from the whole web, choose Serper on the
+**Web search** page and enter a key from [serper.dev](https://serper.dev); the
+first searches are free. The key is kept in the QGIS authentication database.
+
 Before you connect a remote provider, read [Data and privacy](privacy.md).
 
 ## 3. Development install

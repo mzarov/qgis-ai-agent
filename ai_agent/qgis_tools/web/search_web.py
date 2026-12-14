@@ -5,6 +5,7 @@ from urllib.parse import parse_qs, urlparse
 
 from ai_agent.i18n import tr, tr_n
 from ai_agent.qgis_tools.base import EGRESS_WEB_CONTENT, SAFETY_READ, BaseTool
+from ai_agent.qgis_tools.web import serper
 from ai_agent.qgis_tools.web.html_text import BLOCK_TAGS, DROP_TAGS, html_to_text, normalize_text
 from ai_agent.qgis_tools.web.http import (
     cancellation_epoch,
@@ -23,8 +24,9 @@ ENGINE_TIMEOUT_MS = 10_000
 NOTHING = (
     "Nothing found: the search engine gave no results (it refuses many automated requests) and Wikipedia has no "
     "article for these words. Rephrasing rarely helps: search once more with the topic's name alone, or read a "
-    "page you know with fetch_url."
+    "page you know with fetch_url. A search key in Settings → Web search gives real web results; tell the user."
 )
+NOTHING_KEYED = "Nothing found for these words. Search once more with fewer or other words."
 ANY_WORD = " OR "
 WIKIPEDIA_ENDPOINT = (
     "https://{lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch={query}&format=json&utf8=&srlimit={limit}"
@@ -39,7 +41,7 @@ WIKIPEDIA_NOTE = (
 class SearchWebTool(BaseTool):
     name = "search_web"
     description = (
-        "Search the web (DuckDuckGo) and return titles, links and snippets. "
+        "Search the web and return titles, links and snippets. "
         "Follow up with fetch_url on the promising link. For place names and "
         "coordinates prefer geocode — it answers directly."
     )
@@ -55,10 +57,16 @@ class SearchWebTool(BaseTool):
     ]
 
     def summarize_call(self, params: dict[str, Any]) -> str:
-        return tr("Searching DuckDuckGo/Wikipedia: {0}.").format(short_text(params.get("query"), MAX_QUERY_CHARS))
+        query = short_text(params.get("query"), MAX_QUERY_CHARS)
+        if serper.is_chosen():
+            return tr("Searching Serper: {0}.").format(query)
+        return tr("Searching DuckDuckGo/Wikipedia: {0}.").format(query)
 
     def prepare(self, params: dict[str, Any]) -> dict[str, Any]:
         query = bounded_text(params.get("query"), "query", MAX_QUERY_CHARS)
+        if serper.is_chosen():
+            checked_url(serper.ENDPOINT, resolve=False)
+            return {**params, "query": query}
         checked_url(SEARCH_ENDPOINT.format(query=encoded(query)), resolve=False)
         _, wikipedia_url = _wikipedia_request(query)
         checked_url(wikipedia_url, resolve=False)
@@ -71,6 +79,13 @@ class SearchWebTool(BaseTool):
         query = bounded_text(params.get("query"), "query", MAX_QUERY_CHARS)
         epoch = cancellation_epoch()
         guard_not_cancelled(epoch)
+        if serper.is_chosen():
+            # The user agreed to this one service: a failure is reported, not searched for elsewhere.
+            results = serper.search(query, MAX_RESULTS, epoch=epoch)
+            guard_not_cancelled(epoch)
+            if not results:
+                raise ValueError(NOTHING_KEYED)
+            return {"query": query, "engine": "serper", "results": results}
         try:
             html = get_text(SEARCH_ENDPOINT.format(query=encoded(query)), epoch=epoch, timeout_ms=ENGINE_TIMEOUT_MS)
             guard_not_cancelled(epoch)

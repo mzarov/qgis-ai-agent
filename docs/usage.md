@@ -165,6 +165,8 @@ skill, built-in or yours, can be switched off there.
   the panel theme, standing instructions and memory notes. All of it goes to
   the model with every request.
 - **Skills**, **Connectors** and **Geocoding**: see above.
+- **Web search**: the built-in search, or Serper with your key. See
+  [setup](SETUP.md).
 
 ## When something goes wrong
 

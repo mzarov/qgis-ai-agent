@@ -1,7 +1,8 @@
 import unittest
 
+from ai_agent.config import credentials
 from ai_agent.config import geocoder as geocoder_config
-from ai_agent.core import credentials, settings
+from ai_agent.core import settings
 from ai_agent.core.llm import client
 
 REMOTE = "https://api.openai.com/v1"
