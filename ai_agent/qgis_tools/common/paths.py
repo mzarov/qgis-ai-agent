@@ -54,7 +54,7 @@ def file_slug(text: Any, fallback: str) -> str:
 def output_path(raw: str) -> str:
     path = os.path.expanduser(str(raw or "").strip())
     if os.path.isabs(path):
-        return path
+        return os.path.normpath(path)
     # A bare file name would land in the folder QGIS runs from, which the user can neither write nor find.
     return os.path.normpath(os.path.join(_project_home() or os.path.expanduser("~"), path))
 

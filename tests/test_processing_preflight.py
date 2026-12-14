@@ -151,7 +151,8 @@ class OutputNamingTest(unittest.TestCase):
     def test_a_relative_file_lands_beside_the_project_not_where_qgis_runs(self):
         with mock.patch.object(destinations, "output_path", lambda raw: os.path.join("/home", raw)):
             full = destinations.with_full_paths({"OUTPUT": "roads.gpkg", "FOLDER": "tiles"}, ["OUTPUT", "FOLDER"])
-            self.assertEqual(full, {"OUTPUT": "/home/roads.gpkg", "FOLDER": "/home/tiles"})
+            expected = {"OUTPUT": os.path.join("/home", "roads.gpkg"), "FOLDER": os.path.join("/home", "tiles")}
+            self.assertEqual(full, expected)
             for value in (TEMPORARY_OUTPUT, "memory:Roads", "postgres://dbname='gis' table=\"roads\""):
                 self.assertEqual(destinations.with_full_paths({"OUTPUT": value}, ["OUTPUT"]), {"OUTPUT": value})
 
