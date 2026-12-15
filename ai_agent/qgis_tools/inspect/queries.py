@@ -5,6 +5,7 @@ from qgis.core import Qgis, QgsAggregateCalculator, QgsExpression, QgsFeatureReq
 from ai_agent.qgis_tools.common.expressions import (
     build_context,
     evaluate,
+    field_as_expression,
     parse_order_by,
     plain_value,
     prepared,
@@ -61,12 +62,12 @@ def refuse_failing_filter(layer, text: str) -> None:
 
 
 def run_aggregate(layer, request, context, params, aggregate: str, selected: list[int] | None = None) -> dict[str, Any]:
-    expression_text = (params.get("expression") or "").strip()
+    expression_text = field_as_expression((params.get("expression") or "").strip(), layer)
     if aggregate == "count" and expression_text == EVERY_FEATURE:
         expression_text = ""
     if not expression_text and aggregate != "count":
         raise ValueError(NEEDS_EXPRESSION.format(aggregate=aggregate))
-    group_text = (params.get("group_by") or "").strip()
+    group_text = field_as_expression((params.get("group_by") or "").strip(), layer)
     value_expression = prepared(expression_text, "expression", context, layer) if expression_text else None
     group_expression = prepared(group_text, "group_by", context, layer) if group_text else None
 
@@ -181,6 +182,7 @@ def _bare_count(layer, request, aggregate: str) -> dict[str, Any]:
 
 def run_rows(layer, request, context, params) -> dict[str, Any]:
     order_text, ascending = parse_order_by(params.get("order_by") or "")
+    order_text = field_as_expression(order_text, layer)
     order_expression = prepared(order_text, "order_by", context, layer) if order_text else None
     limit = clamp_limit(params.get("limit"), DEFAULT_ROW_LIMIT, MAX_ROW_LIMIT)
     slots = _field_slots(layer, wanted_fields(layer, params.get("fields")))

@@ -19,6 +19,7 @@ from qgis.core import (
     QgsCoordinateTransformContext,
     QgsExpression,
     QgsFeature,
+    QgsField,
     QgsGeometry,
     QgsLayoutSize,
     QgsMapRendererSequentialJob,
@@ -38,7 +39,7 @@ from qgis.core import (
     qgsfunction,
 )
 from qgis.gui import QgsGui
-from qgis.PyQt.QtCore import QCoreApplication, QDate, QDateTime, QEvent, QEventLoop, QSize, QTime, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QDate, QDateTime, QEvent, QEventLoop, QMetaType, QSize, QTime, QTimer
 from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtWidgets import QMainWindow
 
@@ -1188,6 +1189,34 @@ class GisWorkflowsTest(unittest.TestCase):
         self.assertEqual(get_tool_by_name("delete_features").prepare(selected)["matched_estimate"], 1)
         table = get_tool_by_name("show_table").execute({**selected, "fields": ["name"]})
         self.assertEqual(table["first_rows"], [["pond"]])
+
+    def test_a_field_named_in_two_words_is_read_alone_and_named_in_a_filter(self):
+        towns = QgsVectorLayer("Point?crs=EPSG:4326", "old_towns", "memory")
+        towns.dataProvider().addAttributes(
+            [QgsField("Area km2", QMetaType.Type.Double), QgsField("name:ru", QMetaType.Type.QString)]
+        )
+        towns.updateFields()
+        features = []
+        for area, name in ((10.0, "a"), (20.0, "b")):
+            feature = QgsFeature(towns.fields())
+            feature.setGeometry(QgsGeometry.fromWkt("POINT(1 1)"))
+            feature.setAttributes([area, name])
+            features.append(feature)
+        towns.dataProvider().addFeatures(features)
+        self.project.addMapLayer(towns)
+        query = get_tool_by_name("query_layer")
+        largest = query.execute({"layer_name": "@Old towns", "order_by": "Area km2 DESC NULLS LAST", "limit": 1})
+        self.assertEqual(largest["features"][0]["name:ru"], "b")
+        self.assertEqual(len(query.execute({"layer_name": "old_towns", "group_by": "name:ru"})["groups"]), 2)
+        total = query.execute({"layer_name": "old_towns", "aggregate": "total", "expression": "Area km2"})
+        self.assertEqual(total["value"], 30.0)
+        with self.assertRaisesRegex(ValueError, 'double quotes: "Area km2"'):
+            query.execute({"layer_name": "old_towns", "filter": "Area km2 > 5"})
+        select = get_tool_by_name("select_features")
+        with self.assertRaisesRegex(ValueError, r'maximum\("Area km2"\)'):
+            select.execute({"layer_name": "old_towns", "filter": '"Area km2" = max("Area km2")'})
+        chosen = select.execute({"layer_name": "old_towns", "filter": '"Area km2" = maximum("Area km2")'})
+        self.assertEqual(chosen["selected"], 1)
 
     def _memory(self, uri, name, rows):
         layer = QgsVectorLayer(uri, name, "memory")

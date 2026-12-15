@@ -27,6 +27,9 @@ LAYER_PINS_KEY = "_ai_agent_layer_pins"
 COUNTABLE_PROVIDERS = frozenset({"ogr", "memory", "delimitedtext", "spatialite", "virtual"})
 # A model copies the file name or the type beside the name: "roads.shp", "Roads (line)".
 DECORATION = re.compile(r"\s*\([^()]*\)$|\.[A-Za-z0-9]{2,7}$")
+YO, YE = chr(0x451), chr(0x435)
+# How a name is retyped from memory: "@roads", "main roads" for main_roads, Russian yo as ye.
+RETYPED = str.maketrans({YO: YE, "_": " ", "-": " "})
 QUEUED_LAYER_HINT = "A layer that a queued step creates exists only after apply_now."
 NOT_COUNTED_NOTE = "Features are not counted for remote sources; use query_layer with aggregate=count."
 
@@ -290,9 +293,12 @@ def find_layer_by_name(name: str) -> QgsMapLayer:
             return matches[0]
         if len(matches) > 1:
             raise _ambiguous_layer(wanted, matches)
-        for spelling in dict.fromkeys((wanted.lower(), DECORATION.sub("", wanted).strip().lower())):
+        plain = DECORATION.sub("", wanted).strip()
+        for spelling, spell in ((wanted, str.lower), (plain, str.lower), (plain, _retyped)):
             loose = [
-                layer for layer in project.mapLayers().values() if (layer.name() or "").strip().lower() == spelling
+                layer
+                for layer in project.mapLayers().values()
+                if spell((layer.name() or "").strip()) == spell(spelling)
             ]
             if len(loose) == 1:
                 return loose[0]
@@ -301,6 +307,10 @@ def find_layer_by_name(name: str) -> QgsMapLayer:
     available = [_layer_reference(layer) for layer in project.mapLayers().values()]
     hint = ", ".join(available) if available else "the project has no layers"
     raise ValueError(f"Layer not found: '{wanted}'. Available layers: {hint}. {QUEUED_LAYER_HINT}")
+
+
+def _retyped(name: str) -> str:
+    return " ".join(name.lower().lstrip("@").strip("\"'").translate(RETYPED).split())
 
 
 def target_reference(params: dict[str, Any]) -> str:

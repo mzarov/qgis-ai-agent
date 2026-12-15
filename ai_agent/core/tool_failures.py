@@ -34,7 +34,7 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         (
             BAD_EXPRESSION,
             r"could not (parse|evaluate) the expression|\(\) is not allowed|read-only select|the query failed|"
-            r"overpass refused the query|is not osm data",
+            r"overpass refused the query|is not osm data|compares nothing",
         ),
         (
             NOT_SUPPORTED,

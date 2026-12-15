@@ -25,6 +25,7 @@ class BaseTool(ABC):
     name: str = ""
     description: str = ""
     params_schema: list[dict[str, Any]] = []
+    argument_aliases: dict[str, str] = {}
     constraints: list[str] = []
     examples: list[str] = []
     skill: str = ""

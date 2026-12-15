@@ -3,7 +3,15 @@ from typing import Any
 
 NUMERIC_AGGREGATES = ("sum", "mean", "median", "min", "max", "stdev")
 AGGREGATE_FUNCTIONS = ("count", "count_distinct", "concatenate") + NUMERIC_AGGREGATES
-ALIASES = {"avg": "mean", "average": "mean", "minimum": "min", "maximum": "max", "stddev": "stdev"}
+ALIASES = {
+    "avg": "mean",
+    "average": "mean",
+    "minimum": "min",
+    "maximum": "max",
+    "stddev": "stdev",
+    "total": "sum",
+    "count(*)": "count",
+}
 CONCAT_SEPARATOR = ", "
 MAX_CONCAT_ITEMS = 50
 ROUND_DIGITS = 4

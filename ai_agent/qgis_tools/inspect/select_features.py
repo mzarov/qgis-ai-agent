@@ -51,6 +51,8 @@ class SelectFeaturesTool(BaseTool):
             "required": False,
         },
     ]
+    # QGIS itself calls this "select by expression", and models send it under that name.
+    argument_aliases = {"expression": "filter", "where": "filter"}
 
     def summarize_call(self, params: dict[str, Any]) -> str:
         layer_name = (params.get("layer_name") or "").strip()
@@ -61,8 +63,7 @@ class SelectFeaturesTool(BaseTool):
 
     def execute(self, params: dict[str, Any]) -> dict[str, Any]:
         layer = _require_vector(target_reference(params))
-        # QGIS itself calls this "select by expression", and models send it under that name.
-        expression = str(params.get("filter") or params.get("expression") or "").strip()
+        expression = str(params.get("filter") or "").strip()
         if not expression:
             raise ValueError("filter is required — an expression saying what to select.")
         compile_expression(expression, "filter", layer)
