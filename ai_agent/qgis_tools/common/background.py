@@ -67,6 +67,16 @@ class Background(QObject):
         if not self._over:
             self.counted.emit(int(done))
 
+    def _after_task(self, step: Callable[[], None]) -> None:
+        # QGIS still cleans up the task that just ended, and that cleanup can drop a task added meanwhile.
+        def later() -> None:
+            try:
+                step()
+            except Exception as err:
+                self._end(err)
+
+        QTimer.singleShot(0, later)
+
     def _end(self, outcome: object) -> None:
         if self._over:
             return
@@ -103,6 +113,9 @@ class InTask(Background):
     def _finished(self, value: Any, error: BaseException | None) -> None:
         # The task manager deletes the task after this: nothing may reach it from now on.
         self._task = None
+        self._after_task(lambda: self._conclude(value, error))
+
+    def _conclude(self, value: Any, error: BaseException | None) -> None:
         if error is not None or self._stopped_because is not None:
             # A stop that came while this call waited in the queue still keeps nothing.
             self._end(error)
