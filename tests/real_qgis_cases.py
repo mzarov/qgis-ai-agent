@@ -496,6 +496,29 @@ class GisWorkflowsTest(unittest.TestCase):
         self.assertEqual(payload["result_layer_name"], "on the main thread")
         self.assertEqual(self.project.mapLayersByName("on the main thread")[0].featureCount(), 2)
 
+    def test_a_result_says_what_the_project_really_got(self):
+        def applied(algorithm_id, parameters, **extra):
+            batch = WriteBatch(ToolExecutor())
+            arguments = {"algorithm_id": algorithm_id, "parameters": parameters, **extra}
+            batch.add(ToolCall(algorithm_id, "run_processing", arguments))
+            result = self._applied(batch)[0]
+            self.assertTrue(result.ok, result.payload)
+            return result.payload
+
+        buffer = {"INPUT": self.layer.id(), "DISTANCE": 10}
+        unnamed = applied("native:buffer", buffer)
+        self.assertTrue(unnamed["loaded_to_project"])
+        self.assertEqual(len(self.project.mapLayersByName(unnamed["result_layer_name"])), 1)
+
+        kept_out = applied("native:buffer", {**buffer, "DISTANCE": 20}, load_output=False, output_name="apart")
+        self.assertEqual((kept_out["loaded_to_project"], kept_out["result_layer_name"]), (False, ""))
+        self.assertEqual(self.project.mapLayersByName("apart"), [])
+
+        split = {"INPUT": self.layer.id(), "FIELD": "name", "FILE_TYPE": 0, "OUTPUT": str(self.root / "by_name")}
+        files = applied("native:splitvectorlayer", split)
+        self.assertEqual((files["loaded_to_project"], files["result_layer_name"]), (False, ""))
+        self.assertEqual(len(files["outputs"]["OUTPUT_LAYERS"]), 2)
+
     def test_a_long_algorithm_runs_off_the_main_thread_and_reports_progress(self):
         many = QgsVectorLayer("Point?crs=EPSG:3857", "many", "memory")
         features = []

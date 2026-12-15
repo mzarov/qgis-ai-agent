@@ -26,7 +26,6 @@ from ai_agent.qgis_tools.processing.effects import (
 from ai_agent.qgis_tools.processing.preflight import check_expressions, check_layer_kinds, match_fields
 from ai_agent.qgis_tools.processing.units import check_distance_units
 from ai_agent.qgis_tools.processing.utils import (
-    apply_output_name,
     check_layers_exist,
     check_output_name_free,
     check_parameter_names,
@@ -37,6 +36,8 @@ from ai_agent.qgis_tools.processing.utils import (
     expression_texts,
     find_algorithm,
     layer_destination_names,
+    loaded_layer_names,
+    name_result_layer,
     normalize_output,
     project_layer_ids,
 )
@@ -167,7 +168,7 @@ class RunProcessingTool(BaseTool):
             algorithm.id(),
             prepared,
             load_output,
-            lambda result: _payload(algorithm.id(), prepared, load_output, result, output_name, layers_before),
+            lambda result: _payload(algorithm.id(), prepared, result, output_name, layers_before),
             limits.tool_seconds(),
         )
 
@@ -188,7 +189,7 @@ class RunProcessingTool(BaseTool):
             raise
         if feedback.timed_out:
             raise TimeoutError(feedback.timeout_message())
-        return _payload(algorithm.id(), prepared, load_output, result, output_name, layers_before)
+        return _payload(algorithm.id(), prepared, result, output_name, layers_before)
 
     def _ready(self, params: dict[str, Any]) -> tuple[Any, dict[str, Any], bool, str]:
         algorithm, prepared, output_name = self._prepare(params)
@@ -236,19 +237,22 @@ class RunProcessingTool(BaseTool):
 def _payload(
     algorithm_id: str,
     prepared: dict[str, Any],
-    load_output: bool,
     result: Any,
     output_name: str,
     layers_before: set[str],
 ) -> dict[str, Any]:
-    layer_name = apply_output_name(result, output_name, layers_before) if load_output else ""
+    # What the project holds now, not what was asked for: a split writes files and a selection makes no layer.
+    layer_name = name_result_layer(result, output_name, layers_before)
+    loaded = loaded_layer_names(layers_before)
     payload = {
         "algorithm_id": algorithm_id,
-        "loaded_to_project": load_output,
+        "loaded_to_project": bool(loaded),
         "result_layer_name": layer_name,
         "parameters_used": prepared,
         "outputs": normalize_output(result),
     }
+    if len(loaded) > 1:
+        payload["loaded_layers"] = loaded
     warnings = empty_output_warnings(result, layers_before)
     if warnings:
         payload["warnings"] = warnings
