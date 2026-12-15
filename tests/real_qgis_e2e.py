@@ -879,7 +879,8 @@ class SaveAsScenario(ScenarioCase):
         card._undo.click()
         pump(0.3)
         self.layer("districts")
-        self.assertEqual(QgsProject.instance().fileName(), target, "Undo took the project back to its old file")
+        saved = pathlib.Path(QgsProject.instance().fileName())
+        self.assertEqual(saved, pathlib.Path(target), "Undo took the project back to its old file")
         self.assert_kept(identifier)
 
     def test_the_first_save_of_a_new_project_keeps_its_conversation(self) -> None:
