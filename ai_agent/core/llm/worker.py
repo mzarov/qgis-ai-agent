@@ -3,7 +3,6 @@ from typing import Any
 from qgis.core import QgsFeedback
 from qgis.PyQt.QtCore import QThread, pyqtSignal
 
-from ai_agent.core.llm.client import DEFAULT_TIMEOUT
 from ai_agent.core.llm.failure_kinds import turn_failure
 from ai_agent.core.llm.transport import call_model
 
@@ -21,7 +20,7 @@ class ModelTurnThread(QThread):  # type: ignore[misc]
         messages: list[dict[str, Any]],
         tool_schemas: list[dict[str, Any]],
         overrides: dict[str, Any] | None,
-        timeout: int = DEFAULT_TIMEOUT,
+        timeout: int | None = None,
     ) -> None:
         super().__init__()
         self._messages = messages

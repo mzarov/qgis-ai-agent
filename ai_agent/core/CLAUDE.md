@@ -217,7 +217,9 @@ UI signal → CoreOrchestrator → AgentLoop.start()
     reasoning counts as delivered too. Each pause is logged to the QGIS message
     log and announced as a `RetryNotice` (`on_retry` → `ModelTurnThread.retrying`
     → `AgentLoop.retrying`) to the status line, which counts down until the feed
-    moves on; it never becomes a feed message. Blocking calls wait `blocking_timeout` — five
+    moves on; it never becomes a feed message. The stream idle limit is 120 s, and
+    600 s for a local address (`client.idle_timeout`): a model on a CPU reads the
+    first request for minutes. Blocking calls wait `blocking_timeout` — five
     times the stream idle limit — because a non-streamed answer arrives only
     when the model is done. QGIS aborts any reply quiet for its global network
     timeout (60 s by default), whatever the request asked, and reports success

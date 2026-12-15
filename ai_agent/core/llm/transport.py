@@ -7,6 +7,7 @@ from ai_agent.core.llm.client import (
     ApiResponseError,
     blocking_timeout,
     build_request,
+    idle_timeout,
     post_chat_completion,
     resolve_endpoint,
 )
@@ -55,13 +56,14 @@ def call_model(
     messages: list[dict[str, Any]],
     tool_schemas: list[dict[str, Any]],
     overrides: dict[str, Any] | None = None,
-    timeout: int = 120,
+    timeout: int | None = None,
     on_chunk: Callable[[str], None] | None = None,
     on_thinking: Callable[[str], None] | None = None,
     on_retry: Callable[[RetryNotice], None] | None = None,
 ) -> ModelTurn:
     overrides = dict(overrides or {})
     url = resolve_endpoint(overrides.get("url_override"))
+    timeout = idle_timeout(url) if timeout is None else timeout
     if overrides.get("verify_override") is None:
         overrides["verify_override"] = get_verify_ssl(url)
     guard = ChunkGuard(on_chunk)
