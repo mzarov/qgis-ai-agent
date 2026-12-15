@@ -48,7 +48,9 @@ does and returns a `common.background.Background` — `InTask(description, work,
 complete)` for a download, `processing/background_run.py` for an algorithm.
 `work` runs in a QGIS task and touches only its arguments and thread-safe
 classes (`common.network.send` with the task's feedback); `complete` makes
-the layers and the payload on the main thread. Keep `execute` working: the
+the layers and the payload on the main thread. Whatever follows a task's end
+goes through `Background._after_task`: QGIS can drop a task added from inside
+the handler of the one that just ended. Keep `execute` working: the
 executor falls back to it when a step cannot start.
 Raise clear English errors with a recovery hint. `summarize_call` handles invalid
 input and uses translated text because it can run on an error path.

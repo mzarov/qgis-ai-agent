@@ -11,6 +11,10 @@ from ai_agent.qgis_tools.processing.background_run import ProcessingInBackground
 TIMEOUT = "Stopped at the {seconds} s tool timeout."
 
 
+def at_once():
+    return mock.patch.object(background.QTimer, "singleShot", side_effect=lambda ms, slot: slot())
+
+
 class Halting(Background):
     def __init__(self, seconds=None, launch_error=None):
         super().__init__(seconds, TIMEOUT)
@@ -83,6 +87,7 @@ class InTaskOutcomeTest(unittest.TestCase):
         for patcher in (
             mock.patch.object(background, "QgsApplication"),
             mock.patch.object(background.QgsTask, "cancel", create=True),
+            at_once(),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -142,7 +147,59 @@ class DownloadProgressTest(unittest.TestCase):
         self.assertEqual([item.args[0] for item in feedback.setProgress.call_args_list], [25.0, 100.0])
 
 
+class AfterTheTaskTest(unittest.TestCase):
+    def setUp(self):
+        self.deferred = []
+        patcher = mock.patch.object(
+            background.QTimer, "singleShot", side_effect=lambda ms, slot: self.deferred.append(slot)
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(background._RUNNING.clear)
+
+    def test_a_download_ends_only_after_qgis_is_done_with_its_task(self):
+        ended = []
+        work = InTask("download", lambda feedback: "answer", lambda value: {"layers": [value]})
+        work.finished.connect(ended.append)
+        with mock.patch.object(background, "QgsApplication"):
+            work.start()
+            task = work._task
+            task.finished(task.run())
+        self.assertEqual((ended, work._task), ([], None), "the next step would start inside the task's own ending")
+        self.deferred.pop()()
+        self.assertEqual(ended, [{"layers": ["answer"]}])
+
+    def test_an_algorithm_reports_after_qgis_is_done_with_its_task(self):
+        ended = []
+        work = ProcessingInBackground("native:centroids", {}, False, lambda outputs: {"outputs": outputs}, 60)
+        work.finished.connect(ended.append)
+        work._algorithm, work._context = mock.Mock(outputDefinitions=lambda: []), mock.Mock()
+        with (
+            mock.patch.object(background_run, "QgsProcessingAlgRunnerTask", _Task),
+            mock.patch.object(background_run.QgsApplication, "taskManager"),
+        ):
+            work._run(work._algorithm, {}, work._executed)
+        _Task.made[-1].executed.slot(True, {"OUTPUT": "Centroids_id"})
+        self.assertEqual((ended, work._task), ([], None))
+        self.deferred.pop()()
+        self.assertEqual(ended, [{"outputs": {"OUTPUT": "Centroids_id"}}])
+
+    def test_a_step_that_breaks_after_its_task_ends_with_the_error(self):
+        ended = []
+        work = Halting()
+        work.finished.connect(ended.append)
+        work.start()
+        work._after_task(lambda: 1 / 0)
+        self.deferred.pop()()
+        self.assertIsInstance(ended[0], ZeroDivisionError)
+
+
 class StopAfterTheWorkTest(unittest.TestCase):
+    def setUp(self):
+        patcher = at_once()
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_a_download_stopped_while_its_ending_waits_adds_nothing(self):
         made, ended = [], []
         work = InTask("download", lambda feedback: "answer", lambda value: made.append(value) or {"layers": []})
@@ -278,6 +335,7 @@ class InvalidGeometryTest(unittest.TestCase):
             mock.patch.object(background_run.QgsApplication, "processingRegistry", return_value=self.registry),
             mock.patch.object(background_run.QgsApplication, "taskManager"),
             mock.patch.dict(sys.modules, modules),
+            at_once(),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)

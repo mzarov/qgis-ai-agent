@@ -125,7 +125,14 @@ class ProcessingInBackground(Background):
             # The task cancels itself when prepare() refuses the parameters; the feedback holds why.
             raise ValueError(FAILED.format(self._feedback.reason()))
         task.progressChanged.connect(self._report)
-        task.executed.connect(done)
+
+        def executed(ok: bool, results: Any) -> None:
+            # The task manager deletes the task after this signal.
+            self._task = None
+            outputs = dict(results or {})
+            self._after_task(lambda: done(ok, outputs))
+
+        task.executed.connect(executed)
         self._task = task
         QgsApplication.taskManager().addTask(task)
 
@@ -134,8 +141,6 @@ class ProcessingInBackground(Background):
             self._task.cancel()
 
     def _executed(self, ok: bool, results: Any) -> None:
-        # The task manager deletes the task after this signal.
-        self._task = None
         if not ok or self._stopped_because is not None:
             reason = self._feedback.reason()
             if self._stopped_because is None and self._repairs(reason):
@@ -164,7 +169,6 @@ class ProcessingInBackground(Background):
         failed = RuntimeError(f"{FAILED.format(reason)} {REPAIR_HINT.format(layer=layer.name())}")
 
         def repaired(ok: bool, results: Any) -> None:
-            self._task = None
             made = dict(results or {}).get("OUTPUT") if ok and self._stopped_because is None else None
             try:
                 # Out of the context's store: a later task's own context would not find the copy by its id.
