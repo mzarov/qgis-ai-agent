@@ -227,6 +227,7 @@ fast-suite branch coverage: use missing branches for targeted regressions, not a
 `tests/real_qgis_smoke.py` checks the installed ZIP; `tests/real_qgis_workflows.py` runs
 live layer and Qt lifecycle workflows and the suites above. CI runs both on Windows too
 (`real-qgis-windows`, QGIS from OSGeo4W) without the screen goldens: a path in a test is
-compared as a path, and a temporary folder tolerates files QGIS still holds. Regenerating goldens,
+compared as a path, and a temporary folder tolerates files QGIS still holds. The
+`qgis-nightly` workflow runs both once a week on the QGIS nightly image. Regenerating goldens,
 refreshing ceilings and the manual checks are in
 [docs/smoke_checklist.md](docs/smoke_checklist.md).
