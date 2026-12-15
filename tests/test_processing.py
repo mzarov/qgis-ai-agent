@@ -136,11 +136,11 @@ class OutputNameTest(unittest.TestCase):
         utils.QgsProject, utils.find_layer_by_name = self.saved
 
     def test_an_algorithm_that_returns_its_input_does_not_rename_it(self):
-        self.assertEqual(utils.apply_output_name({"OUTPUT": "earlier-id"}, "Selected", {"earlier-id"}), "")
+        self.assertEqual(utils.name_result_layer({"OUTPUT": "earlier-id"}, "Selected", {"earlier-id"}), "")
         self.assertEqual(self.earlier.name(), "old centres")
 
     def test_a_file_output_names_the_layer_loaded_from_it_not_an_earlier_one(self):
-        self.assertEqual(utils.apply_output_name({"OUTPUT": self.PATH}, "Desired", {"earlier-id"}), "Desired")
+        self.assertEqual(utils.name_result_layer({"OUTPUT": self.PATH}, "Desired", {"earlier-id"}), "Desired")
         self.assertEqual((self.loaded.name(), self.earlier.name()), ("Desired", "old centres"))
 
     def test_a_geopackage_layer_suffix_still_reads_as_the_file(self):
@@ -148,7 +148,7 @@ class OutputNameTest(unittest.TestCase):
         self.assertIs(utils.output_layer(self.PATH, {"earlier-id"}), self.loaded)
 
     def test_a_temporary_output_is_still_found_by_its_id(self):
-        self.assertEqual(utils.apply_output_name({"OUTPUT": "buffered-id"}, "Desired", {"earlier-id"}), "Desired")
+        self.assertEqual(utils.name_result_layer({"OUTPUT": "buffered-id"}, "Desired", {"earlier-id"}), "Desired")
         self.assertEqual(self.memory.name(), "Desired")
 
     def test_an_empty_file_output_is_warned_about_too(self):
@@ -157,9 +157,22 @@ class OutputNameTest(unittest.TestCase):
         self.assertEqual(len(warnings), 1)
         self.assertIn("'Centroids' has no features", warnings[0])
 
+    def test_an_unnamed_result_reports_the_name_qgis_gave_it(self):
+        self.assertEqual(utils.name_result_layer({"OUTPUT": "buffered-id"}, "", {"earlier-id"}), "Buffered")
+
+    def test_a_result_kept_out_of_the_project_has_no_layer_name(self):
+        outside = _Loaded("outside-id", "memory", "Buffered")
+        with mock.patch.object(utils, "QgsMapLayer", _Loaded):
+            self.assertEqual(utils.name_result_layer({"OUTPUT": outside}, "Desired", {"earlier-id"}), "")
+        self.assertEqual(outside.name(), "Buffered")
+
+    def test_only_layers_the_run_added_count_as_loaded(self):
+        self.assertEqual(utils.loaded_layer_names({"earlier-id"}), ["Centroids", "Buffered"])
+        self.assertEqual(utils.loaded_layer_names({"earlier-id", "centres-id", "buffered-id"}), [])
+
     def test_a_file_no_layer_of_the_run_reads_is_not_named(self):
         everything = {"earlier-id", "centres-id", "buffered-id"}
-        self.assertEqual(utils.apply_output_name({"OUTPUT": self.PATH}, "Desired", everything), "")
+        self.assertEqual(utils.name_result_layer({"OUTPUT": self.PATH}, "Desired", everything), "")
         self.assertEqual(utils.output_layer("/data/elsewhere.gpkg"), None)
 
 

@@ -414,17 +414,24 @@ def _file_path(source: str) -> str:
     return os.path.normcase(os.path.normpath(source.split("|", 1)[0].strip()))
 
 
-def apply_output_name(result: dict[str, Any], output_name: str, layers_before: Collection[str] = ()) -> str:
-    name = (output_name or "").strip()
-    if not name or not isinstance(result, dict):
+def loaded_layer_names(layers_before: Collection[str]) -> list[str]:
+    layers = QgsProject.instance().mapLayers()
+    return [layer.name() for layer_id, layer in layers.items() if layer_id not in layers_before]
+
+
+def name_result_layer(result: Any, output_name: str, layers_before: Collection[str] = ()) -> str:
+    if not isinstance(result, dict):
         return ""
     keys = [PRIMARY_OUTPUT_KEY] + [key for key in result if key != PRIMARY_OUTPUT_KEY]
     for key in keys:
         layer = output_layer(result.get(key), layers_before)
         # An algorithm that returns its input (select, index, zonal statistics) must not rename the user's layer.
-        if layer is not None and layer.id() not in layers_before:
+        if layer is None or layer.id() in layers_before or QgsProject.instance().mapLayer(layer.id()) is None:
+            continue
+        name = (output_name or "").strip()
+        if name:
             layer.setName(name)
-            return name
+        return str(layer.name())
     return ""
 
 
