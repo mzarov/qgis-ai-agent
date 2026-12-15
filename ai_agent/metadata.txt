@@ -4,7 +4,7 @@ qgisMinimumVersion=4.0
 qgisMaximumVersion=4.99
 description=An AI agent that inspects your QGIS project and processes data from plain-language requests.
 about=The agent reads the project, styles layers, runs Processing, loads OpenStreetMap and open data, and builds print layouts from plain-language requests. Changes wait in a plan until you press Apply, unless you switch on Auto mode. Everything the agent reads, including attribute values, extents and rendered map images, goes to the language model you configure; use a local model server for data that must not leave your computer. Tools that contact a web service ask before each call, except in Auto mode. Anonymous usage statistics are on by default: the first start says so with a Turn off button, and the switch is also in Settings → Privacy. API keys are stored in the QGIS authentication database. Details: https://mzarov.github.io/qgis-ai-agent/privacy/
-version=0.4.5
+version=0.4.6
 author=mzarov
 email=mzarov@duck.com
 
@@ -19,7 +19,13 @@ homepage=https://mzarov.github.io/qgis-ai-agent/
 repository=https://github.com/mzarov/qgis-ai-agent
 tracker=https://github.com/mzarov/qgis-ai-agent/issues
 
-changelog=0.4.5
+changelog=0.4.6
+    - A rate limit is waited out and retried instead of failing the run
+    - Processing repairs invalid geometry on a copy and reruns the step
+    - OpenStreetMap: slow answers are no longer dropped, two spare servers
+    - Gemini defaults to a current model; a wrong Gemini key reads as one
+    - Web search is removed: the search engine refuses automated requests
+    0.4.5
     - Settings test the connection on Save and list the server's models
     - QGIS 4.4: a Processing step loads its result into the project again
     - Usage statistics name the kind of a tool failure, never its text
