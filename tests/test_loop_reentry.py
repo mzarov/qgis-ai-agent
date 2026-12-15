@@ -296,7 +296,7 @@ class SwitchedOffSkillTest(LoopCase):
         self.addCleanup(SKILL_REGISTRY.set_disabled, [])
 
     def test_a_read_tool_of_a_skill_switched_off_does_not_run(self):
-        result = self.loop._dispatch(call("query_sql", query="SELECT 1"))
+        result = self.loop._dispatch(call("query_sql", sql="SELECT 1"))
         self.assertFalse(result.ok)
         self.assertIn("'sql' skill off", result.error)
         self.assertEqual(self.executor.ran, [])

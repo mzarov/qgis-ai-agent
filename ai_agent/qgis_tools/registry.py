@@ -6,7 +6,7 @@ from ai_agent.qgis_tools.base import BaseTool
 from ai_agent.qgis_tools.call_summary import CallSummary
 from ai_agent.qgis_tools.charts import CHARTS_TOOLS
 from ai_agent.qgis_tools.common.layers import with_layer_names
-from ai_agent.qgis_tools.common.validation import validate_parameters
+from ai_agent.qgis_tools.common.validation import check_argument_names, validate_parameters
 from ai_agent.qgis_tools.data import DATA_TOOLS
 from ai_agent.qgis_tools.draw import DRAW_TOOLS
 from ai_agent.qgis_tools.edit import EDIT_TOOLS
@@ -80,6 +80,8 @@ def prepare_tool_call(tool_name: str, params: dict[str, Any]) -> dict[str, Any]:
 def validate_tool_arguments(tool_name: str, params: dict[str, Any]) -> None:
     tool = get_tool_by_name(tool_name)
     validate_parameters(params, tool.params_schema if tool is not None else ())
+    if tool is not None:
+        check_argument_names(tool_name, params, tool.params_schema)
 
 
 def summarize_tool_call(tool_name: str, params: dict[str, Any]) -> CallSummary:
