@@ -92,7 +92,8 @@ def _set_models_setting(folder: str) -> None:
 
 class GisWorkflowsTest(unittest.TestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="ai-agent-workflow-")
+        # Windows: QGIS keeps a GeoPackage open in its connection pool for a while after the layer is gone.
+        self.temporary = tempfile.TemporaryDirectory(prefix="ai-agent-workflow-", ignore_cleanup_errors=True)
         self.addCleanup(self.temporary.cleanup)
         self.root = pathlib.Path(self.temporary.name)
         self.project = QgsProject.instance()
@@ -821,7 +822,7 @@ class GisWorkflowsTest(unittest.TestCase):
         batch.add(ToolCall("fade", "set_opacity", {"layer_name": self.layer.name(), "opacity": 0.3}))
         results = self._applied(batch)
         self.assertTrue(all(result.ok for result in results), [result.payload for result in results])
-        self.assertEqual(self.project.fileName(), str(target))
+        self.assertEqual(pathlib.Path(self.project.fileName()), target)
         _, result = self._run("undo_last_apply")
         self.assertAlmostEqual(self.project.mapLayersByName("points")[0].opacity(), 1.0)
         self.assertEqual(self.project.fileName(), "")
@@ -1545,7 +1546,7 @@ class GisWorkflowsTest(unittest.TestCase):
         path = folder / "stations.csv"
         path.write_text("id,name,lon,lat\n1,a,10,60\n2,b,11,61\n", encoding="utf-8")
         query = "?delimiter=,&xField=lon&yField=lat&crs=EPSG:4326"
-        for uri in (path.as_uri() + query, f"file://{path}{query}"):
+        for uri in (path.as_uri() + query, f"file:///{path.as_posix().lstrip('/')}{query}"):
             with self.subTest(uri=uri):
                 stations = QgsVectorLayer(uri, "stations", "delimitedtext")
                 self.assertTrue(stations.isValid())
