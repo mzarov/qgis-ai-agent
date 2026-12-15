@@ -28,7 +28,8 @@ DEFAULT_MODULES = (
 
 
 def main(modules: tuple[str, ...] = DEFAULT_MODULES) -> int:
-    with tempfile.TemporaryDirectory(prefix="ai-agent-integration-") as temporary:
+    # Windows: QGIS holds its profile databases until the process ends, so the folder outlives the run.
+    with tempfile.TemporaryDirectory(prefix="ai-agent-integration-", ignore_cleanup_errors=True) as temporary:
         root = pathlib.Path(temporary)
         package = _build_and_extract(root)
         sys.path.insert(0, os.fspath(package.parent))
