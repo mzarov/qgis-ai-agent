@@ -52,7 +52,7 @@ const OLD = {
 
 const V3 = {
   ...OLD,
-  days: OLD.days.map((day, i) => ({ ...day, sessions: 4 + i, failed: i })),
+  days: OLD.days.map((day, i) => ({ ...day, sessions: 4 + i, failed: i, agent_failures: i, user_failures: 2 * i })),
   activity: { installs: 6, requests: 35, retries: 5, checks: 10, sessions: 10, applies: 4 },
   outcomes: { answered: 40, failed: 6, stopped: 3, limit: 1 },
   modes: { plan: 5, auto: 10 },
@@ -67,7 +67,12 @@ const V3 = {
     openai: { installs: 6, runs: 20, failed: 2 },
     other_local: { installs: 5, runs: 30, failed: 4 },
   },
-  failure_installs: { http_429: 5 },
+  failures: { http_429: 6, http_400: 2 },
+  failure_installs: { http_429: 5, http_400: 5 },
+  failure_sides: {
+    agent: { failures: 2, installs: 5, kinds: { http_400: 2 } },
+    user: { failures: 6, installs: 5, kinds: { http_429: 6 } },
+  },
   activation: {
     installs: 20,
     configured: { d0: 10, d1: 2, d2_7: 2, d8_plus: 1, never: 5 },
@@ -98,6 +103,10 @@ const NEW_CHARTS = [
   "plans",
   "family",
   "tool_reasons",
+  "failure_sides",
+  "failure_days",
+  "agent_failures",
+  "user_failures",
 ];
 
 // Just enough of the DOM for the dashboard to draw into; text() reads what a visitor would see.
@@ -228,7 +237,11 @@ describe("usage dashboard", () => {
     assert.match(page.chart("plans"), /Applied: 4/);
     assert.match(page.chart("families"), /OpenAI: 10% \(2 of 20\)/);
     assert.match(page.chart("families"), /Other local server: 13\.3% \(4 of 30\)/);
-    assert.match(page.chart("failures"), /http_429: 6; Installs: 5/);
+    assert.match(page.chart("failure_sides"), /The agent's own: 2 \(25%\)/);
+    assert.match(page.chart("failure_days"), /The agent's own 1, Setup, account, network or service 2/);
+    assert.match(page.chart("agent_failures"), /http_400: 2; Installs: 5/);
+    assert.doesNotMatch(page.chart("agent_failures"), /http_429/);
+    assert.match(page.chart("user_failures"), /http_429: 6; Installs: 5/);
     assert.match(page.chart("family"), /Other local server: 5/);
   });
 

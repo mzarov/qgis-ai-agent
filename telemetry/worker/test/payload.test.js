@@ -17,6 +17,7 @@ import {
   SERIES_WEEKS,
   detailsRow,
   extrasRow,
+  failureSide,
   fillDays,
   fillWeeks,
   hashInstall,
@@ -470,12 +471,26 @@ describe("rankToolReasons", () => {
 describe("fillDays", () => {
   it("returns every day of the window, zero where nobody pinged", () => {
     const rows = [{ day: "2026-10-16", installs: 2, runs: 5, applies: 1, sessions: 3, failed: 1 }];
-    const days = fillDays(rows, statsWindow(NOW));
-    const empty = { installs: 0, runs: 0, applies: 0, sessions: 0, failed: 0 };
+    const sides = [{ day: "2026-10-16", side: "user", n: 4 }];
+    const days = fillDays(rows, statsWindow(NOW), sides);
+    const empty = { installs: 0, runs: 0, applies: 0, sessions: 0, failed: 0, agent_failures: 0, user_failures: 0 };
     assert.equal(days.length, SERIES_DAYS);
     assert.deepEqual(days[0], { day: "2026-07-20", ...empty });
-    assert.deepEqual(days.at(-2), rows[0]);
+    assert.deepEqual(days.at(-2), { ...rows[0], agent_failures: 0, user_failures: 4 });
     assert.deepEqual(days.at(-1), { day: "2026-10-17", ...empty });
+  });
+});
+
+describe("failureSide", () => {
+  it("puts setup, account, network and service failures on the user's side", () => {
+    const outside = ["setup", "auth", "quota", "not_found", "connection", "connection_refused", "timeout", "busy"];
+    const statuses = ["http_401", "http_403_permission_denied", "http_404", "http_429", "http_500", "http_503_unavailable"];
+    for (const kind of [...outside, ...statuses]) assert.equal(failureSide(kind), "user", kind);
+  });
+
+  it("leaves a refused request, a plugin error and an unknown kind to the agent", () => {
+    const own = ["http_400", "http_400_invalid_argument", "http_422", "context", "keyerror_transport_88", "other"];
+    for (const kind of own) assert.equal(failureSide(kind), "agent", kind);
   });
 });
 
@@ -578,7 +593,12 @@ describe("shapeStats", () => {
         { facet: "tools", value: "inspect_project", n: 7, installs: MIN_INSTALLS },
         { facet: "failures", value: "timeout", n: 30, installs: MIN_INSTALLS + 1 },
         { facet: "failures", value: "http_401", n: 40, installs: MIN_INSTALLS - 1 },
+        { facet: "failures", value: "http_400", n: 9, installs: MIN_INSTALLS },
         { facet: "family", value: "openai", n: MIN_INSTALLS, installs: MIN_INSTALLS },
+      ],
+      failureSides: [
+        { side: "user", n: 70, installs: 9 },
+        { side: "agent", n: 9, installs: MIN_INSTALLS },
       ],
     });
     assert.deepEqual(Object.keys(stats), [
@@ -605,11 +625,17 @@ describe("shapeStats", () => {
       ...Object.keys(DETAIL_MAPS),
       "families",
       "failure_installs",
+      "failure_sides",
       "activation",
     ]);
     assert.deepEqual(stats.tools, { inspect_project: 7 });
-    assert.deepEqual(stats.failures, { timeout: 30 });
-    assert.deepEqual(stats.failure_installs, { timeout: 6 });
+    assert.deepEqual(stats.failures, { timeout: 30, http_400: 9 });
+    assert.deepEqual(stats.failure_installs, { timeout: 6, http_400: 5 });
+    // The side's total counts every kind; the kinds listed are only the widely reported ones.
+    assert.deepEqual(stats.failure_sides, {
+      agent: { failures: 9, installs: 5, kinds: { http_400: 9 } },
+      user: { failures: 70, installs: 9, kinds: { timeout: 30 } },
+    });
     assert.deepEqual(stats.family, { openai: 5 });
     assert.deepEqual(stats.activity, { installs: 0, requests: 0, retries: 0, checks: 0, sessions: 0, applies: 0 });
     assert.deepEqual(stats.plans, { shown: 0, cancelled: 0, undone: 0, auto: 0 });

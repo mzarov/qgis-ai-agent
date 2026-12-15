@@ -11,6 +11,8 @@ import {
   PingError,
   REASON_COLUMNS,
   RETENTION_DAYS,
+  USER_FAILURES,
+  USER_FAILURE_PREFIXES,
   detailsRow,
   extrasRow,
   hashInstall,
@@ -123,6 +125,20 @@ const TOOL_REASONS = `SELECT tool.key AS tool, reason.key AS reason, SUM(reason.
   FROM ping_reasons, json_each(ping_reasons.reasons) AS tool, json_each(tool.value) AS reason
   WHERE ping_reasons.day BETWEEN ?1 AND ?2 AND reason.value > 0
   GROUP BY tool.key, reason.key`;
+
+// The same rule as failureSide; both lists are fixed lower-case names, never a request's text.
+const USER_SIDE = [
+  `entry.key IN (${USER_FAILURES.map((kind) => `'${kind}'`).join(", ")})`,
+  ...USER_FAILURE_PREFIXES.map((prefix) => `substr(entry.key, 1, ${prefix.length}) = '${prefix}'`),
+].join(" OR ");
+const FAILURE_SIDE = `CASE WHEN ${USER_SIDE} THEN 'user' ELSE 'agent' END`;
+
+const FAILURE_SIDES = `SELECT ${FAILURE_SIDE} AS side, SUM(entry.value) AS n,
+    COUNT(DISTINCT CASE WHEN entry.value > 0 THEN pings.install_hash END) AS installs
+  FROM pings, json_each(pings.failures) AS entry WHERE pings.day BETWEEN ?1 AND ?2 GROUP BY side`;
+
+const FAILURE_DAYS = `SELECT pings.day, ${FAILURE_SIDE} AS side, SUM(entry.value) AS n
+  FROM pings, json_each(pings.failures) AS entry WHERE pings.day BETWEEN ?1 AND ?2 GROUP BY pings.day, side`;
 
 const ACTIVITY = `SELECT COUNT(DISTINCT ping.install_hash) AS installs, SUM(ping.runs) AS requests,
     SUM(detail.retries) AS retries, SUM(detail.checks) AS checks, SUM(detail.sessions) AS sessions,
@@ -251,21 +267,36 @@ async function handlePing(request, env, now) {
 async function computeStats(db, now) {
   const window = statsWindow(now);
   const recent = (sql) => db.prepare(sql).bind(window.recentSince, window.today);
-  const [totals, days, funnel, weeks, retention, toolErrors, toolReasons, activity, families, activation, ...rest] =
-    await db.batch([
-      recent(TOTALS),
-      db.prepare(DAYS).bind(window.seriesSince, window.today),
-      recent(FUNNEL),
-      db.prepare(WEEKS).bind(window.weeksSince, window.today),
-      db.prepare(RETENTION).bind(window.today),
-      recent(TOOL_ERRORS),
-      recent(TOOL_REASONS),
-      recent(ACTIVITY),
-      recent(FAMILIES),
-      db.prepare(ACTIVATION).bind(window.seriesSince, window.today),
-      ...DETAIL_SUMS.map(recent),
-      ...FACETS.map(recent),
-    ]);
+  const [
+    totals,
+    days,
+    funnel,
+    weeks,
+    retention,
+    toolErrors,
+    toolReasons,
+    failureSides,
+    failureDays,
+    activity,
+    families,
+    activation,
+    ...rest
+  ] = await db.batch([
+    recent(TOTALS),
+    db.prepare(DAYS).bind(window.seriesSince, window.today),
+    recent(FUNNEL),
+    db.prepare(WEEKS).bind(window.weeksSince, window.today),
+    db.prepare(RETENTION).bind(window.today),
+    recent(TOOL_ERRORS),
+    recent(TOOL_REASONS),
+    recent(FAILURE_SIDES),
+    db.prepare(FAILURE_DAYS).bind(window.seriesSince, window.today),
+    recent(ACTIVITY),
+    recent(FAMILIES),
+    db.prepare(ACTIVATION).bind(window.seriesSince, window.today),
+    ...DETAIL_SUMS.map(recent),
+    ...FACETS.map(recent),
+  ]);
   const detailSums = rest.slice(0, DETAIL_SUMS.length);
   const facets = rest.slice(DETAIL_SUMS.length);
   return shapeStats({
@@ -279,6 +310,8 @@ async function computeStats(db, now) {
     retention: retention.results[0],
     toolErrors: toolErrors.results,
     toolReasons: toolReasons.results,
+    failureSides: failureSides.results,
+    failureDays: failureDays.results,
     activity: activity.results[0],
     detailSums: detailSums.flatMap((sums) => sums.results),
     families: families.results,

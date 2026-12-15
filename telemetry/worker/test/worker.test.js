@@ -459,8 +459,8 @@ describe("usage worker", () => {
     assert.equal(body.installs_total, 8);
     assert.equal(body.installs_30d, 6);
     assert.equal(body.days.length, 90);
-    const none = { sessions: 0, failed: 0 };
-    assert.deepEqual(body.days.at(-1), { day: "2026-10-17", installs: 5, runs: 15, applies: 10, ...none });
+    const none = { sessions: 0, failed: 0, agent_failures: 0, user_failures: 0 };
+    assert.deepEqual(body.days.at(-1), { day: "2026-10-17", installs: 5, runs: 15, applies: 10, ...none, user_failures: 5 });
     assert.deepEqual(body.days.at(-2), { day: "2026-10-16", installs: 6, runs: 21, applies: 5, ...none });
     assert.deepEqual(
       body.days.find((day) => day.day === "2026-08-01"),
@@ -515,8 +515,9 @@ describe("usage worker", () => {
     await send(ping3(INSTALLS.c, "2026-09-01", { runs: 5, sessions: 5, outcomes: { answered: 5 } }), noon("2026-09-01"));
 
     const body = JSON.parse((await stats()).text);
-    assert.deepEqual(body.days.at(-1), { day: "2026-10-17", installs: 2, runs: 9, applies: 0, sessions: 1, failed: 2 });
-    assert.deepEqual(body.days.at(-2), { day: "2026-10-16", installs: 5, runs: 20, applies: 5, sessions: 10, failed: 5 });
+    const sides = (agent, user) => ({ agent_failures: agent, user_failures: user });
+    assert.deepEqual(body.days.at(-1), { day: "2026-10-17", installs: 2, runs: 9, applies: 0, sessions: 1, failed: 2, ...sides(0, 3) });
+    assert.deepEqual(body.days.at(-2), { day: "2026-10-16", installs: 5, runs: 20, applies: 5, sessions: 10, failed: 5, ...sides(0, 5) });
     assert.equal(body.days.find((day) => day.day === "2026-09-01").sessions, 5);
     assert.deepEqual(body.activity, { installs: 6, requests: 22, retries: 5, checks: 5, sessions: 11, applies: 5 });
     assert.deepEqual(body.outcomes, { answered: 15, failed: 7, stopped: 0, limit: 0 });
@@ -530,6 +531,33 @@ describe("usage worker", () => {
     assert.deepEqual(body.families, { openai: { installs: 5, runs: 20, failed: 5 } });
     assert.deepEqual(body.failures, { http_401: 5 });
     assert.deepEqual(body.failure_installs, { http_401: 5 });
+  });
+
+  it("counts the agent's own failures apart from the user's setup and the service", async () => {
+    const many = crowd(MIN_INSTALLS);
+    for (const install of many) {
+      await send(ping(install, "2026-10-16", { failures: { http_400_invalid_argument: 2, connection_refused: 1 } }));
+      await send(ping(install, "2026-10-17", { failures: { auth: 1, http_503: 1 } }));
+    }
+    // One more install on the agent's side, and a day outside the 30 days.
+    await send(ping(INSTALLS.a, "2026-10-17", { failures: { valueerror_turns_41: 1 } }));
+    await send(ping(INSTALLS.b, "2026-09-01", { failures: { http_400: 7, quota: 2 } }), noon("2026-09-01"));
+
+    const body = JSON.parse((await stats()).text);
+    assert.deepEqual(body.failure_sides, {
+      agent: { failures: 11, installs: 6, kinds: { http_400_invalid_argument: 10 } },
+      user: { failures: 15, installs: 5, kinds: { auth: 5, connection_refused: 5, http_503: 5 } },
+    });
+    const day = (name) => body.days.find((entry) => entry.day === name);
+    assert.deepEqual([day("2026-10-16").agent_failures, day("2026-10-16").user_failures], [10, 5]);
+    assert.deepEqual([day("2026-10-17").agent_failures, day("2026-10-17").user_failures], [1, 10]);
+    assert.deepEqual([day("2026-09-01").agent_failures, day("2026-09-01").user_failures], [7, 2]);
+  });
+
+  it("keeps a side fewer than five installs reported unpublished", async () => {
+    await send(ping(INSTALLS.a, "2026-10-17", { failures: { http_400: 3 } }));
+    const body = JSON.parse((await stats()).text);
+    assert.deepEqual(body.failure_sides.agent, { failures: 0, installs: 0, kinds: {} });
   });
 
   it("times each install's first configured, run and applied day from its first day", async () => {

@@ -108,7 +108,10 @@ calls from 0.4.5; until such installs report, those charts have no data.
 
 <div class="usage-section">
 <figure class="usage-chart" data-chart="outcomes" data-title="How runs end, last 30 days" data-key="End" data-value="Runs" data-share="Share" data-answered="Answered" data-failed="Failed" data-stopped="Stopped by the user" data-limit="Hit a step or token limit"></figure>
-<figure class="usage-chart" data-chart="failures" data-title="Top 15 failure kinds, last 30 days" data-key="Kind" data-value="Failures" data-installs="Installs"></figure>
+<figure class="usage-chart" data-chart="failure_sides" data-title="Failures by side, last 30 days" data-key="Side" data-value="Failures" data-share="Share" data-agent="The agent's own" data-user="Setup, account, network or service"></figure>
+<figure class="usage-chart" data-chart="failure_days" data-title="Failures per day by side, last 90 days" data-key="Day" data-agent_failures="The agent's own" data-user_failures="Setup, account, network or service"></figure>
+<figure class="usage-chart" data-chart="agent_failures" data-title="Top 15 kinds of the agent's own failures, last 30 days" data-key="Kind" data-value="Failures" data-installs="Installs"></figure>
+<figure class="usage-chart" data-chart="user_failures" data-title="Top 15 kinds of setup, account, network and service failures, last 30 days" data-key="Kind" data-value="Failures" data-installs="Installs"></figure>
 <figure class="usage-chart" data-chart="families" data-title="Failed runs by model service, last 30 days" data-key="Service" data-installs="Installs" data-runs="Runs" data-failed="Failed" data-rate="Failure rate" data-format="{0} ({1} of {2})"></figure>
 <figure class="usage-chart" data-chart="tool_errors" data-title="Top 15 tools by errors, with the error rate, last 30 days" data-key="Tool" data-value="Errors" data-calls="Calls" data-rate="Error rate"></figure>
 <figure class="usage-chart" data-chart="tool_reasons" data-title="Top 15 reasons a tool call failed, last 30 days" data-key="Tool" data-reason="Reason" data-value="Errors" data-skipped="skipped after an earlier failure" data-cancelled="run stopped" data-connector_off="connector switched off" data-timeout="timed out" data-layer_ambiguous="ambiguous layer name" data-layer_not_found="layer not found" data-field_not_found="field not found" data-bad_expression="bad expression or query" data-not_supported="not supported by the layer" data-no_result="nothing found" data-network="network or service error" data-too_large="too much data" data-qgis_refused="refused by QGIS" data-bad_arguments="bad arguments" data-algorithm_failed="algorithm failed" data-snippet_failed="Python snippet failed" data-other="other"></figure>
@@ -146,6 +149,13 @@ also holds installs too new to have got there. A run is one request, retry or
 check after Apply. Active time counts the model and the tools, not the time a
 run waits for you, and the requests until an Apply count from the
 conversation's previous Apply.
+
+A failure falls on one of two sides. Outside the plugin: no connection set up,
+a refused key, a used-up quota or balance, a model or address the server does
+not know, a server that is unreachable, overloaded, too slow or answers with
+its own error. Every other failure is the agent's own: a request the service
+refused as malformed or too large, or an error inside the plugin. Failed tool
+calls are counted apart, in their own charts.
 
 Plugin 0.4.0 does not report the model setting or failed calls, so the funnel
 counts its installs that ran the agent as set up, and error rates leave its
