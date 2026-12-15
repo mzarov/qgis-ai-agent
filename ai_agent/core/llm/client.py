@@ -33,6 +33,8 @@ from ai_agent.i18n import tr
 from ai_agent.qgis_tools.common.network import Answer, network_timeout_s, send
 
 DEFAULT_TIMEOUT = 120
+# A local model on a CPU reads the first request, about 6000 tokens, for minutes before its first token.
+LOCAL_TIMEOUT = 600
 TIMEOUT_TOLERANCE = 0.95
 BLOCKING_TIMEOUT_FACTOR = 5
 RETRY_AFTER_HEADER = "retry-after"
@@ -256,6 +258,10 @@ def _with_path(url: str, path: str) -> str:
 
 def is_local(url: str) -> bool:
     return is_loopback_host(host_of(url))
+
+
+def idle_timeout(url: str) -> int:
+    return LOCAL_TIMEOUT if is_local(url) else DEFAULT_TIMEOUT
 
 
 def post_json(

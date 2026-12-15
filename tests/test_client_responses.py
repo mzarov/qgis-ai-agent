@@ -2,7 +2,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from ai_agent.core.llm import client
+from ai_agent.core.llm import client, transport
 from ai_agent.core.llm.client import ApiResponseError, ModelTimeout
 from ai_agent.core.llm.failure_kinds import TIMEOUT, turn_failure
 from ai_agent.qgis_tools.common.network import Answer
@@ -106,3 +106,25 @@ class BlockingResponseTest(unittest.TestCase):
             self.post()
         for secret in ("sk-ant-FAKE0123456789", "FAKEAPIKEY0123"):
             self.assertNotIn(secret, str(caught.exception))
+
+
+class IdleTimeoutTest(unittest.TestCase):
+    def test_a_local_model_gets_minutes_before_its_first_token(self):
+        self.assertEqual(client.idle_timeout("http://localhost:11434/v1"), client.LOCAL_TIMEOUT)
+        self.assertEqual(client.idle_timeout("https://api.openai.com/v1"), client.DEFAULT_TIMEOUT)
+
+    def test_a_call_without_its_own_limit_takes_the_one_of_its_address(self):
+        seen: list[int] = []
+
+        def dispatched(payload, schemas, overrides, timeout, url, *rest):
+            seen.append(timeout)
+            return "turn"
+
+        with (
+            mock.patch.object(transport, "_dispatch", dispatched),
+            mock.patch.object(transport, "get_verify_ssl", lambda url: True),
+        ):
+            transport.call_model([], [], {"url_override": "http://localhost:1234/v1"})
+            transport.call_model([], [], {"url_override": "https://api.openai.com/v1"})
+            transport.call_model([], [], {"url_override": "http://localhost:1234/v1"}, timeout=7)
+        self.assertEqual(seen, [client.LOCAL_TIMEOUT, client.DEFAULT_TIMEOUT, 7])
