@@ -1,9 +1,9 @@
 import unittest
 from unittest import mock
 
-from ai_agent.qgis_tools.processing import utils
+from ai_agent.qgis_tools.processing import enums, utils
+from ai_agent.qgis_tools.processing.enums import _coerce_enum_value
 from ai_agent.qgis_tools.processing.utils import (
-    _coerce_enum_value,
     coerce_parameters,
     destination_parameter_names,
 )
@@ -351,11 +351,11 @@ class ParameterCheckTest(unittest.TestCase):
 
     def test_an_enum_qgis_takes_by_text_keeps_its_text(self):
         encoding = _Checked("ENCODING", "enum", options=["ISO-8859-1", "cp1251"], static=True)
-        self.assertEqual(utils.coerce_enum(encoding, "CP1251"), "cp1251")
-        self.assertEqual(utils.coerce_enum(encoding, 1), "cp1251")
+        self.assertEqual(enums.coerce_enum(encoding, "CP1251"), "cp1251")
+        self.assertEqual(enums.coerce_enum(encoding, 1), "cp1251")
         self.assertEqual(utils.describe_parameter(encoding)["options"], ["ISO-8859-1", "cp1251"])
         ordinary = _Checked("JOIN_STYLE", "enum", options=["Round", "Miter"])
-        self.assertEqual(utils.coerce_enum(ordinary, "Miter"), 1)
+        self.assertEqual(enums.coerce_enum(ordinary, "Miter"), 1)
         self.assertEqual(utils.describe_parameter(ordinary)["options"][1], {"value": 1, "label": "Miter"})
 
 

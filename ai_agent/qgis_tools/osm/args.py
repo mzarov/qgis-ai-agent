@@ -5,6 +5,9 @@ from ai_agent.qgis_tools.osm.load import SUBLAYERS
 from ai_agent.qgis_tools.osm.selectors import SHAPE_HINT, normalize
 
 CANVAS = "canvas"
+CANVAS_WORDS = frozenset({CANVAS, "map canvas", "current extent", "current map view", "current view", "map view"})
+GEOMETRY_WORDS = {"point": "points", "line": "lines", "polygon": "polygons", "multipolygons": "polygons"}
+NOT_ENGLISH = "OSM keys are English, and '{key}' is not: amenity, highway, building. Translate the tag, not the place."
 DEFAULT_GEOMETRY = "all"
 DEFAULT_SELECTOR_NAME = "OSM selection"
 QUOTES = "\"'"
@@ -27,7 +30,7 @@ def tag(params: dict[str, Any]) -> tuple[str, str]:
     if TAG_SEPARATOR in key:
         key, _, written = (part.strip().strip(QUOTES) for part in key.partition(TAG_SEPARATOR))
         value = value or written
-    return key, "" if value == ANY_VALUE else value
+    return key.lower() if key.isalpha() else key, "" if value == ANY_VALUE else value
 
 
 def required_key(params: dict[str, Any]) -> str:
@@ -35,13 +38,17 @@ def required_key(params: dict[str, Any]) -> str:
     if not key:
         raise ValueError(
             "Neither key nor selectors was given. The simple case is a key such as amenity "
-            f"or highway. Anything harder goes through selectors. {SHAPE_HINT}"
+            f"or highway. Anything harder goes through selectors. {SHAPE_HINT} "
+            "A whole Overpass QL query goes to run_overpass."
         )
+    if not key.isascii():
+        raise ValueError(NOT_ENGLISH.format(key=key))
     return key
 
 
 def geometry(params: dict[str, Any]) -> str:
     wanted = (params.get("geometry") or DEFAULT_GEOMETRY).strip().lower()
+    wanted = GEOMETRY_WORDS.get(wanted, wanted)
     if wanted not in SUBLAYERS:
         raise ValueError(f"Unknown geometry '{params.get('geometry')}'. Available: {', '.join(sorted(SUBLAYERS))}.")
     return wanted
@@ -50,13 +57,13 @@ def geometry(params: dict[str, Any]) -> str:
 def territory(params: dict[str, Any]) -> tuple[str, tuple[float, float, float, float] | None]:
     area = (params.get("area") or "").strip()
     raw_bbox = (params.get("bbox") or "").strip()
-    if area.lower() == CANVAS and not raw_bbox:
+    if area.lower() in CANVAS_WORDS and not raw_bbox:
         area, raw_bbox = "", CANVAS
     if area and raw_bbox:
         raise ValueError("Give one of the two: area or bbox — not both at once.")
     if area:
         return area, None
-    if raw_bbox.lower() == CANVAS:
+    if raw_bbox.lower() in CANVAS_WORDS:
         return "", canvas_bbox()
     if raw_bbox:
         return "", parse_bbox(raw_bbox)

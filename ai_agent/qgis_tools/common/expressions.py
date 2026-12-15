@@ -64,6 +64,17 @@ ROW_EXTREME_ERROR = (
 )
 
 
+# highway = 'primary' OR 'motorway' parses, and the bare text counts as false: the second value is lost.
+BARE_VALUE = re.compile(
+    r"(?:\b(?:or|and)\s+('[^']*')\s*(?=$|\)|\b(?:or|and)\b))|(?:(?:^|\(|\b(?:or|and)\b)\s*('[^']*')\s+(?:or|and)\b)",
+    re.IGNORECASE,
+)
+BARE_VALUE_ERROR = (
+    "The expression in '{label}' compares nothing at {value}: a value alone is not a condition. "
+    "Each side of OR and AND is a comparison; several values of one field go in \"field\" IN ('a', 'b')."
+)
+
+
 def build_context(layer) -> QgsExpressionContext:
     context = QgsExpressionContext()
     with suppress(Exception):
@@ -94,6 +105,9 @@ def compile_expression(text: str, label: str, layer=None) -> QgsExpression:
                 argument=extreme.group(2),
             )
         )
+    bare = BARE_VALUE.search(text)
+    if bare:
+        raise ValueError(BARE_VALUE_ERROR.format(label=label, value=bare.group(1) or bare.group(2)))
     if layer is not None:
         check_columns(expression, layer, label, text)
     return expression

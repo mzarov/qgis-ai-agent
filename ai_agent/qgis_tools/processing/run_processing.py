@@ -23,6 +23,7 @@ from ai_agent.qgis_tools.processing.effects import (
     needs_own_confirmation,
     writes_external_data,
 )
+from ai_agent.qgis_tools.processing.loose import check_crs_values, read_loosely, rename_parameters
 from ai_agent.qgis_tools.processing.preflight import check_expressions, check_layer_kinds, match_fields
 from ai_agent.qgis_tools.processing.units import check_distance_units
 from ai_agent.qgis_tools.processing.utils import (
@@ -57,6 +58,13 @@ class RunProcessingTool(BaseTool):
     safety = SAFETY_WRITE
     network_access = False
     egress = EGRESS_FEATURE_VALUES
+    argument_aliases = {
+        "algorithm": "algorithm_id",
+        "params": "parameters",
+        "output_layer_name": "output_name",
+        "output_layer": "output_name",
+        "overwrite": "overwrite_outputs",
+    }
     constraints = [
         "The algorithm identifier must exist in the registry",
         "Parameter names must match describe_processing exactly",
@@ -206,8 +214,9 @@ class RunProcessingTool(BaseTool):
         arguments = params.get("parameters")
         if not isinstance(arguments, dict):
             raise ValueError("The parameters argument must be an object.")
+        arguments = rename_parameters(algorithm, arguments)
         check_parameter_names(algorithm, arguments)
-        prepared = match_fields(algorithm, coerce_parameters(algorithm, arguments))
+        prepared = match_fields(algorithm, coerce_parameters(algorithm, read_loosely(algorithm, arguments)))
         prepared, output_name = name_layer_outputs(
             prepared, layer_destination_names(algorithm), str(params.get("output_name") or "")
         )
@@ -215,6 +224,7 @@ class RunProcessingTool(BaseTool):
         for name, text in expression_texts(algorithm, prepared):
             refuse_unsafe_functions(text, name)
         check_parameter_values(algorithm, prepared)
+        check_crs_values(algorithm, prepared)
         check_layer_kinds(algorithm, prepared)
         check_expressions(algorithm, prepared)
         check_distance_units(algorithm, prepared)

@@ -5,6 +5,10 @@ ELEMENT_WORDS = ("node", "way", "relation", "rel", "nwr", "nw", "wr")
 FORBIDDEN = (";", "[out:", "out ", "->", "/*", "//")
 QUOTED = re.compile(r""""(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'""")
 MAX_SELECTORS = 12
+# The plugin binds the territory itself: what a model copies from Overpass Turbo is dropped.
+TERRITORY_FILTER = re.compile(r"\((?:area\.\w+|\{\{bbox\}\}|bbox)\)")
+BARE_TAG = re.compile(r"^([\w:]+)\s*=\s*([\w:-]+)$")
+ANY_ELEMENT = "nwr"
 MAX_LENGTH = 400
 SHAPE_HINT = (
     'A selector is written as node["amenity"="cafe"] or way["highway"!="track"]: '
@@ -37,7 +41,7 @@ def _as_list(raw: Any) -> list[Any]:
 
 
 def _checked(item: Any, index: int) -> str:
-    text = str(item or "").strip()
+    text = _tidied(str(item or ""))
     if not text:
         raise ValueError(f"Selector {index} is empty. {SHAPE_HINT}")
     if len(text) > MAX_LENGTH:
@@ -46,6 +50,14 @@ def _checked(item: Any, index: int) -> str:
     _check_head(text, index)
     _check_brackets(text, index)
     return text
+
+
+def _tidied(text: str) -> str:
+    text = TERRITORY_FILTER.sub("", text).strip().rstrip(";").strip()
+    tag = BARE_TAG.match(text)
+    if tag:
+        return f'{ANY_ELEMENT}["{tag.group(1)}"="{tag.group(2)}"]'
+    return ANY_ELEMENT + text if text.startswith("[") else text
 
 
 def _check_forbidden(text: str, index: int) -> None:

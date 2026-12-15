@@ -1,8 +1,13 @@
+import re
 from typing import Any
 
 from ai_agent.qgis_tools.common.layers import to_wgs84
 
 PARTS = 4
+# "[13.3, 52.4, 13.5, 52.6]", numbers apart by spaces, a "[EPSG:4326]" note after them.
+CRS_NOTE = re.compile(r"\[\s*EPSG:4326\s*\]\s*$", re.IGNORECASE)
+BRACKETS = "[]() "
+SEPARATORS = re.compile(r"[,;\s]+")
 MAX_DEGREES = 180.0
 MAX_SPAN_DEGREES = 5.0
 TOO_WIDE = (
@@ -12,7 +17,7 @@ TOO_WIDE = (
 
 
 def parse_bbox(text: str) -> tuple[float, float, float, float]:
-    parts = [item.strip() for item in str(text or "").replace(";", ",").split(",")]
+    parts = [item for item in SEPARATORS.split(CRS_NOTE.sub("", str(text or "")).strip(BRACKETS)) if item]
     if len(parts) != PARTS:
         raise ValueError(f"bbox is given as four numbers \"west,south,east,north\" in degrees, got: '{text}'.")
     try:

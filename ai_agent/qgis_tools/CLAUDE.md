@@ -43,6 +43,10 @@ user agrees to that by configuring a remote model (docs/privacy.md).
 A name models reach for instead of the real argument goes into the tool's
 `argument_aliases` (`{"expression": "filter"}`); `layer` and `field` are read as
 `layer_name` and `field_name` for every tool that has no argument of that name.
+A value in a shape models write — a list for a text argument, `"500 m"` for a
+distance, `float` for a field type — is read as meant (`common/validation.py`,
+`processing/loose.py`); a value that would run and give a wrong result is refused
+in `prepare`.
 
 `prepare` validates and normalizes arguments without modifying project state or
 contacting services; bind target layers by ID. `execute` runs on the main thread,

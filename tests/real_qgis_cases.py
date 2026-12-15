@@ -439,6 +439,36 @@ class GisWorkflowsTest(unittest.TestCase):
         self.assertEqual(self.layer.featureCount(), 2)
         self.assertEqual(next(self.layer.getFeatures()).geometry().asWkt(), "Point (0 0)")
 
+    def test_processing_reads_parameters_the_way_models_write_them(self):
+        tool = RunProcessingTool()
+
+        def prepared(algorithm_id, **parameters):
+            return tool.prepare({"algorithm_id": algorithm_id, "parameters": parameters})["parameters"]
+
+        calculated = prepared(
+            "native:fieldcalculator", input="points", field_name="twice", FIELD_TYPE="float", FORMULA='"count" * 2'
+        )
+        self.assertEqual((calculated["INPUT"], calculated["FIELD_TYPE"]), (self.layer.id(), 0))
+        self.assertEqual(prepared("native:buffer", INPUT={"layer_name": "points"}, DISTANCE="10 m")["DISTANCE"], 10.0)
+        self.assertEqual(
+            prepared("native:retainfields", INPUT="points", FIELDS="Name, count")["FIELDS"], ["name", "count"]
+        )
+        self.assertEqual(
+            prepared("native:extractbyattribute", INPUT="points", FIELD="count", OPERATOR="==", VALUE="1")["OPERATOR"],
+            0,
+        )
+        for crs in ("EPSG:4326", 4326, "ProjectCrs", "points"):
+            with self.subTest(crs=crs):
+                prepared("native:reprojectlayer", INPUT="points", TARGET_CRS=crs)
+        for crs in ("UTM zone 37N", "EPSG:99999"):
+            with self.subTest(crs=crs), self.assertRaisesRegex(ValueError, "is not a coordinate reference system"):
+                prepared("native:reprojectlayer", INPUT="points", TARGET_CRS=crs)
+        with self.assertRaisesRegex(ValueError, "Similar identifiers: native:fieldcalculator"):
+            prepared("native:fieldcalc", INPUT="points")
+        merged = {"algorithm_id": "native:mergevectorlayers", "parameters": {"LAYERS": "points, nothing"}}
+        with self.assertRaisesRegex(ValueError, "Layer not found: 'nothing' for LAYERS"):
+            tool.execute(tool.prepare(merged))
+
     def test_an_ogr_destination_never_replaces_an_existing_table_unasked(self):
         package = self.root / "precious.gpkg"
         options = QgsVectorFileWriter.SaveVectorOptions()

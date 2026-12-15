@@ -32,7 +32,7 @@ NOTHING_FOUND = (
     "Overpass ran fine, but nothing matches this query. Either the tag is wrong — "
     "OSM keys and values are English, amenity=cafe — or nothing of that kind is mapped there."
 )
-NOTHING_IN_BBOX = " Change the tag or widen the bbox."
+NOTHING_IN_BBOX = " Change the tag or widen the bbox; bbox reads west,south,east,north, the longitude first."
 NOTHING_BY_NAME = (
     " Or no territory carries this name: area is matched whole against name, name:en and "
     "int_name, and 'Berlin, Germany' is read as Berlin inside Germany, so each part must be a "
@@ -97,6 +97,18 @@ class DownloadOsmTool(BaseTool):
     egress = EGRESS_METADATA
     external_effect = False
     network_access = True
+    argument_aliases = {
+        "place": "area",
+        "location": "area",
+        "city": "area",
+        "area_name": "area",
+        "extent": "bbox",
+        "tag": "key",
+        "selector": "selectors",
+        "geometry_type": "geometry",
+        "layer_name": "name",
+        "output_name": "name",
+    }
     constraints = [
         "Either area or bbox is required — without a territory the query does not run",
         "OSM keys and values are written in English: amenity=cafe, highway=primary",

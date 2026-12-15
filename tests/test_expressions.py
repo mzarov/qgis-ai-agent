@@ -165,6 +165,26 @@ class SyntaxHintTest(unittest.TestCase):
                 compile_expression("$area = MIN($area)", "filter")
             compile_expression('max("a", "b") > 5 AND "a" = maximum("a") AND array_max("c") > 1', "filter")
 
+    def test_a_value_alone_beside_or_is_refused_and_a_comparison_is_not(self):
+        with mock.patch.object(expressions_module, "QgsExpression", Parsed):
+            for text, value in (
+                ("highway = 'primary' OR 'motorway'", "'motorway'"),
+                ("(kind = 'a' or 'b') AND lanes > 1", "'b'"),
+                ("'primary' or highway = 'x'", "'primary'"),
+            ):
+                with self.subTest(text=text), self.assertRaises(ValueError) as refused:
+                    compile_expression(text, "filter")
+                self.assertIn(f"compares nothing at {value}", str(refused.exception))
+            for text in (
+                "highway = 'primary' OR highway = 'motorway'",
+                "name = 'salt and ' || 'pepper'",
+                "note = 'this or that'",
+                "a = 'x or ' or b = 'y'",
+                "'x' = kind and lanes > 1",
+            ):
+                with self.subTest(text=text):
+                    compile_expression(text, "filter")
+
     def test_a_built_in_taken_for_a_field_is_named(self):
         with self.assertRaisesRegex(ValueError, r"area is \$area"):
             check_columns(Referencing("area"), Layer(), "filter", "area > 100")

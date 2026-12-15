@@ -12,6 +12,7 @@ from qgis.core import (
 )
 
 from ai_agent.qgis_tools.common.layers import feature_count_if_cheap, find_layer_by_name
+from ai_agent.qgis_tools.processing.enums import coerce_enum, parameter_options, uses_static_strings
 
 DESTINATION_TYPES = {
     "filedestination",
@@ -45,10 +46,28 @@ OUTPUT_NAME_TAKEN = (
 TEMPORARY_OUTPUT = "TEMPORARY_OUTPUT"
 SOURCE_MARKS = ("/", "\\", ":", "|", "?", "=")
 CRS_TYPE = "crs"
+EXTENT_TYPE = "extent"
 EPSG_PREFIX = "EPSG:"
-MIN_ENUM_WORD = 3
 MAX_LISTED_OPTIONS = 40
-WORD_PATTERN = re.compile(r"\w+")
+NUMBERS_ONLY = re.compile(r"[-\d.\s]+(,[-\d.\s]+)+")
+MIN_SIMILAR_NAME = 5
+TYPE_HINTS = {
+    "distance": "it takes a number in the layer's units, without the unit.",
+    "extent": 'it takes "xmin,xmax,ymin,ymax [EPSG:code]" in that order, or a layer name for that layer\'s extent.',
+    "crs": "it takes an authority code such as EPSG:32637.",
+    "point": 'it takes "x,y [EPSG:code]".',
+    "source": "it takes a layer name.",
+    "vector": "it takes a layer name.",
+    "raster": "it takes a layer name.",
+    "aggregates": (
+        "it takes a list of objects, each with aggregate, input, name, type, length and precision; "
+        "type is a QMetaType number: 6 decimal, 2 integer, 10 text."
+    ),
+    "fields_mapping": (
+        "it takes a list of objects, each with name, type, length, precision and expression; "
+        "type is a QMetaType number: 6 decimal, 2 integer, 10 text."
+    ),
+}
 EXPRESSION_TYPE = "expression"
 # A fields mapping and an aggregates list carry one expression per item, under these keys.
 ITEM_EXPRESSION_KEYS = {"fields_mapping": "expression", "aggregates": "input"}
@@ -98,7 +117,11 @@ def find_algorithm(algorithm_id: str) -> Any:
     alike = same_id or native or same_name
     if len(alike) == 1:
         return alike[0]
-    near = f" Algorithms with that name: {', '.join(found.id() for found in alike[:MAX_NEAR_IDS])}." if alike else ""
+    near = (
+        f" Algorithms with that name: {', '.join(found.id() for found in alike[:MAX_NEAR_IDS])}."
+        if alike
+        else _similar_ids(wanted.lower())
+    )
     raise ValueError(f"Algorithm not found: {wanted}.{near} Look the exact identifier up with search_processing.")
 
 
@@ -112,6 +135,19 @@ def _named_alike(lowered: str) -> tuple[list[Any], list[Any]]:
         elif identifier.split(":")[-1] == lowered.split(":")[-1]:
             same_name.append(algorithm)
     return same_id, same_name
+
+
+def _similar_ids(lowered: str) -> str:
+    bare = lowered.split(":")[-1]
+    names = {(algorithm.id() or "").split(":")[-1].lower(): algorithm.id() for algorithm in get_registry().algorithms()}
+    if len(bare) < MIN_SIMILAR_NAME:
+        return ""
+    found = [
+        identifier
+        for name, identifier in names.items()
+        if len(name) >= MIN_SIMILAR_NAME and (bare in name or name in bare)
+    ][:MAX_NEAR_IDS]
+    return f" Similar identifiers: {', '.join(found)}." if found else ""
 
 
 def algorithm_brief(algorithm) -> dict[str, Any]:
@@ -128,14 +164,6 @@ def is_optional(parameter: QgsProcessingParameterDefinition) -> bool:
         return bool(parameter.flags() & QgsProcessingParameterDefinition.Flag.FlagOptional)
     except Exception:
         return False
-
-
-def parameter_options(parameter) -> list[str]:
-    try:
-        options = parameter.options()
-    except AttributeError:
-        return []
-    return [str(option) for option in options] if options else []
 
 
 def describe_parameter(parameter: QgsProcessingParameterDefinition) -> dict[str, Any]:
@@ -156,13 +184,6 @@ def describe_parameter(parameter: QgsProcessingParameterDefinition) -> dict[str,
         info["options"] = [{"value": index, "label": label} for index, label in enumerate(options)]
         info["value_hint"] = "Pass the number from the value field, not the text from label."
     return info
-
-
-def uses_static_strings(parameter: Any) -> bool:
-    try:
-        return parameter.usesStaticStrings() is True
-    except AttributeError:
-        return False
 
 
 def _default_value(parameter) -> Any:
@@ -242,7 +263,11 @@ def check_parameter_values(algorithm: Any, prepared: dict[str, Any]) -> None:
             )
         raise ValueError(
             f"{algorithm.id()} does not accept {name}={value!r}: "
-            + (_options_hint(parameter) or f"it takes a value of type {parameter.type()}.")
+            + (
+                _options_hint(parameter)
+                or TYPE_HINTS.get(str(parameter.type()).lower())
+                or f"it takes a value of type {parameter.type()}."
+            )
             + " describe_processing shows what it takes."
         )
 
@@ -312,46 +337,6 @@ def _coerce_layer_reference(value: Any) -> Any:
     return layer.id()
 
 
-def coerce_enum(parameter: Any, value: Any) -> Any:
-    options = parameter_options(parameter)
-    if not options:
-        return value
-    coerce = _static_enum_value if uses_static_strings(parameter) else _coerce_enum_value
-    if isinstance(value, list):
-        return [coerce(options, item) for item in value]
-    return coerce(options, value)
-
-
-def _static_enum_value(options: list[str], value: Any) -> Any:
-    # QGIS takes these enums by their text only: an index is turned back into it.
-    index = _coerce_enum_value(options, value)
-    if isinstance(index, int) and not isinstance(index, bool) and 0 <= index < len(options):
-        return options[index]
-    return value
-
-
-def _coerce_enum_value(options: list[str], value: Any) -> Any:
-    if isinstance(value, (bool, int)):
-        return value
-    text = str(value).strip()
-    if text.lstrip("-").isdigit():
-        return int(text)
-    lowered = text.lower()
-    for index, option in enumerate(options):
-        if option.lower() == lowered:
-            return index
-    close = [index for index, option in enumerate(options) if _reads_as(lowered, option.lower())]
-    return close[0] if len(close) == 1 else value
-
-
-def _reads_as(text: str, option: str) -> bool:
-    # "hexagon" for "Hexagon (Polygon)", "intersects" for "intersect": only a single such option is taken.
-    if len(text) < MIN_ENUM_WORD:
-        return False
-    longer = len(option) >= MIN_ENUM_WORD and text.startswith(option)
-    return option.startswith(text) or longer or text in WORD_PATTERN.findall(option)
-
-
 def resolve_layer(value: Any) -> QgsMapLayer | None:
     if isinstance(value, QgsMapLayer):
         return value
@@ -369,20 +354,23 @@ def resolve_layer(value: Any) -> QgsMapLayer | None:
 def check_layers_exist(algorithm: Any, prepared: dict[str, Any]) -> None:
     for parameter in algorithm.parameterDefinitions():
         value = prepared.get(parameter.name())
-        if str(parameter.type()).lower() not in LAYER_PARAMETER_TYPES - LAYER_LIST_TYPES:
+        if str(parameter.type()).lower() not in (*LAYER_PARAMETER_TYPES, EXTENT_TYPE):
             continue
-        if isinstance(value, str) and _reads_as_layer_name(value) and resolve_layer(value) is None:
-            names = ", ".join(repr(layer.name()) for layer in _project_layers())
-            raise ValueError(
-                f"Layer not found: '{value}' for {parameter.name()}. Layers in the project: {names or 'none'}. "
-                "A layer an earlier step makes is found by that step's output_name."
-            )
+        for item in value if isinstance(value, list) else [value]:
+            if isinstance(item, str) and _reads_as_layer_name(item) and resolve_layer(item) is None:
+                names = ", ".join(repr(layer.name()) for layer in _project_layers())
+                raise ValueError(
+                    f"Layer not found: '{item}' for {parameter.name()}. Layers in the project: {names or 'none'}. "
+                    "A layer an earlier step makes is found by that step's output_name."
+                )
 
 
 def _reads_as_layer_name(value: str) -> bool:
     # A path, a provider URI or a memory layer definition is left to QGIS to open.
     text = value.strip()
-    return bool(text) and not any(mark in text for mark in SOURCE_MARKS) and not os.path.exists(text)
+    if not text or NUMBERS_ONLY.fullmatch(text):
+        return False
+    return not any(mark in text for mark in SOURCE_MARKS) and not os.path.exists(text)
 
 
 def check_output_name_free(output_name: str) -> None:

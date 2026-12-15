@@ -28,6 +28,7 @@ from ai_agent.qgis_tools.osm import (
     territory,
 )
 from ai_agent.qgis_tools.osm.run_overpass import RunOverpassTool
+from ai_agent.qgis_tools.registry import validate_tool_arguments
 
 
 class BuildQueryTest(unittest.TestCase):
@@ -84,6 +85,13 @@ class BuildQueryTest(unittest.TestCase):
     def test_bbox_query_uses_overpass_order(self):
         query = overpass.build_query("highway", "primary", bbox=(37.0, 55.0, 38.0, 56.0))
         self.assertIn("[bbox:55.000000,37.000000,56.000000,38.000000]", query)
+
+    def test_several_values_match_any_of_them(self):
+        for written in ("cafe|restaurant", "cafe, restaurant"):
+            with self.subTest(written=written):
+                query = overpass.build_query("amenity", written, area="Тверь")
+                self.assertIn('node["amenity"~"^(cafe|restaurant)$"](area.searchArea);', query)
+        self.assertIn('["name"="Smith, John"]', overpass.build_query("name", "Smith, John", area="Тверь"))
 
     def test_value_may_be_omitted(self):
         query = overpass.build_query("building", area="Тверь")
@@ -153,8 +161,19 @@ class SelectorTest(unittest.TestCase):
 
     def test_selector_must_name_an_element_type(self):
         with self.assertRaises(ValueError) as caught:
-            selectors.normalize(['["amenity"="cafe"]'])
+            selectors.normalize(['cafes["amenity"="cafe"]'])
         self.assertIn("element type", str(caught.exception))
+
+    def test_a_selector_copied_from_overpass_turbo_is_tidied(self):
+        written = (
+            ('node["amenity"="cafe"](area.searchArea);', 'node["amenity"="cafe"]'),
+            ('way["highway"]({{bbox}})', 'way["highway"]'),
+            ('["amenity"="cafe"]', 'nwr["amenity"="cafe"]'),
+            ("amenity=cafe", 'nwr["amenity"="cafe"]'),
+        )
+        for given, kept in written:
+            with self.subTest(given=given):
+                self.assertEqual(selectors.normalize([given]), [kept])
 
     def test_selector_without_conditions_is_refused(self):
         with self.assertRaises(ValueError) as caught:
@@ -206,6 +225,13 @@ class BboxTest(unittest.TestCase):
 
     def test_semicolons_are_tolerated(self):
         self.assertEqual(extent.parse_bbox("37;55;37.5;55.5"), (37.0, 55.0, 37.5, 55.5))
+
+    def test_brackets_spaces_and_a_wgs84_note_are_tolerated(self):
+        for written in ("[37, 55, 37.5, 55.5]", "(37,55,37.5,55.5)", "37 55 37.5 55.5", "37,55,37.5,55.5 [EPSG:4326]"):
+            with self.subTest(written=written):
+                self.assertEqual(extent.parse_bbox(written), (37.0, 55.0, 37.5, 55.5))
+        with self.assertRaises(ValueError):
+            extent.parse_bbox("4170000,7500000,4190000,7520000 [EPSG:3857]")
 
     def test_wrong_count_is_rejected(self):
         with self.assertRaises(ValueError) as caught:
@@ -316,6 +342,27 @@ class ToolTest(unittest.TestCase):
                 self.assertEqual((job.key, job.value), expected)
         self.assertEqual(self.tool.prepare({"key": "amenity=cafe", "area": "Тверь"})["name"], "amenity=cafe")
 
+    def test_a_key_is_lowercase_english(self):
+        self.assertEqual(self.tool.prepare({"key": "Amenity", "value": "Cafe", "area": "Тверь"})["key"], "amenity")
+        self.assertEqual(self.tool.prepare({"key": "name:ru", "area": "Тверь"})["key"], "name:ru")
+        with self.assertRaisesRegex(ValueError, "OSM keys are English"):
+            self.tool.prepare({"key": "кафе", "area": "Тверь"})
+
+    def test_one_geometry_is_read_in_the_singular(self):
+        for written, kept in (("point", "points"), ("Line", "lines"), ("polygon", "polygons")):
+            with self.subTest(written=written):
+                prepared = self.tool.prepare({"key": "shop", "area": "Тверь", "geometry": written})
+                self.assertEqual(prepared["geometry"], kept)
+
+    def test_arguments_under_the_names_models_write_reach_the_tool(self):
+        given = {"tag": "amenity=cafe", "place": "Тверь", "geometry_type": "points", "layer_name": "Cafes"}
+        validate_tool_arguments("download_osm", given)
+        prepared = self.tool.prepare(given)
+        self.assertEqual(
+            (prepared["key"], prepared["value"], prepared["area"], prepared["geometry"], prepared["name"]),
+            ("amenity", "cafe", "Тверь", "points", "Cafes"),
+        )
+
     def test_geometry_defaults_to_all(self):
         self.assertEqual(self.tool.prepare({"key": "shop", "area": "Тверь"})["geometry"], "all")
 
@@ -331,6 +378,14 @@ class ToolTest(unittest.TestCase):
         self.assertEqual(prepared["bbox"], "37.500000,55.600000,37.700000,55.800000")
         job = download_osm._job(prepared)
         self.assertEqual((job.area, job.bbox), ("", (37.5, 55.6, 37.7, 55.8)), "no place called canvas is searched")
+
+    def test_the_current_view_in_other_words_is_never_a_place_name(self):
+        with mock.patch.object(args, "canvas_bbox", return_value=(37.5, 55.6, 37.7, 55.8)):
+            for given in ({"area": "current map view"}, {"bbox": "Current extent"}):
+                with self.subTest(given=given):
+                    prepared = self.tool.prepare({"key": "shop", **given})
+                    self.assertEqual(prepared["area"], "")
+                    self.assertEqual(prepared["bbox"], "37.500000,55.600000,37.700000,55.800000")
 
     def test_bad_bbox_is_rejected_before_queueing(self):
         with self.assertRaises(ValueError):

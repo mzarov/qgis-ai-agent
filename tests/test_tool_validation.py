@@ -7,7 +7,13 @@ from ai_agent.core.agent.transcript import ToolResult
 from ai_agent.core.llm.turns import ModelTurn, ToolCall
 from ai_agent.qgis_tools.base import RESULT_IMAGE_KEY
 from ai_agent.qgis_tools.common.validation import check_argument_names, rename_aliases, validate_parameters
-from ai_agent.qgis_tools.registry import ALL_TOOLS, execute_tool, get_tool_by_name, prepare_tool_call
+from ai_agent.qgis_tools.registry import (
+    ALL_TOOLS,
+    execute_tool,
+    get_tool_by_name,
+    prepare_tool_call,
+    validate_tool_arguments,
+)
 
 
 class ToolArgumentValidationTest(unittest.TestCase):
@@ -148,6 +154,41 @@ class ToolArgumentValidationTest(unittest.TestCase):
         for refused in ({"zoom": "yes please"}, {"values": "name"}):
             with self.subTest(refused=refused), self.assertRaisesRegex(ValueError, "must be an? "):
                 validate_parameters(refused, schema)
+
+    def test_a_list_for_a_text_argument_is_read_as_its_items_in_one_line(self):
+        schema = [{"name": "bbox", "type": "string"}, {"name": "value", "type": "string"}]
+        params = {"bbox": [13.3, 52.4, 13.5, 52.6], "value": ["cafe", "bar"]}
+        validate_parameters(params, schema)
+        self.assertEqual(params, {"bbox": "13.3, 52.4, 13.5, 52.6", "value": "cafe, bar"})
+        one = {"value": ["category = 1"]}
+        validate_parameters(one, schema)
+        self.assertEqual(one, {"value": "category = 1"})
+        for refused in (
+            {"bbox": [[1, 2], [3, 4]]},
+            {"value": {"a": 1}},
+            {"value": [True]},
+            {"value": ["x = 1", "y = 2"]},
+        ):
+            with self.subTest(refused=refused), self.assertRaisesRegex(ValueError, "must be a string"):
+                validate_parameters(refused, schema)
+
+    def test_run_processing_takes_the_argument_names_models_write(self):
+        params = {
+            "algorithm": "native:buffer",
+            "params": {"INPUT": "roads"},
+            "output_layer": "Buffer",
+            "overwrite": True,
+        }
+        validate_tool_arguments("run_processing", params)
+        self.assertEqual(
+            params,
+            {
+                "algorithm_id": "native:buffer",
+                "parameters": {"INPUT": "roads"},
+                "output_name": "Buffer",
+                "overwrite_outputs": True,
+            },
+        )
 
     def test_a_name_the_model_reaches_for_first_is_read_as_the_argument(self):
         with mock.patch.object(self.loop._executor, "run") as execute:
