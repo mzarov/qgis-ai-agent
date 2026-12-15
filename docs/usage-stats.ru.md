@@ -112,7 +112,10 @@ AI Agent отправляет анонимную статистику испол
 
 <div class="usage-section">
 <figure class="usage-chart" data-chart="outcomes" data-title="Чем заканчиваются прогоны, за 30 дней" data-key="Конец" data-value="Прогоны" data-share="Доля" data-answered="Ответ" data-failed="Сбой" data-stopped="Остановлен пользователем" data-limit="Предел шагов или токенов"></figure>
-<figure class="usage-chart" data-chart="failures" data-title="15 самых частых видов сбоев за 30 дней" data-key="Вид" data-value="Сбои" data-installs="Установки"></figure>
+<figure class="usage-chart" data-chart="failure_sides" data-title="Сбои по сторонам за 30 дней" data-key="Сторона" data-value="Сбои" data-share="Доля" data-agent="Сам агент" data-user="Настройка, аккаунт, сеть или сервис"></figure>
+<figure class="usage-chart" data-chart="failure_days" data-title="Сбои по дням и сторонам за 90 дней" data-key="День" data-agent_failures="Сам агент" data-user_failures="Настройка, аккаунт, сеть или сервис"></figure>
+<figure class="usage-chart" data-chart="agent_failures" data-title="15 самых частых видов сбоев самого агента за 30 дней" data-key="Вид" data-value="Сбои" data-installs="Установки"></figure>
+<figure class="usage-chart" data-chart="user_failures" data-title="15 самых частых видов сбоев настройки, аккаунта, сети и сервиса за 30 дней" data-key="Вид" data-value="Сбои" data-installs="Установки"></figure>
 <figure class="usage-chart" data-chart="families" data-title="Сбои прогонов по сервисам моделей за 30 дней" data-key="Сервис" data-installs="Установки" data-runs="Прогоны" data-failed="Сбои" data-rate="Доля сбоев" data-format="{0} ({1} из {2})"></figure>
 <figure class="usage-chart" data-chart="tool_errors" data-title="15 инструментов с наибольшим числом ошибок и доля ошибок за 30 дней" data-key="Инструмент" data-value="Ошибки" data-calls="Вызовы" data-rate="Доля ошибок"></figure>
 <figure class="usage-chart" data-chart="tool_reasons" data-title="15 самых частых причин ошибок инструментов за 30 дней" data-key="Инструмент" data-reason="Причина" data-value="Ошибки" data-skipped="пропущен после сбоя предыдущего шага" data-cancelled="прогон остановлен" data-connector_off="коннектор выключен" data-timeout="таймаут" data-layer_ambiguous="неоднозначное имя слоя" data-layer_not_found="слой не найден" data-field_not_found="поле не найдено" data-bad_expression="ошибка в выражении или запросе" data-not_supported="слой этого не поддерживает" data-no_result="ничего не найдено" data-network="ошибка сети или сервиса" data-too_large="слишком много данных" data-qgis_refused="отказ QGIS" data-bad_arguments="неверные аргументы" data-algorithm_failed="сбой алгоритма" data-snippet_failed="ошибка в коде Python" data-other="другое"></figure>
@@ -150,6 +153,13 @@ AI Agent отправляет анонимную статистику испол
 дойти до шага. Прогон — это один запрос, повтор или проверка после применения.
 Активное время считает работу модели и инструментов, а не ожидание вашего
 ответа; запросы до применения считаются от предыдущего применения в диалоге.
+
+Сбой относится к одной из двух сторон. Вне плагина: подключение не настроено,
+ключ не принят, квота или баланс исчерпаны, сервер не знает модель или адрес,
+сервер недоступен, перегружен, отвечает слишком долго или собственной ошибкой.
+Любой другой сбой — сбой самого агента: сервис отклонил запрос как неверный
+или слишком большой, либо ошибка возникла внутри плагина. Ошибки вызовов
+инструментов считаются отдельно, в своих графиках.
 
 Плагин 0.4.0 не сообщает о настройке модели и об ошибках вызовов, поэтому
 воронка считает его установки, запускавшие агента, настроенными, а доля ошибок

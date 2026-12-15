@@ -66,7 +66,9 @@ per-value counts for the last 30 days (at most 100 values each, and only
 values at least 5 installs reported). From v3 pings it adds sessions and
 failed runs per day, 30-day activity totals and bucket sums, runs and failures
 per model family, and how many days new installs took to set up a model, run
-and apply. The document
+and apply. Failures are also summed by side, per day and for the 30 days: the
+user's (setup, account, network, the model service; `USER_FAILURES` in
+`src/payload.js`) and the agent's own (every other kind). The document
 is rebuilt at most once an hour and kept in the `stats_snapshot` table. One
 request claims the rebuild while the others get the previous document, which
 is also served when a rebuild fails.

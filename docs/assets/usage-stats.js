@@ -13,6 +13,8 @@
   const DAILY_USE = ["runs", "sessions"];
   // Only plugin 0.4.3 and later report these; the days before their first report are unknown, not zero.
   const LATE_FIELDS = new Set(["sessions"]);
+  const FAILURE_SIDES = ["agent", "user"];
+  const FAILURE_DAYS = FAILURE_SIDES.map((side) => `${side}_failures`);
   const RUN_KINDS = ["requests", "retries", "checks"];
   const MODES = ["plan", "auto"];
   const PLAN_STEPS = ["shown", "applied", "cancelled", "undone", "auto"];
@@ -483,11 +485,22 @@
     };
   }
 
-  function failures(figure, stats) {
-    const entries = ranked(stats.failures);
+  function failureSides(figure, stats) {
+    const entries = FAILURE_SIDES.map((side) => [figure.dataset[side] || side, number(stats.failure_sides?.[side]?.failures)]);
+    return fixedBars(figure, entries, total(entries.map(([, value]) => value)));
+  }
+
+  function failureDays(figure, stats) {
+    const days = complete(stats);
+    // A document from before the split has no such fields: that is no data, not a quiet quarter.
+    if (!days.some((day) => FAILURE_DAYS.some((field) => Number.isFinite(day[field])))) return {};
+    return overTime(figure, days, "day", FAILURE_DAYS, lineChart);
+  }
+
+  function failures(figure, stats, side) {
+    const entries = ranked(stats.failure_sides?.[side]?.kinds);
     if (!entries.length) return {};
     const installs = stats.failure_installs || {};
-    if (!entries.some(([kind]) => Number.isFinite(installs[kind]))) return { chart: barChart(figure, entries), rows: entries };
     const reach = (kind) => number(installs[kind]);
     const tip = (i) => `${entries[i][0]}: ${whole.format(entries[i][1])}; ${figure.dataset.installs}: ${whole.format(reach(entries[i][0]))}`;
     return {
@@ -580,7 +593,9 @@
     ["run_kinds", runKinds],
     ["modes", modes],
     ["plans", plans],
-    ["failures", failures],
+    ["failure_sides", failureSides],
+    ["failure_days", failureDays],
+    ...FAILURE_SIDES.map((side) => [`${side}_failures`, (figure, stats) => failures(figure, stats, side)]),
     ["families", families],
     ["tool_errors", toolErrors],
     ["tool_reasons", toolReasons],

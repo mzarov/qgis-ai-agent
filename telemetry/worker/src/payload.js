@@ -33,6 +33,11 @@ export const DETAIL_MAPS = {
 export const DETAIL_COUNTS = ["retries", "checks", "sessions"];
 // Why a tool call failed, as the plugin classifies it: a v4 ping may name only these, in this order.
 export const REASON_VALUES = ["skipped", "cancelled", "connector_off", "timeout", "layer_ambiguous", "layer_not_found", "field_not_found", "bad_expression", "not_supported", "no_result", "network", "too_large", "qgis_refused", "bad_arguments", "algorithm_failed", "snippet_failed", "other"];
+// A failure outside the plugin: the user's setup, account or network, or the model service.
+// Every other kind is the agent's own, so a kind nobody has classified is looked at first.
+export const USER_FAILURES = ["setup", "auth", "quota", "not_found", "connection", "timeout", "busy"];
+export const USER_FAILURE_PREFIXES = ["connection_", "http_401", "http_402", "http_403", "http_404", "http_408", "http_429", "http_5"];
+export const FAILURE_SIDES = ["agent", "user"];
 export const ACTIVATION_STEPS = ["configured", "ran", "applied"];
 export const ACTIVATION_BUCKETS = ["d0", "d1", "d2_7", "d8_plus", "never"];
 
@@ -260,8 +265,14 @@ function number(value) {
   return Number(value) || 0;
 }
 
-export function fillDays(rows, window) {
+export function failureSide(kind) {
+  const outside = USER_FAILURES.includes(kind) || USER_FAILURE_PREFIXES.some((prefix) => kind.startsWith(prefix));
+  return outside ? "user" : "agent";
+}
+
+export function fillDays(rows, window, sideRows = []) {
   const byDay = new Map(rows.map((row) => [row.day, row]));
+  const bySide = new Map(sideRows.map((row) => [`${row.day} ${row.side}`, number(row.n)]));
   const days = [];
   for (let day = window.seriesSince; day <= window.today; day = shiftDay(day, 1)) {
     const row = byDay.get(day);
@@ -272,6 +283,7 @@ export function fillDays(rows, window) {
       applies: number(row?.applies),
       sessions: number(row?.sessions),
       failed: number(row?.failed),
+      ...Object.fromEntries(FAILURE_SIDES.map((side) => [`${side}_failures`, bySide.get(`${day} ${side}`) ?? 0])),
     });
   }
   return days;
@@ -346,6 +358,20 @@ export function rankToolReasons(rows) {
   return Object.fromEntries(entries);
 }
 
+export function shapeFailureSides(rows, kinds) {
+  const bySide = new Map(rows.filter(widelyReported).map((row) => [row.side, row]));
+  return Object.fromEntries(
+    FAILURE_SIDES.map((side) => [
+      side,
+      {
+        failures: number(bySide.get(side)?.n),
+        installs: number(bySide.get(side)?.installs),
+        kinds: Object.fromEntries(Object.entries(kinds).filter(([kind]) => failureSide(kind) === side)),
+      },
+    ]),
+  );
+}
+
 export function shapeActivity(row) {
   return {
     installs: number(row?.installs),
@@ -397,6 +423,8 @@ export function shapeStats({
   retention,
   toolErrors,
   toolReasons: reasonRows,
+  failureSides,
+  failureDays,
   activity,
   detailSums,
   families,
@@ -406,7 +434,7 @@ export function shapeStats({
     generated,
     installs_total: number(totals?.installs_total),
     installs_30d: number(totals?.installs_30d),
-    days: fillDays(days, window),
+    days: fillDays(days, window, failureDays ?? []),
     funnel: shapeFunnel(funnel),
     weeks: fillWeeks(weeks ?? [], window),
     retention: shapeRetention(retention),
@@ -418,6 +446,7 @@ export function shapeStats({
   Object.assign(stats, shapeDetailSums(detailSums ?? []));
   stats.families = shapeFamilies(families ?? []);
   stats.failure_installs = rankFacet(facets, "failures", "installs");
+  stats.failure_sides = shapeFailureSides(failureSides ?? [], stats.failures);
   stats.activation = shapeActivation(activation);
   return stats;
 }
