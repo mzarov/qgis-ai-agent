@@ -6,7 +6,7 @@ from ai_agent.core.agent.loop import AgentLoop
 from ai_agent.core.agent.transcript import ToolResult
 from ai_agent.core.llm.turns import ModelTurn, ToolCall
 from ai_agent.qgis_tools.base import RESULT_IMAGE_KEY
-from ai_agent.qgis_tools.common.validation import validate_parameters
+from ai_agent.qgis_tools.common.validation import check_argument_names, validate_parameters
 from ai_agent.qgis_tools.registry import ALL_TOOLS, execute_tool, get_tool_by_name, prepare_tool_call
 
 
@@ -36,6 +36,35 @@ class ToolArgumentValidationTest(unittest.TestCase):
                         self.assertIn(f"Parameter '{name}'", result.payload["error"])
                         self.assertFalse(self.loop.has_pending_writes)
             execute.assert_not_called()
+
+    def test_a_misnamed_argument_is_named_with_the_ones_the_tool_takes(self):
+        arguments = {"layer": "districts", "c": 5, "f": "pop2020"}
+        result = self.loop._dispatch(ToolCall(id="misnamed", name="set_graduated", arguments=arguments))
+        self.assertFalse(result.ok)
+        error = result.payload["error"]
+        self.assertIn("set_graduated has no argument 'layer', 'c', 'f', and it needs layer_name", error)
+        self.assertIn("layer_name (required)", error)
+        self.assertFalse(self.loop.has_pending_writes)
+
+    def test_flat_processing_parameters_are_told_where_they_belong(self):
+        arguments = {"algorithm_id": "native:buffer", "INPUT": "stations", "DISTANCE": 500}
+        result = self.loop._dispatch(ToolCall(id="flat", name="run_processing", arguments=arguments))
+        self.assertIn("has no argument 'INPUT', 'DISTANCE', and it needs parameters", result.payload["error"])
+
+    def test_an_extra_argument_alone_and_a_layer_given_by_id_are_not_refused(self):
+        check_argument_names("describe_layer", {"layer_name": "roads", "note": "x"}, self._schema("describe_layer"))
+        check_argument_names(
+            "add_field",
+            {"layer_id": "roads_1", "field_name": "a", "x": 1},
+            [
+                {"name": "layer_name", "required": True},
+                {"name": "field_name", "required": True},
+            ],
+        )
+
+    @staticmethod
+    def _schema(name):
+        return get_tool_by_name(name).params_schema
 
     def test_non_object_arguments_fail_for_tools_and_control_calls(self):
         for name in ("save_project", "load_skill", "ask_user", "update_plan", "apply_now"):
