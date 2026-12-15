@@ -8,13 +8,6 @@
       call: geocode
       args: {place: "re:tretyakov"}
 
-- description: A fact is searched
-  vars:
-    request: Search the web for the official opening hours of the Tretyakov Gallery
-    expect:
-      call: search_web
-      args: {query: "re:tretyakov"}
-
 - description: A pasted link is read
   vars:
     request: Read https://qgis.org/resources/roadmap/ and tell me when the next LTR is due
@@ -26,7 +19,7 @@
   vars:
     request: How many schools are in the project?
     expect:
-      not: [search_web, fetch_url, geocode]
+      not: [fetch_url, geocode]
 
 - description: Russian — coordinates of a place
   vars:

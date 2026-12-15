@@ -112,11 +112,11 @@ def checked_url(raw: Any, *, resolve: bool = True) -> str:
     return urlunsplit(("https", shown_host, parsed.path or "/", parsed.query, ""))
 
 
-def get_text(url: str, *, epoch: int | None = None, timeout_ms: int = TIMEOUT_MS) -> str:
-    return get_document(url, epoch=epoch, timeout_ms=timeout_ms)[0]
+def get_text(url: str, *, epoch: int | None = None) -> str:
+    return get_document(url, epoch=epoch)[0]
 
 
-def get_document(url: str, *, epoch: int | None = None, timeout_ms: int = TIMEOUT_MS) -> tuple[str, str]:
+def get_document(url: str, *, epoch: int | None = None) -> tuple[str, str]:
     request_epoch = cancellation_epoch() if epoch is None else epoch
     guard_not_cancelled(request_epoch)
     current = checked_url(url, resolve=False)
@@ -134,7 +134,6 @@ def get_document(url: str, *, epoch: int | None = None, timeout_ms: int = TIMEOU
                 approved_origin=approved_origin,
                 address=address,
                 epoch=request_epoch,
-                timeout_ms=timeout_ms,
             )
         except _AddressFailure as error:
             failure = error
@@ -148,11 +147,10 @@ def _download_document(
     approved_origin: tuple[str, str, int],
     address: str,
     epoch: int,
-    timeout_ms: int,
 ) -> tuple[str, str]:
     for redirect_count in range(MAX_REDIRECTS + 1):
         guard_not_cancelled(epoch)
-        hop = _download_once(current, address=address, epoch=epoch, timeout_ms=timeout_ms)
+        hop = _download_once(current, address=address, epoch=epoch)
         guard_not_cancelled(epoch)
         if hop.redirect and 300 <= hop.status < 400:
             if redirect_count >= MAX_REDIRECTS:
@@ -206,7 +204,7 @@ def confirmation_url_label(url: str) -> str:
         return safe_url_label(url)
 
 
-def _download_once(url: str, *, address: str, epoch: int, timeout_ms: int = TIMEOUT_MS) -> _Hop:
+def _download_once(url: str, *, address: str, epoch: int) -> _Hop:
     guard_not_cancelled(epoch)
     manager = QgsNetworkAccessManager.instance()
     request = _network_request(url, address=address, manager=manager)
@@ -216,7 +214,7 @@ def _download_once(url: str, *, address: str, epoch: int, timeout_ms: int = TIME
     loop = QEventLoop()
     timer = QTimer()
     timer.setSingleShot(True)
-    timer.setInterval(timeout_ms)
+    timer.setInterval(TIMEOUT_MS)
     body = bytearray()
     state = {"too_large": False, "timed_out": False}
 

@@ -11,7 +11,7 @@ the next step. Changes wait in a plan until you press Apply.
 
 It inspects and styles layers, runs Processing, downloads OpenStreetMap and
 open data, edits attributes, answers with SQL and charts, and builds print
-layouts: nineteen domains, 90 tools.
+layouts: nineteen domains, 89 tools.
 
 Documentation: <https://mzarov.github.io/qgis-ai-agent/> (in Russian:
 <https://mzarov.github.io/qgis-ai-agent/ru/>).

@@ -67,7 +67,7 @@ CASES = (
         "Band 1 has no value range (min equals max) — a colour ramp over it would be meaningless.",
         "no_result",
     ),
-    ("search_web", FETCH_FAILED.format(url="https://gis.example.com/search", reason="HTTP 403"), "network"),
+    ("fetch_url", FETCH_FAILED.format(url="https://gis.example.com/search", reason="HTTP 403"), "network"),
     (
         "download_osm",
         "Could not fetch data from Overpass: Error transferring "

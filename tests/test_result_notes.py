@@ -16,7 +16,6 @@ class ResultNoteTest(unittest.TestCase):
         self.assertEqual(note("get_field_values", {"unique_values": ["a", "b"]}), "2 values")
         self.assertEqual(note("get_selection", {"selected_total": 0}), "0 features selected")
         self.assertEqual(note("select_features", {"selected": 8}), "8 features selected")
-        self.assertEqual(note("search_web", {"results": [{}, {}]}), "2 results")
         self.assertEqual(note("search_processing", {"total_matched": 4}), "4 algorithms")
 
     def test_an_aggregate_shows_its_value(self):

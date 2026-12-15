@@ -209,15 +209,6 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="ai_agent/qgis_tools/web/search_web.py" line="68"/>
-        <source>%n result(s)</source>
-        <translation>
-            <numerusform>%n результат</numerusform>
-            <numerusform>%n результата</numerusform>
-            <numerusform>%n результатов</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <location filename="ai_agent/qgis_tools/sql/query_sql.py" line="51"/>
         <location filename="ai_agent/qgis_tools/tables/preview_table.py" line="58"/>
         <source>%n row(s)</source>
@@ -2385,12 +2376,12 @@
         <translation>OpenAI-совместимые API. Медленнее, больше токенов.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/data/sources/openstreetmap.json" line="45"/>
+        <location filename="ai_agent/qgis_tools/data/sources/openstreetmap.json" line="46"/>
         <source>OpenStreetMap and satellite backgrounds</source>
         <translation>Подложки OpenStreetMap и спутниковые</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/data/sources/openstreetmap.json" line="23"/>
+        <location filename="ai_agent/qgis_tools/data/sources/openstreetmap.json" line="24"/>
         <source>OpenStreetMap features by tag</source>
         <translation>Объекты OpenStreetMap по тегам</translation>
     </message>
@@ -2656,6 +2647,11 @@
         <location filename="ai_agent/qgis_tools/layout/describe_layout.py" line="40"/>
         <source>Reading layout '{0}'.</source>
         <translation>Смотрю макет «{0}».</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/ui/skill_summaries.py" line="22"/>
+        <source>Reading pages, geocoding</source>
+        <translation>Чтение страниц, геокодирование</translation>
     </message>
     <message>
         <location filename="ai_agent/qgis_tools/inspect/sample_features.py" line="53"/>
@@ -3086,11 +3082,6 @@
         <location filename="ai_agent/ui/connectors_settings.py" line="25"/>
         <source>Search connectors</source>
         <translation>Поиск коннекторов</translation>
-    </message>
-    <message>
-        <location filename="ai_agent/qgis_tools/web/search_web.py" line="58"/>
-        <source>Searching DuckDuckGo/Wikipedia: {0}.</source>
-        <translation>Ищу в DuckDuckGo/Wikipedia: {0}.</translation>
     </message>
     <message>
         <location filename="ai_agent/qgis_tools/processing/search_processing.py" line="44"/>
@@ -3961,11 +3952,6 @@
         <location filename="ai_agent/core/orchestrator/notices.py" line="31"/>
         <source>Waiting for your answer — the run continues from it.</source>
         <translation>Жду вашего ответа — прогон продолжится с него.</translation>
-    </message>
-    <message>
-        <location filename="ai_agent/ui/skill_summaries.py" line="22"/>
-        <source>Web search, reading pages, geocoding</source>
-        <translation>Поиск в интернете, чтение страниц, геокодирование</translation>
     </message>
     <message>
         <location filename="ai_agent/ui/usage_notice.py" line="15"/>
