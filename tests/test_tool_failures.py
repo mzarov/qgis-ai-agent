@@ -89,6 +89,7 @@ CASES = (
         "bad_arguments",
     ),
     ("set_raster_style", "band must be a whole number from 1 to 3.", "bad_arguments"),
+    ("select_features", "The expression in 'filter' compares nothing: max(a) is the value itself.", "bad_expression"),
     (
         "run_processing",
         "Unable to execute algorithm: Could not load source layer for INPUT: C:\\Users\\Ivan\\parcels.gpkg",

@@ -6,7 +6,7 @@ from ai_agent.core.agent.loop import AgentLoop
 from ai_agent.core.agent.transcript import ToolResult
 from ai_agent.core.llm.turns import ModelTurn, ToolCall
 from ai_agent.qgis_tools.base import RESULT_IMAGE_KEY
-from ai_agent.qgis_tools.common.validation import check_argument_names, validate_parameters
+from ai_agent.qgis_tools.common.validation import check_argument_names, rename_aliases, validate_parameters
 from ai_agent.qgis_tools.registry import ALL_TOOLS, execute_tool, get_tool_by_name, prepare_tool_call
 
 
@@ -20,8 +20,8 @@ class ToolArgumentValidationTest(unittest.TestCase):
             "string": 123,
             "number": {"value": 1},
             "integer": [1],
-            "boolean": "false",
-            "array": "not-an-array",
+            "boolean": "maybe",
+            "array": 5,
             "object": [],
         }
         with mock.patch.object(self.loop._executor, "run") as execute:
@@ -42,8 +42,8 @@ class ToolArgumentValidationTest(unittest.TestCase):
         result = self.loop._dispatch(ToolCall(id="misnamed", name="set_graduated", arguments=arguments))
         self.assertFalse(result.ok)
         error = result.payload["error"]
-        self.assertIn("set_graduated has no argument 'layer', 'c', 'f', and it needs layer_name", error)
-        self.assertIn("layer_name (required)", error)
+        self.assertIn("set_graduated has no argument 'c', 'f', and it needs field", error)
+        self.assertIn("field (required)", error)
         self.assertFalse(self.loop.has_pending_writes)
 
     def test_flat_processing_parameters_are_told_where_they_belong(self):
@@ -133,8 +133,33 @@ class ToolArgumentValidationTest(unittest.TestCase):
         params = {"parameters": '{"INPUT": "roads"}', "values": "[1, 2]"}
         validate_parameters(params, schema)
         self.assertEqual(params, {"parameters": {"INPUT": "roads"}, "values": [1, 2]})
-        with self.assertRaisesRegex(ValueError, "'parameters' must be a object"):
+        with self.assertRaisesRegex(ValueError, "'parameters' must be an object"):
             validate_parameters({"parameters": "roads"}, schema)
+
+    def test_a_boolean_in_words_and_one_name_for_a_list_are_read_as_meant(self):
+        schema = [
+            {"name": "zoom", "type": "boolean"},
+            {"name": "fields", "type": "array", "items": {"type": "string"}},
+            {"name": "values", "type": "array"},
+        ]
+        params = {"zoom": "True", "fields": "name"}
+        validate_parameters(params, schema)
+        self.assertEqual(params, {"zoom": True, "fields": ["name"]})
+        for refused in ({"zoom": "yes please"}, {"values": "name"}):
+            with self.subTest(refused=refused), self.assertRaisesRegex(ValueError, "must be an? "):
+                validate_parameters(refused, schema)
+
+    def test_a_name_the_model_reaches_for_first_is_read_as_the_argument(self):
+        with mock.patch.object(self.loop._executor, "run") as execute:
+            arguments = {"layer": "roads", "expression": "highway = 'primary'"}
+            self.loop._dispatch(ToolCall(id="alias", name="select_features", arguments=arguments))
+        self.assertEqual(execute.call_args.args[0].arguments, {"layer_name": "roads", "filter": "highway = 'primary'"})
+
+    def test_an_alias_never_replaces_an_argument_of_its_own(self):
+        schema = [{"name": "layer"}, {"name": "layer_name"}, {"name": "filter"}]
+        params = {"layer": "modis", "filter": "a", "where": "b"}
+        rename_aliases(params, schema, {"where": "filter"})
+        self.assertEqual(params, {"layer": "modis", "filter": "a", "where": "b"})
 
     def test_domain_specific_array_values_and_property_coercions_remain_supported(self):
         validate_parameters({"values": [1, 2, None]}, get_tool_by_name("set_categories").params_schema)

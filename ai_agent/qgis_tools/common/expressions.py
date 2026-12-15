@@ -13,6 +13,8 @@ from ai_agent.qgis_tools.common.layers import COUNTABLE_PROVIDERS
 from ai_agent.qgis_tools.common.values import plain_value, suggest_fields
 
 ORDER_BY_PREFIX = re.compile(r"^order\s+by\s+", re.IGNORECASE)
+# Empty values go last already.
+NULLS_LAST_SUFFIX = re.compile(r"\s+nulls\s+last\s*$", re.IGNORECASE)
 DESCENDING_MARKERS = ("desc", "descending")
 ASCENDING_MARKERS = ("asc", "ascending")
 SPECIAL_COLUMNS = {"*", "$geometry", "$id", "$area", "$length", "$perimeter", "$x", "$y"}
@@ -41,13 +43,25 @@ SYNTAX_HINTS = (
     (re.compile(r"\blimit\s+\d+\s*;?\s*$", re.IGNORECASE), "LIMIT is not part of a QGIS expression."),
     (re.compile(r";\s*$"), "Drop the semicolon at the end."),
     (re.compile(r"(?<![\w\"'])\w+:\w+"), 'A field name with a colon goes in double quotes: "addr:city".'),
+    (re.compile(r"\bin\s*\[", re.IGNORECASE), "A list goes in parentheses: IN ('a', 'b')."),
+    (re.compile(r"\bst_\w+\s*\(", re.IGNORECASE), "There are no ST_ functions: use $length, $area, intersects()."),
+    (re.compile(r"\bavg\s*\(", re.IGNORECASE), "The average over the layer is mean()."),
 )
 BUILT_IN_HINTS = {
     "geometry": "The feature's geometry is $geometry.",
     "geom": "The feature's geometry is $geometry.",
     "fid": "The feature's id is $id.",
     "id": "The feature's id is $id.",
+    "area": "The feature's area is $area.",
+    "length": "The feature's length is $length.",
+    "perimeter": "The feature's perimeter is $perimeter.",
 }
+# One value is its own largest: the model meant the largest over the layer.
+ROW_EXTREME = re.compile(r"\b(max|min)\s*\(\s*(\"[^\"]+\"|[\w$]+)\s*\)", re.IGNORECASE)
+ROW_EXTREME_ERROR = (
+    "The expression in '{label}' compares nothing: {call} is the value itself. "
+    "The {word} over the layer is {name}imum({argument})."
+)
 
 
 def build_context(layer) -> QgsExpressionContext:
@@ -60,15 +74,46 @@ def build_context(layer) -> QgsExpressionContext:
 def compile_expression(text: str, label: str, layer=None) -> QgsExpression:
     expression = QgsExpression(text)
     if expression.hasParserError():
-        hints = " ".join(hint for pattern, hint in SYNTAX_HINTS if pattern.search(text))
+        hints = " ".join(
+            [hint for pattern, hint in SYNTAX_HINTS if pattern.search(text)] + _unquoted_field_hint(text, layer)
+        )
         raise ValueError(
             f"Could not parse the expression in '{label}': {expression.parserErrorString().strip()}. "
             f"The expression was: {text}" + (f". {hints}" if hints else "")
         )
     refuse_unsafe_functions(expression, label)
+    extreme = ROW_EXTREME.search(text)
+    if extreme:
+        name = extreme.group(1).lower()
+        raise ValueError(
+            ROW_EXTREME_ERROR.format(
+                call=extreme.group(0),
+                label=label,
+                word="largest" if name == "max" else "smallest",
+                name=name,
+                argument=extreme.group(2),
+            )
+        )
     if layer is not None:
         check_columns(expression, layer, label, text)
     return expression
+
+
+def _unquoted_field_hint(text: str, layer) -> list[str]:
+    try:
+        names = [str(name) for name in layer.fields().names()]
+    except Exception:
+        return []
+    # The colon has its own hint, which needs no layer.
+    bare = [
+        name
+        for name in names
+        if not name.isidentifier() and ":" not in name and re.search(rf'(?<![\w"]){re.escape(name)}(?![\w"])', text)
+    ]
+    if not bare:
+        return []
+    quoted = ", ".join(f'"{name}"' for name in bare)
+    return [f"A field name that is not one plain word goes in double quotes: {quoted}."]
 
 
 def refuse_unsafe_functions(expression: QgsExpression | str, label: str) -> None:
@@ -109,6 +154,14 @@ def _named_loosely(layer, name: str) -> bool:
     return False
 
 
+def field_as_expression(text: str, layer) -> str:
+    # "name:ru" or "Area km2" given alone is a field, and reads as one only in double quotes.
+    with suppress(Exception):
+        if not text.isidentifier() and text in layer.fields().names():
+            return '"' + text.replace('"', '""') + '"'
+    return text
+
+
 def prepared(text: str, label: str, context: QgsExpressionContext, layer=None) -> QgsExpression:
     expression = compile_expression(text, label, layer)
     with suppress(Exception):
@@ -144,7 +197,7 @@ def build_request(filter_text: str, layer=None) -> QgsFeatureRequest:
 
 
 def parse_order_by(order_by: str) -> tuple[str, bool]:
-    text = ORDER_BY_PREFIX.sub("", (order_by or "").strip())
+    text = NULLS_LAST_SUFFIX.sub("", ORDER_BY_PREFIX.sub("", (order_by or "").strip()))
     if not text:
         return "", True
     parts = text.rsplit(None, 1)

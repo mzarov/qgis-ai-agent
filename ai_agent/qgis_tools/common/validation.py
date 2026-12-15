@@ -3,7 +3,19 @@ from collections.abc import Iterable
 from typing import Any
 
 JSON_KINDS = ("object", "array")
+BOOLEAN_WORDS = {"true": True, "false": False}
 LAYER_NAME, LAYER_ID = "layer_name", "layer_id"
+# The names a model reaches for first; a tool adds its own in `argument_aliases`.
+COMMON_ALIASES = {"layer": LAYER_NAME, "field": "field_name"}
+
+
+def rename_aliases(params: dict[str, Any], schema: Iterable[dict[str, Any]], aliases: dict[str, str]) -> None:
+    if not isinstance(params, dict):
+        return
+    known = {parameter.get("name") for parameter in schema}
+    for alias, name in {**COMMON_ALIASES, **aliases}.items():
+        if alias in params and alias not in known and name in known and params.get(name) is None:
+            params[name] = params.pop(alias)
 
 
 def validate_parameters(params: dict[str, Any], schema: Iterable[dict[str, Any]]) -> None:
@@ -17,8 +29,9 @@ def validate_parameters(params: dict[str, Any], schema: Iterable[dict[str, Any]]
         if kind in JSON_KINDS and isinstance(params[name], str):
             # Some models send an object as its JSON text: the call keeps the parsed value.
             params[name] = _parsed(params[name])
+        params[name] = _read_loosely(params[name], parameter)
         if not _matches_type(params[name], kind):
-            raise ValueError(f"Parameter '{name}' must be a {kind}.")
+            raise ValueError(f"Parameter '{name}' must be {'an' if kind[0] in 'aeio' else 'a'} {kind}.")
 
 
 def check_argument_names(tool_name: str, params: dict[str, Any], schema: Iterable[dict[str, Any]]) -> None:
@@ -35,6 +48,17 @@ def check_argument_names(tool_name: str, params: dict[str, Any], schema: Iterabl
             f"{tool_name} has no argument {', '.join(repr(name) for name in unknown)}, "
             f"and it needs {', '.join(missing)}. Its arguments: {listed}."
         )
+
+
+def _read_loosely(value: Any, parameter: dict[str, Any]) -> Any:
+    if not isinstance(value, str):
+        return value
+    kind = parameter.get("type", "string")
+    if kind == "boolean":
+        return BOOLEAN_WORDS.get(value.strip().lower(), value)
+    if kind == "array" and (parameter.get("items") or {}).get("type") == "string" and value.strip():
+        return [value]
+    return value
 
 
 def _parsed(text: str) -> Any:

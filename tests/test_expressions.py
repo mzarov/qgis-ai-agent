@@ -6,6 +6,7 @@ from ai_agent.qgis_tools.common.expressions import (
     ALL_ATTRIBUTES,
     check_columns,
     compile_expression,
+    field_as_expression,
     parse_order_by,
     sort_key,
 )
@@ -29,6 +30,9 @@ class ParseOrderByTest(unittest.TestCase):
 
     def test_a_pasted_order_by_clause_keeps_only_its_field(self):
         self.assertEqual(parse_order_by("ORDER BY population DESC"), ("population", False))
+
+    def test_nulls_last_is_what_happens_anyway(self):
+        self.assertEqual(parse_order_by("population DESC NULLS LAST"), ("population", False))
 
     def test_empty(self):
         self.assertEqual(parse_order_by(""), ("", True))
@@ -97,6 +101,21 @@ class CheckColumnsTest(unittest.TestCase):
             check_columns(Referencing("within($geometry, @geometry)"), Layer(), "expression", "aggregate(...)")
 
 
+class FieldAsExpressionTest(unittest.TestCase):
+    def test_a_field_name_that_is_not_one_word_is_quoted_and_anything_else_is_left(self):
+        layer = mock.Mock(fields=lambda: mock.Mock(names=lambda: ["Area km2", "name:ru", "name"]))
+        for text, read in (
+            ("Area km2", '"Area km2"'),
+            ("name:ru", '"name:ru"'),
+            ("name", "name"),
+            ("$area / 10000", "$area / 10000"),
+            ('"Area km2"', '"Area km2"'),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(field_as_expression(text, layer), read)
+        self.assertEqual(field_as_expression("Area km2", None), "Area km2")
+
+
 class Unparsed:
     def __init__(self, text):
         pass
@@ -119,6 +138,9 @@ class SyntaxHintTest(unittest.TestCase):
                 ('"pop" > 5 LIMIT 10', "LIMIT is not part"),
                 ('"pop" > 5;', "Drop the semicolon"),
                 ("addr:city = 'x'", '"addr:city"'),
+                ("kind in ['a', 'b']", "in parentheses"),
+                ("ST_Length(geometry) > 5", "no ST_ functions"),
+                ('"pop" > avg("pop")', r"mean\(\)"),
             ):
                 with self.subTest(text=text), self.assertRaisesRegex(ValueError, hint):
                     compile_expression(text, "filter")
@@ -126,7 +148,26 @@ class SyntaxHintTest(unittest.TestCase):
                 compile_expression("\"addr:city\" = 'x' +", "filter")
             self.assertTrue(str(refused.exception).endswith("'x' +"))
 
+    def test_a_field_that_needs_quotes_is_named_in_them(self):
+        layer = mock.Mock(fields=lambda: mock.Mock(names=lambda: ["Area km2", "addr:city", "name"]))
+        with mock.patch.object(expressions_module, "QgsExpression", Unparsed):
+            with self.assertRaisesRegex(ValueError, 'double quotes: "Area km2"\\.$'):
+                compile_expression("Area km2 > 20", "filter", layer)
+            with self.assertRaises(ValueError) as refused:
+                compile_expression('"Area km2" > 20 +', "filter", layer)
+        self.assertNotIn("double quotes", str(refused.exception))
+
+    def test_the_largest_of_one_value_is_told_to_be_the_layer_wide_one(self):
+        with mock.patch.object(expressions_module, "QgsExpression", Parsed):
+            with self.assertRaisesRegex(ValueError, r'largest over the layer is maximum\("pop"\)'):
+                compile_expression('"pop" = max("pop")', "filter")
+            with self.assertRaisesRegex(ValueError, r"smallest over the layer is minimum\(\$area\)"):
+                compile_expression("$area = MIN($area)", "filter")
+            compile_expression('max("a", "b") > 5 AND "a" = maximum("a") AND array_max("c") > 1', "filter")
+
     def test_a_built_in_taken_for_a_field_is_named(self):
+        with self.assertRaisesRegex(ValueError, r"area is \$area"):
+            check_columns(Referencing("area"), Layer(), "filter", "area > 100")
         with self.assertRaisesRegex(ValueError, r"geometry is \$geometry"):
             check_columns(Referencing("geometry"), Layer(), "filter", "geometry IS NOT NULL")
         with self.assertRaisesRegex(ValueError, r"id is \$id"):

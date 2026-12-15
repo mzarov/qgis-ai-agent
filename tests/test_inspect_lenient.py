@@ -14,6 +14,7 @@ from ai_agent.qgis_tools.inspect.field_values import GetFieldValuesTool
 from ai_agent.qgis_tools.inspect.query_layer import QueryLayerTool
 from ai_agent.qgis_tools.inspect.sample_features import SampleFeaturesTool
 from ai_agent.qgis_tools.inspect.select_features import SelectFeaturesTool
+from ai_agent.qgis_tools.registry import validate_tool_arguments
 
 READ_MODULES = (describe_module, values_module, query_module, sample_module, select_module)
 
@@ -131,7 +132,9 @@ class LayerIdTest(ReadToolCase):
 class SelectFeaturesTest(ReadToolCase):
     def test_the_filter_is_read_under_the_name_qgis_gives_it(self):
         self.layer._matched = 2
-        result = SelectFeaturesTool().execute({"layer_name": "Cities", "expression": "type = 'city'", "zoom": False})
+        params = {"layer_name": "Cities", "expression": "type = 'city'", "zoom": False}
+        validate_tool_arguments("select_features", params)
+        result = SelectFeaturesTool().execute(params)
         self.assertEqual(result["selected"], 2)
         self.assertEqual(self.layer.expressions, ["type = 'city'"])
 
@@ -196,6 +199,7 @@ class AggregateTest(unittest.TestCase):
     def test_an_alias_computes_as_its_function(self):
         self.assertEqual(aggregates.compute("average", [1, 3], 2), 2)
         self.assertEqual(aggregates.canonical("", required=False), "")
+        self.assertEqual((aggregates.canonical("Total"), aggregates.canonical("COUNT(*)")), ("sum", "count"))
         with self.assertRaisesRegex(ValueError, "Unknown aggregate function"):
             aggregates.compute("", [1], 1)
 

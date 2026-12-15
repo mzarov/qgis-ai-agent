@@ -40,6 +40,10 @@ documentation for reviewers, not a gate: every tool of a loaded skill is offered
 to the model, because an agent that cannot read data cannot do GIS work — the
 user agrees to that by configuring a remote model (docs/privacy.md).
 
+A name models reach for instead of the real argument goes into the tool's
+`argument_aliases` (`{"expression": "filter"}`); `layer` and `field` are read as
+`layer_name` and `field_name` for every tool that has no argument of that name.
+
 `prepare` validates and normalizes arguments without modifying project state or
 contacting services; bind target layers by ID. `execute` runs on the main thread,
 returns JSON-compatible values and reports partial effects accurately on failure.
