@@ -1,6 +1,6 @@
 import ipaddress
 import unicodedata
-from urllib.parse import quote, urlsplit, urlunsplit
+from urllib.parse import urlsplit, urlunsplit
 
 BLOCKED_HOST_SUFFIXES = (".internal", ".lan", ".local", ".localhost")
 SECRET_QUERY_KEYS = {
@@ -41,10 +41,6 @@ def canonical_host(host: str) -> str:
         return normalized.encode("idna").decode("ascii")
     except UnicodeError:
         raise ValueError("The URL contains an invalid international host name.") from None
-
-
-def encoded(value: str) -> str:
-    return quote(str(value or ""), safe="")
 
 
 def safe_url_label(url: str) -> str:

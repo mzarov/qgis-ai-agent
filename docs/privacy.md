@@ -34,12 +34,10 @@ so check its configuration.
 
 ## Web tools
 
-`search_web`, `geocode` and `fetch_url` ask before each call, also with a local
+`geocode` and `fetch_url` ask before each call, also with a local
 model. The request starts only after **Apply**. In Auto mode they run without
 asking, like the rest of the plan.
 
-- `search_web` sends the search phrase to DuckDuckGo, and to Wikipedia if
-  DuckDuckGo fails.
 - `geocode` sends the place name to the Photon demo or your own Nominatim
   server, chosen in Settings. Geocoding is off until you choose one. The public
   OSMF server `nominatim.openstreetmap.org` is refused under its

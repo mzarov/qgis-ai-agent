@@ -15,7 +15,7 @@ from qgis.PyQt.QtNetwork import QNetworkRequest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 MINIMUM_QGIS_VERSION = 40000
-EXPECTED_TOOLS = 90
+EXPECTED_TOOLS = 89
 EXPECTED_SKILLS = 19
 # A test profile opts out of usage statistics, so no test run can reach the public collector.
 USAGE_OPT_OUT = ("ai_agent/usage/consent", "no")
@@ -120,7 +120,6 @@ def _run_checks(package_root: pathlib.Path) -> int:
         "duplicate layers resolve by id": id_resolution,
         "tool registry": len(ALL_TOOLS) == EXPECTED_TOOLS,
         "new tools in registry": {
-            "search_web",
             "fetch_url",
             "geocode",
             "add_annotation",

@@ -106,9 +106,9 @@
     request: For each okrug, what is the average capacity of the schools inside its districts?
     expect: {loads: [sql], not_loads: [python]}
 
-- description: A web lookup is the web skill
+- description: A pasted link is the web skill
   vars:
-    request: Search the web for the official opening hours of the Tretyakov Gallery
+    request: Read https://qgis.org/resources/roadmap/ and tell me when the next LTR is due
     expect: {loads: [web]}
 
 - description: A chain needs both skills at once

@@ -4,7 +4,6 @@ import json
 import time
 import unittest
 from unittest import mock
-from urllib.parse import quote
 
 from ai_agent.core.agent.transcript import ToolResult, Transcript
 from ai_agent.core.llm.turns import ToolCall
@@ -13,12 +12,10 @@ from ai_agent.qgis_tools.osm.extent import parse_bbox
 from ai_agent.qgis_tools.web import geocode as geocode_module
 from ai_agent.qgis_tools.web import http as http_module
 from ai_agent.qgis_tools.web import request as request_module
-from ai_agent.qgis_tools.web import search_web as search_module
 from ai_agent.qgis_tools.web.fetch_url import FetchUrlTool, _limit
 from ai_agent.qgis_tools.web.geocode import GeocodeTool, parse_matches
 from ai_agent.qgis_tools.web.html_text import html_to_text
 from ai_agent.qgis_tools.web.http import RequestCancelled, checked_url, safe_url_label
-from ai_agent.qgis_tools.web.search_web import SearchWebTool, parse_results
 from ai_agent.qgis_tools.web.url_policy import canonical_host, embedded_ipv4, is_public_address
 
 # A quadratic parser takes minutes here; the budget only has to survive a slow CI runner.
@@ -26,13 +23,6 @@ MALFORMED_BUDGET_S = 5
 PAGE = """<html><head><title>t</title><style>.a{color:red}</style></head>
 <body><script>alert(1)</script><h1>Заголовок</h1><p>Первый  абзац &amp; хвост.</p>
 <div>Второй<br>абзац</div></body></html>"""
-
-DDG = (
-    '<a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fepsg.io%2F32639&amp;rut=x">'
-    "EPSG:32639</a>"
-    '<a class="result__snippet" href="#">WGS 84 / UTM zone <b>39N</b></a>'
-    '<a class="result__a" href="https://example.org/page">Прямая ссылка</a>'
-)
 
 NOMINATIM = """[
  {"display_name": "Дивноморское, Краснодарский край", "category": "place", "type": "village",
@@ -477,8 +467,7 @@ class NetworkRequestPolicyTest(unittest.TestCase):
         self.assertIn("reply.read(remaining)", source)
         self.assertIn("if chunk is not None", source)
         self.assertGreaterEqual(source.count("reply.abort()"), 2)
-        self.assertIn("timeout_ms: int = TIMEOUT_MS", source)
-        self.assertIn("timer.setInterval(timeout_ms)", source)
+        self.assertIn("timer.setInterval(TIMEOUT_MS)", source)
         self.assertIn("exceeded 2 MB and was discarded", source)
         self.assertIn('state["timed_out"] or not reply.isOpen()', source)
         self.assertLess(source.index("try:"), source.index("timer.start()"))
@@ -704,226 +693,6 @@ class DnsAndCancellationTest(unittest.TestCase):
         self.assertIn(72, aborted_lookups)
         reply.abort.assert_called_once()
         self.assertFalse(http_module._ACTIVE_LOOKUPS)
-
-
-class SearchParseTest(unittest.TestCase):
-    def test_a_wrapped_link_is_decoded_once(self):
-        target = "https://example.com/find?q=a%26b&doc=report%231.pdf"
-        wrapped = "//duckduckgo.com/l/?uddg=" + quote(target, safe="") + "&rut=abc"
-        self.assertEqual(search_module._unwrapped(wrapped), target)
-
-    def test_results_carry_title_url_snippet(self):
-        results = parse_results(DDG)
-        self.assertEqual(results[0]["title"], "EPSG:32639")
-        self.assertEqual(results[0]["url"], "https://epsg.io/32639")
-        self.assertIn("39N", results[0]["snippet"])
-
-    def test_a_direct_link_is_left_alone(self):
-        self.assertEqual(parse_results(DDG)[1]["url"], "https://example.org/page")
-
-    def test_no_results_parse_to_empty(self):
-        self.assertEqual(parse_results("<html>nothing here</html>"), [])
-
-    def test_query_is_bounded_before_confirmation_or_execution(self):
-        tool = SearchWebTool()
-        with self.assertRaisesRegex(ValueError, "500"):
-            tool.prepare({"query": "x" * 501})
-        with self.assertRaisesRegex(ValueError, "500"):
-            tool.execute({"query": "x" * 501})
-        self.assertLess(len(tool.summarize_call({"query": "x" * 10_000})), 560)
-
-    def test_confirmation_shows_the_entire_allowed_query(self):
-        tool = SearchWebTool()
-        query = "A" * 160 + "VISIBLE_SUFFIX"
-        prepared = tool.prepare({"query": query})
-        self.assertIn("VISIBLE_SUFFIX", tool.summarize_call(prepared))
-
-    def test_encoded_query_must_fit_the_transport_before_confirmation(self):
-        with self.assertRaisesRegex(ValueError, "4096"):
-            SearchWebTool().prepare({"query": "漢" * 500})
-
-    def test_wikipedia_fallback_url_must_also_fit_before_confirmation(self):
-        query = "😀" * 334
-        self.assertLessEqual(len(search_module.SEARCH_ENDPOINT.format(query=search_module.encoded(query))), 4096)
-        with self.assertRaisesRegex(ValueError, "4096"):
-            SearchWebTool().prepare({"query": query})
-
-    def test_query_cannot_visually_reorder_the_confirmation(self):
-        with self.assertRaisesRegex(ValueError, "formatting"):
-            SearchWebTool().prepare({"query": "weather\u202eexternal service"})
-
-    def test_malformed_anchors_are_processed_with_a_linear_budget(self):
-        started = time.monotonic()
-        self.assertEqual(parse_results("<a" * 20_000), [])
-        self.assertLess(time.monotonic() - started, MALFORMED_BUDGET_S)
-
-    def test_the_tool_reads_through_the_fetcher(self):
-        saved = search_module.get_text
-        search_module.get_text = lambda url, **options: DDG
-        try:
-            result = SearchWebTool().execute({"query": "epsg kazan"})
-        finally:
-            search_module.get_text = saved
-        self.assertEqual(len(result["results"]), 2)
-
-    def test_an_empty_query_is_refused(self):
-        with self.assertRaises(ValueError):
-            SearchWebTool().execute({"query": " "})
-
-
-WIKI = """{"query": {"search": [
- {"title": "UTM-метки", "snippet": "<span class=\\"searchmatch\\">UTM</span>-метка"},
- {"title": "Казань", "snippet": "город"}
-]}}"""
-
-
-BOT_CHECK = "<html><body><div class='anomaly-modal'>Select all squares</div></body></html>"
-NO_HITS = '{"query": {"searchinfo": {"totalhits": 0}, "search": []}}'
-
-
-class WikipediaFallbackTest(unittest.TestCase):
-    def test_wikipedia_hits_become_results_with_links(self):
-        results = search_module.parse_wikipedia(WIKI, "ru")
-        self.assertEqual(results[0]["title"], "UTM-метки")
-        self.assertIn("ru.wikipedia.org/wiki/UTM-", results[0]["url"])
-        self.assertEqual(results[0]["snippet"], "UTM-метка")
-
-    def test_an_unreachable_engine_falls_back_to_wikipedia(self):
-        saved = search_module.get_text
-
-        def fake(url, **options):
-            if "duckduckgo" in url:
-                raise ValueError("Could not fetch: timed out.")
-            return WIKI
-
-        search_module.get_text = fake
-        try:
-            result = SearchWebTool().execute({"query": "казань utm"})
-        finally:
-            search_module.get_text = saved
-        self.assertEqual(result["engine"], "wikipedia")
-        self.assertIn("Wikipedia", result["note"])
-
-    def test_a_bot_check_instead_of_results_falls_back_to_wikipedia(self):
-        def fake(url, **options):
-            return BOT_CHECK if "duckduckgo" in url else WIKI
-
-        with mock.patch.object(search_module, "get_text", side_effect=fake):
-            result = SearchWebTool().execute({"query": "казань utm"})
-        self.assertEqual(result["engine"], "wikipedia")
-        self.assertEqual(result["results"][0]["title"], "UTM-метки")
-
-    def test_no_results_anywhere_is_still_an_error(self):
-        with (
-            mock.patch.object(search_module, "get_text", return_value="<html></html>"),
-            self.assertRaises(ValueError) as caught,
-        ):
-            SearchWebTool().execute({"query": "kazan"})
-        self.assertIn("Nothing found", str(caught.exception))
-        self.assertIn("fetch_url", str(caught.exception), "the model is told what to do instead of searching again")
-
-    def test_a_question_wikipedia_has_no_article_for_is_searched_by_any_of_its_words(self):
-        seen = []
-
-        def fake(url, **options):
-            seen.append((url, options))
-            if "duckduckgo" in url:
-                return BOT_CHECK
-            return WIKI if "%20OR%20" in url else NO_HITS
-
-        with mock.patch.object(search_module, "get_text", side_effect=fake):
-            result = SearchWebTool().execute({"query": "EPSG code for Kazan"})
-        self.assertEqual(result["engine"], "wikipedia")
-        self.assertEqual(result["results"][0]["title"], "UTM-метки")
-        self.assertIn("srsearch=EPSG%20OR%20code%20OR%20for%20OR%20Kazan&", seen[2][0])
-        self.assertEqual([url.split("/")[2] for url, _ in seen[1:]], ["en.wikipedia.org"] * 2)
-
-    def test_one_word_with_no_article_is_not_searched_twice(self):
-        with (
-            mock.patch.object(search_module, "get_text", side_effect=[BOT_CHECK, NO_HITS]) as fetch,
-            self.assertRaises(ValueError),
-        ):
-            SearchWebTool().execute({"query": "zzqxv"})
-        self.assertEqual(fetch.call_count, 2)
-
-    def test_a_failed_second_wikipedia_search_reads_as_no_results(self):
-        answers = [BOT_CHECK, NO_HITS, ValueError("Could not fetch https://en.wikipedia.org/w/api.php: HTTP 429.")]
-        with (
-            mock.patch.object(search_module, "get_text", side_effect=answers),
-            self.assertRaisesRegex(ValueError, "Nothing found"),
-        ):
-            SearchWebTool().execute({"query": "two words"})
-
-    def test_the_engine_is_not_waited_for_like_a_document(self):
-        seen = []
-
-        def fake(url, **options):
-            seen.append(options.get("timeout_ms"))
-            return DDG
-
-        with mock.patch.object(search_module, "get_text", side_effect=fake):
-            SearchWebTool().execute({"query": "epsg kazan"})
-        self.assertEqual(seen, [search_module.ENGINE_TIMEOUT_MS])
-        self.assertLess(search_module.ENGINE_TIMEOUT_MS, http_module.TIMEOUT_MS)
-
-    def test_the_search_timeout_reaches_the_download(self):
-        with (
-            mock.patch.object(http_module, "request_uses_proxy", return_value=False),
-            mock.patch.object(http_module, "_resolved_addresses", return_value={"93.184.216.34"}),
-            mock.patch.object(
-                http_module, "_download_once", return_value=http_module._Hop(b"ok", 200, content_type="text/plain")
-            ) as download,
-        ):
-            http_module.get_text("https://public.example/search", timeout_ms=1234)
-        self.assertEqual(download.call_args.kwargs["timeout_ms"], 1234)
-
-    def test_the_language_follows_the_query(self):
-        seen = []
-        saved = search_module.get_text
-
-        def fake(url, **options):
-            seen.append(url)
-            if "duckduckgo" in url:
-                raise ValueError("down")
-            return WIKI
-
-        search_module.get_text = fake
-        try:
-            with mock.patch.object(search_module, "ui_language", return_value="ru"):
-                SearchWebTool().execute({"query": "казань"})
-                SearchWebTool().execute({"query": "kazan"})
-        finally:
-            search_module.get_text = saved
-        self.assertIn("ru.wikipedia", seen[1])
-        self.assertIn("en.wikipedia", seen[3])
-
-    def test_the_interface_language_drives_accept_language(self):
-        for locale, expected in (("de_DE", "de,en;q=0.8"), ("en_US", "en"), ("", "en"), ("??", "en")):
-            with (
-                self.subTest(locale=locale),
-                mock.patch.object(request_module.QgsApplication, "locale", return_value=locale, create=True),
-            ):
-                self.assertEqual(request_module.accept_language(), expected)
-
-    def test_cancellation_never_falls_back_to_wikipedia(self):
-        with (
-            mock.patch.object(search_module, "get_text", side_effect=RequestCancelled("cancelled")) as fetch,
-            self.assertRaises(RequestCancelled),
-        ):
-            SearchWebTool().execute({"query": "kazan"})
-        fetch.assert_called_once()
-
-    def test_cancellation_during_failed_engine_prevents_fallback(self):
-        def cancel_then_fail(url, **options):
-            http_module.cancel_active_requests()
-            raise ValueError("engine failed")
-
-        with (
-            mock.patch.object(search_module, "get_text", side_effect=cancel_then_fail) as fetch,
-            self.assertRaises(RequestCancelled),
-        ):
-            SearchWebTool().execute({"query": "kazan"})
-        fetch.assert_called_once()
 
 
 class GeocodeParseTest(unittest.TestCase):
@@ -1190,7 +959,7 @@ class FetchToolTest(unittest.TestCase):
         self.assertIn("PAGE_TWO", rendered[1])
 
     def test_summaries_never_raise(self):
-        for tool in (FetchUrlTool(), SearchWebTool(), GeocodeTool()):
+        for tool in (FetchUrlTool(), GeocodeTool()):
             self.assertTrue(tool.summarize_call({}).strip())
 
 

@@ -19,7 +19,7 @@ SUMMARIES = {
     "style": tr("Symbols, colours by category or class, labels"),
     "tables": tr("CSV preview, tables as points, table joins"),
     "three_d": tr("A 3D view of the map and its terrain"),
-    "web": tr("Web search, reading pages, geocoding"),
+    "web": tr("Reading pages, geocoding"),
 }
 
 
