@@ -49,6 +49,14 @@ class ProviderBodyTest(unittest.TestCase):
             with self.subTest(url=url):
                 self.assertEqual(request_options(url, False), {})
 
+    def test_a_model_that_calls_tools_only_unreasoned_gets_reasoning_off(self):
+        for enabled, with_tools in ((False, False), (False, True), (True, True)):
+            with self.subTest(enabled=enabled, with_tools=with_tools):
+                options = request_options(OPENAI, enabled, "gpt-6-luna-2026-10-14", with_tools)
+                self.assertEqual(options, {"reasoning_effort": "none"})
+        self.assertEqual(request_options(OPENAI, True, "gpt-6-luna"), {"reasoning_effort": "medium"})
+        self.assertEqual(request_options(OPENAI, False, "gpt-6.1-sol", True), {})
+
     def test_deepseek_with_tools_never_gets_tool_choice(self):
         options = _openai_options(DEEPSEEK, SCHEMAS, reasoning=True)
         self.assertEqual(options, {"tools": SCHEMAS, "thinking": {"type": "enabled"}})
@@ -193,6 +201,17 @@ class ReasoningDispatchTest(unittest.TestCase):
         self._call(OPENAI)
         self.assertEqual(len(self.bodies), 1)
         self.assertNotIn("reasoning_effort", self.bodies[0])
+
+    def test_reasoning_off_rides_with_the_tools_of_a_model_that_needs_it(self):
+        with mock.patch.object(transport, "get_model", lambda: "gpt-6-luna"):
+            self._call(OPENAI)
+            self.assertEqual(self.bodies[0]["reasoning_effort"], "none")
+            self.replies = [ApiResponseError(400, OPENAI_REFUSAL)]
+            with mock.patch.object(transport, "get_reasoning_enabled", lambda: False):
+                self.assertEqual(self._call(UNKNOWN).text, "done")
+        self.assertEqual(self.bodies[1]["reasoning_effort"], "none")
+        self.assertNotIn("reasoning_effort", self.bodies[2])
+        self.assertEqual(self.remembered, [False])
 
     def test_a_refused_deepseek_switch_falls_back_to_disabled_without_echo(self):
         self.replies = [ApiResponseError(400, "Unknown field: thinking")]

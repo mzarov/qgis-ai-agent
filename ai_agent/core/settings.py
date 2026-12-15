@@ -12,7 +12,7 @@ SETTINGS_PREFIX = "ai_agent"
 CREDENTIAL_SCOPE_PREFIX = "api_key:"
 
 DEFAULT_API_URL = "https://api.openai.com/v1"
-DEFAULT_MODEL = "gpt-4o-mini"
+DEFAULT_MODEL = "gpt-6-luna"
 DIALECT_AUTO = "auto"
 AUTH_TYPE_BEARER = "Bearer"
 AUTH_TYPE_OAUTH = "OAuth"

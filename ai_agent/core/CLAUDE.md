@@ -106,7 +106,9 @@ UI signal → CoreOrchestrator → AgentLoop.start()
    The Reasoning switch picks the request parameter from the host
    (`llm/reasoning.py`); a refusal is retried once without it and remembered
    as `supports_thinking = false`, checked before the streaming and tools
-   refusals. Rationale: docs/core_architecture.md.
+   refusals. `gpt-6-luna` reasons by default and calls functions in Chat
+   Completions only with `reasoning_effort: "none"`, so it gets that value with
+   tools or with the switch off. Rationale: docs/core_architecture.md.
 7. **A step limit** (`config/limits.max_steps`, Settings → Advanced, read when
    a run starts) guards against endless loops, and a token budget from the
    settings guards the user's wallet. Both end the run through `_complete`
