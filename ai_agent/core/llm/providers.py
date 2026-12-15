@@ -22,8 +22,8 @@ class Preset:
 
 PRESETS: list[Preset] = [
     Preset(CUSTOM, "", AUTO, tr("the model name at your provider")),
-    Preset("OpenAI", "https://api.openai.com/v1", OPENAI, "gpt-4o-mini", "gpt-4o-mini"),
-    Preset("OpenRouter", "https://openrouter.ai/api/v1", OPENAI, tr("vendor/model"), "openai/gpt-4o-mini"),
+    Preset("OpenAI", "https://api.openai.com/v1", OPENAI, "gpt-6-luna", "gpt-6-luna"),
+    Preset("OpenRouter", "https://openrouter.ai/api/v1", OPENAI, tr("vendor/model"), "openai/gpt-6-luna"),
     Preset(
         "Anthropic",
         "https://api.anthropic.com/v1",

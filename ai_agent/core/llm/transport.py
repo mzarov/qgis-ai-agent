@@ -15,7 +15,7 @@ from ai_agent.core.llm.dialects import ANTHROPIC, ANTHROPIC_HOSTS, host_of, reso
 from ai_agent.core.llm.images import IMAGE_REJECTED_STATUS_CODES, has_images, without_images
 from ai_agent.core.llm.live import fold_live
 from ai_agent.core.llm.parser import parse_tool_arguments
-from ai_agent.core.llm.reasoning import is_deepseek, request_options, wire_messages
+from ai_agent.core.llm.reasoning import calls_tools_unreasoned, is_deepseek, request_options, wire_messages
 from ai_agent.core.llm.refusals import (
     may_reject_images,
     streaming_unsupported,
@@ -107,7 +107,7 @@ def _dispatch(
     try:
         return _call_openai(messages, tool_schemas, overrides, timeout, url, on_chunk, on_thinking, reasoning)
     except ApiResponseError as err:
-        if not (reasoning and thinking_unsupported(err)):
+        if not _refuses_reasoning(err, _sends_reasoning(url, overrides, reasoning)):
             raise
         set_supports_thinking(cache_url, False, cache_model, cache_dialect)
         return _call_openai(messages, tool_schemas, overrides, timeout, url, on_chunk, on_thinking, False)
@@ -133,7 +133,7 @@ def _call_openai(
                 messages, tool_schemas, overrides, timeout, url, on_chunk, on_thinking, reasoning, supports_tools
             )
         except ApiResponseError as err:
-            if not tools_unsupported(err) or _refuses_reasoning(err, reasoning):
+            if not tools_unsupported(err) or _refuses_reasoning(err, _sends_reasoning(url, overrides, reasoning)):
                 raise
             set_supports_tools(cache_url, False, cache_model, cache_dialect)
 
@@ -147,7 +147,7 @@ def _call_openai(
     return parse(
         post_chat_completion(
             messages,
-            extra_body=_openai_options(url, reasoning=reasoning),
+            extra_body=_openai_options(url, reasoning=reasoning, model=_reasoning_model(url, overrides)),
             timeout=blocking_timeout(timeout),
             **overrides,
         )
@@ -170,7 +170,7 @@ def _call_with_tools(
         return streamed
     data = post_chat_completion(
         messages,
-        extra_body=_openai_options(url, tool_schemas, reasoning),
+        extra_body=_openai_options(url, tool_schemas, reasoning, _reasoning_model(url, overrides)),
         timeout=blocking_timeout(timeout),
         **overrides,
     )
@@ -180,8 +180,12 @@ def _call_with_tools(
     return parse_native_turn(data)
 
 
-def _refuses_reasoning(err: ApiResponseError, reasoning: bool) -> bool:
-    return reasoning and thinking_unsupported(err)
+def _sends_reasoning(url: str, overrides: dict[str, Any], reasoning: bool) -> bool:
+    return reasoning or calls_tools_unreasoned(_reasoning_model(url, overrides))
+
+
+def _refuses_reasoning(err: ApiResponseError, sent: bool) -> bool:
+    return sent and thinking_unsupported(err)
 
 
 def _call_anthropic(
@@ -284,7 +288,7 @@ def _try_streaming(
         "stream": True,
         "stream_options": {"include_usage": True},
     }
-    body.update(_openai_options(url, tool_schemas, reasoning))
+    body.update(_openai_options(url, tool_schemas, reasoning, _reasoning_model(url, overrides)))
     completion = StreamedCompletion(on_chunk if live else None, on_thinking, held=scope in _OPENED_IN_PROMPT)
     try:
         stream_options = {}
@@ -300,7 +304,7 @@ def _try_streaming(
             **stream_options,
         )
     except ApiResponseError as err:
-        if streaming_unsupported(err) and not _refuses_reasoning(err, reasoning):
+        if streaming_unsupported(err) and not _refuses_reasoning(err, _sends_reasoning(url, overrides, reasoning)):
             set_supports_streaming(cache_url, False, cache_model, cache_dialect)
             return None
         raise
@@ -343,15 +347,22 @@ def _capability_scope(url: str, overrides: dict[str, Any]) -> tuple[str, str, st
     return url, model, dialect
 
 
+def _reasoning_model(url: str, overrides: dict[str, Any]) -> str:
+    # A reasoning parameter the endpoint refused is not sent again, not even the one a model needs to call tools.
+    cache_url, model, dialect = _capability_scope(url, overrides)
+    return model if get_supports_thinking(cache_url, model, dialect) is not False else ""
+
+
 def _openai_options(
     url: str,
     tool_schemas: list[dict[str, Any]] | None = None,
     reasoning: bool = False,
+    model: str = "",
 ) -> dict[str, Any]:
     body: dict[str, Any] = {}
     if tool_schemas:
         body["tools"] = tool_schemas
     if tool_schemas and not is_deepseek(url):
         body["tool_choice"] = "auto"
-    body.update(request_options(url, reasoning))
+    body.update(request_options(url, reasoning, model, bool(tool_schemas)))
     return body

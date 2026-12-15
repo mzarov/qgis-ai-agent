@@ -243,6 +243,11 @@ rejects it costs one retry, and the refusal is remembered as
 `supports_thinking = false`. This check runs before the streaming and tools
 checks, so a complaint about `reasoning_effort` never turns streaming off.
 
+`gpt-6-luna` is the exception in the other direction: it reasons by default, and
+OpenAI's Chat Completions lets it call functions only with
+`reasoning_effort: "none"`. A request to it carries that value whenever it
+holds tools or the switch is off.
+
 ## Conversations
 
 `ConversationState` wraps one `Session`: the full transcript plus the summary

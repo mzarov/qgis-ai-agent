@@ -4,6 +4,9 @@ from ai_agent.core.llm.dialects import host_of, is_openrouter
 
 DEEPSEEK_HOSTS = ("api.deepseek.com",)
 REASONING_EFFORT = "medium"
+NO_REASONING = "none"
+# OpenAI's Chat Completions lets these call functions only while reasoning is off, and they reason by default.
+CALLS_TOOLS_UNREASONED = ("gpt-6-luna",)
 REASONING_KEY = "reasoning_text"
 DEEPSEEK_ECHO_KEY = "reasoning_content"
 
@@ -12,10 +15,16 @@ def is_deepseek(url: str) -> bool:
     return host_of(url) in DEEPSEEK_HOSTS
 
 
-def request_options(url: str, enabled: bool) -> dict[str, Any]:
+def calls_tools_unreasoned(model: str) -> bool:
+    return (model or "").strip().lower().startswith(CALLS_TOOLS_UNREASONED)
+
+
+def request_options(url: str, enabled: bool, model: str = "", with_tools: bool = False) -> dict[str, Any]:
     if is_deepseek(url):
         # DeepSeek V4 thinks by default: off must be sent explicitly.
         return {"thinking": {"type": "enabled" if enabled else "disabled"}}
+    if calls_tools_unreasoned(model) and (with_tools or not enabled):
+        return {"reasoning_effort": NO_REASONING}
     if not enabled:
         return {}
     if is_openrouter(url):
