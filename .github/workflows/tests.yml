@@ -82,7 +82,18 @@ jobs:
       E2E_ARTIFACTS: build/e2e
     steps:
       - uses: actions/checkout@v5
+      - name: Week of the QGIS install
+        id: week
+        shell: pwsh
+        run: '"week=$(Get-Date -UFormat %G-%V)" >> $env:GITHUB_OUTPUT'
+      - name: QGIS installed earlier this week
+        id: qgis
+        uses: actions/cache@v5
+        with:
+          path: C:\OSGeo4W
+          key: osgeo4w-qgis-${{ steps.week.outputs.week }}
       - name: Install QGIS from OSGeo4W
+        if: steps.qgis.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           Invoke-WebRequest https://download.osgeo.org/osgeo4w/v2/osgeo4w-setup.exe -OutFile osgeo4w-setup.exe

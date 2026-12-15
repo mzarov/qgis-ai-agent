@@ -1,6 +1,7 @@
 import json
 import math
 import os
+import pathlib
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -871,7 +872,7 @@ class SaveAsScenario(ScenarioCase):
         identifier = self.orchestrator.conversation.session_identifier
         self.apply()
         self.layer("Districts saved")
-        self.assertEqual(QgsProject.instance().fileName(), target)
+        self.assertEqual(pathlib.Path(QgsProject.instance().fileName()), pathlib.Path(target))
         self.assert_kept(identifier)
         card = self.dock.conversation.findChildren(PlanCard)[-1]
         self.assertFalse(card._undo.isHidden(), "the plan saved under a new name offers no Undo")
@@ -947,7 +948,7 @@ class SaveAsUndoScenario(ScenarioCase):
         conversation = self.orchestrator.conversation.session_identifier
         self.apply()
         self.layer("Districts A")
-        self.assertEqual(QgsProject.instance().fileName(), target)
+        self.assertEqual(pathlib.Path(QgsProject.instance().fileName()), pathlib.Path(target))
         self.assertEqual(self.orchestrator.conversation.session_identifier, conversation, "a Save As left the chat")
         card = self.dock.conversation.findChildren(PlanCard)[-1]
         card._undo.click()
