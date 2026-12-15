@@ -1,5 +1,6 @@
 import json
 import math
+import os
 import pathlib
 import sqlite3
 import struct
@@ -88,6 +89,12 @@ def _set_models_setting(folder: str) -> None:
         ProcessingConfig.setSettingValue(MODELS_FOLDER_SETTING, folder)
     else:
         QgsSettings().setValue(MODELS_FOLDER_KEY, folder)
+
+
+# QGIS built with assertions (the nightly image) aborts when a Processing task is cancelled before it ran.
+cancels_an_unstarted_algorithm = unittest.skipIf(
+    os.environ.get("QGIS_ASSERTS"), "QGIS asserts on a Processing task cancelled before it ran"
+)
 
 
 class GisWorkflowsTest(unittest.TestCase):
@@ -576,6 +583,7 @@ class GisWorkflowsTest(unittest.TestCase):
         self.assertEqual(next(zones.getFeatures()).geometry().asWkt(), QgsGeometry.fromWkt(bow_tie).asWkt())
         self.assertEqual(len(self.project.mapLayers()), 4, "the repaired copy stayed in the project")
 
+    @cancels_an_unstarted_algorithm
     def test_a_background_algorithm_past_the_tool_timeout_is_stopped_with_the_limit_named(self):
         batch = WriteBatch(ToolExecutor())
         arguments = {"algorithm_id": "native:buffer", "parameters": {"INPUT": self.layer.id(), "DISTANCE": 10}}
@@ -586,6 +594,7 @@ class GisWorkflowsTest(unittest.TestCase):
         self.assertIn("0 s tool timeout", results[0].payload["error"])
         self.assertEqual(self.project.mapLayersByName("Buffered"), [])
 
+    @cancels_an_unstarted_algorithm
     def test_stopping_cancels_an_algorithm_working_in_the_background(self):
         batch = WriteBatch(ToolExecutor())
         arguments = {"algorithm_id": "native:buffer", "parameters": {"INPUT": self.layer.id(), "DISTANCE": 10}}

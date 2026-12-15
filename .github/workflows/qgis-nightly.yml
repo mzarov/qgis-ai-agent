@@ -20,6 +20,7 @@ jobs:
     env:
       QT_QPA_PLATFORM: offscreen
       E2E_ARTIFACTS: build/e2e
+      QGIS_ASSERTS: "1"
     steps:
       - uses: actions/checkout@v5
       - name: QGIS version
