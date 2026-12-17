@@ -51,14 +51,23 @@ def check_argument_names(tool_name: str, params: dict[str, Any], schema: Iterabl
 
 
 def _read_loosely(value: Any, parameter: dict[str, Any]) -> Any:
+    kind = parameter.get("type", "string")
+    if kind == "string" and isinstance(value, list) and _is_one_line(value):
+        return ", ".join(str(item) for item in value)
     if not isinstance(value, str):
         return value
-    kind = parameter.get("type", "string")
     if kind == "boolean":
         return BOOLEAN_WORDS.get(value.strip().lower(), value)
     if kind == "array" and (parameter.get("items") or {}).get("type") == "string" and value.strip():
         return [value]
     return value
+
+
+def _is_one_line(items: list[Any]) -> bool:
+    # One item, or several bare words and numbers: lines of code or of a query are never joined.
+    if not items or not all(isinstance(item, (str, int, float)) and not isinstance(item, bool) for item in items):
+        return False
+    return len(items) == 1 or all(len(str(item).split()) == 1 for item in items)
 
 
 def _parsed(text: str) -> Any:

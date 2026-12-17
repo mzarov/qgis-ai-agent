@@ -39,7 +39,7 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         (
             NOT_SUPPORTED,
             r"is not a (vector|raster) layer|not a vector layer or table|is a web raster|editing mode|"
-            r"read-only|without a qgis window|needs the qgis window",
+            r"read-only|without a qgis window|needs the qgis window|map is not available",
         ),
         (
             NO_RESULT,
@@ -60,7 +60,9 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         (
             BAD_ARGUMENTS,
             r"must be|must run|must not|is required|is one of|unknown |is empty|has no parameter|needs a value|"
-            r"does not accept|not found|does not exist|is not a number|is malformed",
+            r"does not accept|not found|does not exist|is not a number|is malformed|has no argument|"
+            r"was given|is given as|one of the two|selector \d+|outside the range|is wider than|geographic crs|"
+            r"already exists|is not a coordinate reference|goes in double quotes|not its selection|keys are english",
         ),
     )
 )

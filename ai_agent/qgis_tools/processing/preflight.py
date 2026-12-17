@@ -1,3 +1,4 @@
+import re
 from typing import Any
 
 from qgis.core import Qgis, QgsMapLayer, QgsRasterLayer, QgsVectorLayer
@@ -7,6 +8,10 @@ from ai_agent.qgis_tools.processing.utils import EXPRESSION_TYPE, ITEM_EXPRESSIO
 
 FIELD_TYPE = "field"
 FIELD_SEPARATOR = ";"
+COMMA = ","
+# The raster calculator reads an unquoted dem@1 as a syntax error and says only "Error parsing formula".
+BARE_BAND = re.compile(r'(?<!["\w.])[\w.]+@\d+\b(?!")')
+BARE_BAND_ERROR = 'A raster band in {name} goes in double quotes: "{band}". The formula was: {text}'
 LAYER_KINDS: dict[str, tuple[type, str]] = {
     "raster": (QgsRasterLayer, "raster"),
     "source": (QgsVectorLayer, "vector"),
@@ -36,9 +41,19 @@ def match_fields(algorithm: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         value = matched[name]
         if isinstance(value, (list, tuple)):
             matched[name] = [_field_name(layer, item, name) for item in value]
+        elif isinstance(value, str) and _comma_separated(parameter, layer, value):
+            matched[name] = [_field_name(layer, item.strip(), name) for item in value.split(COMMA) if item.strip()]
         elif isinstance(value, str) and FIELD_SEPARATOR not in value:
             matched[name] = _field_name(layer, value, name)
     return matched
+
+
+def _comma_separated(parameter: Any, layer: QgsVectorLayer, value: str) -> bool:
+    try:
+        several = parameter.allowMultiple() is True
+    except AttributeError:
+        return False
+    return several and COMMA in value and value not in layer.fields().names()
 
 
 def _field_name(layer: QgsVectorLayer, wanted: Any, parameter_name: str) -> Any:
@@ -61,6 +76,9 @@ def check_expressions(algorithm: Any, arguments: dict[str, Any]) -> None:
         layer = _parent_layer(parameter, arguments)
         if kind == EXPRESSION_TYPE and isinstance(value, str) and value.strip() and _is_qgis_expression(parameter):
             compile_expression(value, name, layer)
+        elif kind == EXPRESSION_TYPE and isinstance(value, str) and BARE_BAND.search(value):
+            band = BARE_BAND.search(value).group(0)
+            raise ValueError(BARE_BAND_ERROR.format(name=name, band=band, text=value))
         elif kind in ITEM_EXPRESSION_KEYS and isinstance(value, list):
             key = ITEM_EXPRESSION_KEYS[kind]
             for item in value:

@@ -4,6 +4,7 @@ from ai_agent.qgis_tools.common.values import (
     clamp_limit,
     plain_value,
     suggest_fields,
+    wanted_fields,
 )
 
 
@@ -68,3 +69,19 @@ class SuggestFieldsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class _Layer:
+    def fields(self):
+        names = ["name", "Population"]
+        return type("Fields", (), {"names": lambda self: list(names)})()
+
+
+class WantedFieldsTest(unittest.TestCase):
+    def test_a_field_in_another_case_is_found_and_an_unknown_one_is_named(self):
+        self.assertEqual(wanted_fields(_Layer(), ["NAME", "population"]), ["name", "Population"])
+        self.assertEqual(wanted_fields(_Layer(), ["name, population"]), ["name", "Population"])
+        for everything in ([], ["*"]):
+            self.assertIsNone(wanted_fields(_Layer(), everything))
+        with self.assertRaisesRegex(ValueError, "No field named 'populatio'. Similar fields: Population"):
+            wanted_fields(_Layer(), ["name", "populatio"])

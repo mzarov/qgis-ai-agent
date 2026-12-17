@@ -89,6 +89,12 @@ CASES = (
         "bad_arguments",
     ),
     ("set_raster_style", "band must be a whole number from 1 to 3.", "bad_arguments"),
+    ("run_processing", "run_processing has no argument 'INPUT', and it needs parameters.", "bad_arguments"),
+    ("run_processing", "Layer 'roads' is in a geographic CRS (EPSG:4326), whose unit is the degree.", "bad_arguments"),
+    ("run_processing", "TARGET_CRS='UTM 37N' is not a coordinate reference system QGIS knows.", "bad_arguments"),
+    ("download_osm", "No territory was given. Pass area with a place name, or bbox.", "bad_arguments"),
+    ("download_osm", "Selector 1 starts with 'cafes', but it must start with an element type.", "bad_arguments"),
+    ("download_osm", "The map is not available, so the current view cannot be read.", "not_supported"),
     ("select_features", "The expression in 'filter' compares nothing: max(a) is the value itself.", "bad_expression"),
     (
         "run_processing",
@@ -162,7 +168,15 @@ class ReasonsInThePayloadTest(unittest.TestCase):
                     "not_supported": 1,
                     "too_large": 1,
                 },
-                "download_osm": {"timeout": 1, "no_result": 1, "network": 2, "too_large": 2, "bad_expression": 2},
+                "download_osm": {
+                    "timeout": 1,
+                    "no_result": 1,
+                    "network": 2,
+                    "too_large": 2,
+                    "bad_expression": 2,
+                    "bad_arguments": 2,
+                    "not_supported": 1,
+                },
             },
         )
         for tool, reasons in sent["tool_reasons"].items():

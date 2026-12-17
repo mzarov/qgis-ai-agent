@@ -1,3 +1,4 @@
+import re
 from typing import Any
 
 from qgis.core import QgsSettings
@@ -22,6 +23,9 @@ PLACE_SEPARATOR = ","
 OUTER_BINDING = "(area.outer)"
 RECURSE_DOWN = "(._;>;);"
 AREA_BINDING = "(area.searchArea)"
+# "cafe|restaurant" and "cafe, restaurant" mean either value; an exact match of that text finds nothing.
+VALUE_SEPARATORS = re.compile(r"\s*[|,]\s*")
+PLAIN_VALUE = re.compile(r"[a-z0-9_:-]+")
 GEOMETRY_ELEMENTS = {
     "points": ("node",),
     "lines": ("way",),
@@ -108,6 +112,9 @@ def _selector(key: str, value: str) -> str:
         raise ValueError("No OSM key was given, for example amenity or highway.")
     if not value:
         return f'["{clean_key}"]'
+    several = [part for part in VALUE_SEPARATORS.split(_escaped(value)) if part]
+    if len(several) > 1 and all(PLAIN_VALUE.fullmatch(part) for part in several):
+        return f'["{clean_key}"~"^({"|".join(several)})$"]'
     return f'["{clean_key}"="{_escaped(value)}"]'
 
 

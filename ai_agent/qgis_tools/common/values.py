@@ -7,6 +7,8 @@ from qgis.PyQt.QtCore import QDate, QDateTime, Qt, QTime
 MAX_LISTED_FIELDS = 25
 CLOSE_MATCH_CUTOFF = 0.6
 MAX_VALUE_CHARS = 120
+ALL_FIELDS = "*"
+FIELD_SEPARATOR = ","
 
 
 def plain_value(value: Any) -> Any:
@@ -42,9 +44,26 @@ def short_value(value: Any) -> Any:
 def wanted_fields(layer: QgsMapLayer, raw: Any) -> list[str] | None:
     if not isinstance(raw, list) or not raw:
         return None
-    available = set(layer.fields().names())
-    wanted = [str(name) for name in raw if str(name) in available]
-    return wanted or None
+    available = list(layer.fields().names())
+    wanted = [_field_as_written(part, available) for name in raw for part in _named(str(name), available)]
+    if ALL_FIELDS in wanted:
+        return None
+    unknown = [name for name in wanted if name not in available]
+    if unknown:
+        listed = ", ".join(repr(name) for name in unknown)
+        raise ValueError(f"No field named {listed}. {suggest_fields(unknown, available)}")
+    return wanted
+
+
+def _named(text: str, available: list[str]) -> list[str]:
+    if text in available or FIELD_SEPARATOR not in text:
+        return [text.strip()]
+    return [part.strip() for part in text.split(FIELD_SEPARATOR) if part.strip()]
+
+
+def _field_as_written(name: str, available: list[str]) -> str:
+    same = [field for field in available if field.lower() == name.lower()]
+    return same[0] if name not in available and len(same) == 1 else name
 
 
 def suggest_fields(unknown: list[str], available: list[str]) -> str:

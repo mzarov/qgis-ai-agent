@@ -23,6 +23,7 @@ from qgis.core import (
 from qgis.PyQt.QtCore import QPointF
 
 from ai_agent.qgis_tools.common.paths import same_path
+from ai_agent.qgis_tools.processing.enums import coerce_enum
 from ai_agent.qgis_tools.processing.model_spec import (
     InputSource,
     ModelInput,
@@ -35,7 +36,6 @@ from ai_agent.qgis_tools.processing.model_spec import (
 from ai_agent.qgis_tools.processing.utils import (
     LAYER_PARAMETER_TYPES,
     TEMPORARY_OUTPUT,
-    coerce_enum,
     destination_parameter_names,
     find_algorithm,
     get_registry,

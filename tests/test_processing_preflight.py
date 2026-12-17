@@ -4,7 +4,7 @@ import unittest
 from unittest import mock
 
 from ai_agent.qgis_tools.common import expressions
-from ai_agent.qgis_tools.processing import destinations, preflight, utils
+from ai_agent.qgis_tools.processing import destinations, enums, preflight, utils
 from ai_agent.qgis_tools.processing.destinations import TEMPORARY_OUTPUT
 
 
@@ -94,15 +94,15 @@ class CoercionTest(unittest.TestCase):
     GRID = ["Point", "Line", "Rectangle (Polygon)", "Diamond (Polygon)", "Hexagon (Polygon)"]
 
     def test_a_word_or_a_start_of_one_option_is_that_option(self):
-        self.assertEqual(utils._coerce_enum_value(self.GRID, "hexagon"), 4)
-        self.assertEqual(utils._coerce_enum_value(["intersect", "contain", "are within"], "intersects"), 0)
-        self.assertEqual(utils._coerce_enum_value(["intersect", "contain", "are within"], "within"), 2)
-        self.assertEqual(utils._coerce_enum_value(["Mean", "Median", "Maximum", "Minimum"], "Max"), 2)
+        self.assertEqual(enums._coerce_enum_value(self.GRID, "hexagon"), 4)
+        self.assertEqual(enums._coerce_enum_value(["intersect", "contain", "are within"], "intersects"), 0)
+        self.assertEqual(enums._coerce_enum_value(["intersect", "contain", "are within"], "within"), 2)
+        self.assertEqual(enums._coerce_enum_value(["Mean", "Median", "Maximum", "Minimum"], "Max"), 2)
 
     def test_a_text_that_fits_several_options_or_none_stays_as_sent(self):
-        self.assertEqual(utils._coerce_enum_value(self.GRID, "polygon"), "polygon")
-        self.assertEqual(utils._coerce_enum_value(["m", "km", "Maximum"], "me"), "me")
-        self.assertEqual(utils._coerce_enum_value(self.GRID, "Float"), "Float")
+        self.assertEqual(enums._coerce_enum_value(self.GRID, "polygon"), "polygon")
+        self.assertEqual(enums._coerce_enum_value(["m", "km", "Maximum"], "me"), "me")
+        self.assertEqual(enums._coerce_enum_value(self.GRID, "Float"), "Float")
 
     def test_a_refused_enum_value_is_answered_with_the_options(self):
         algorithm = _Algorithm(_Parameter("TYPE", "enum", options=["Decimal", "Integer"]))
@@ -231,7 +231,12 @@ class PreflightTest(unittest.TestCase):
 
     def test_the_raster_calculator_keeps_its_own_syntax(self):
         algorithm = _Algorithm(_Parameter("EXPRESSION", "expression", raster_syntax=True))
-        preflight.check_expressions(algorithm, {"EXPRESSION": "dem@1 == 2"})
+        preflight.check_expressions(algorithm, {"EXPRESSION": '"dem@1" == 2 AND "elev.tif@2" > 0'})
+
+    def test_a_raster_band_written_without_quotes_is_named(self):
+        algorithm = _Algorithm(_Parameter("EXPRESSION", "expression", raster_syntax=True))
+        with self.assertRaisesRegex(ValueError, 'A raster band in EXPRESSION goes in double quotes: "dem@1"'):
+            preflight.check_expressions(algorithm, {"EXPRESSION": "dem@1 * 2"})
 
 
 class _NamedLayer:
@@ -263,7 +268,16 @@ class LayersExistTest(unittest.TestCase):
     def test_a_layer_of_the_project_a_path_and_a_uri_pass(self):
         for value in ("roads-id", "/data/roads.gpkg", "C:\\data\\roads.shp", "Point?crs=EPSG:4326", __file__):
             with self.subTest(value=value):
-                utils.check_layers_exist(self.algorithm, {"INPUT": value, "LAYERS": ["anything"]})
+                utils.check_layers_exist(self.algorithm, {"INPUT": value, "LAYERS": ["roads-id", "/data/a.shp"]})
+
+    def test_a_missing_layer_in_a_list_and_a_missing_extent_layer_are_named(self):
+        algorithm = _Algorithm(_Parameter("LAYERS", "multilayer"), _Parameter("EXTENT", "extent"))
+        with self.assertRaisesRegex(ValueError, "Layer not found: 'nothing' for LAYERS"):
+            utils.check_layers_exist(algorithm, {"LAYERS": ["roads-id", "nothing"]})
+        with self.assertRaisesRegex(ValueError, "Layer not found: 'the map' for EXTENT"):
+            utils.check_layers_exist(algorithm, {"EXTENT": "the map"})
+        utils.check_layers_exist(algorithm, {"EXTENT": "37.0,37.5,55.0,56.0"})
+        utils.check_layers_exist(algorithm, {"EXTENT": "37.0,37.5,55.0,56.0 [EPSG:4326]"})
 
     def test_an_output_name_a_layer_already_has_is_refused_before_the_queue(self):
         with self.assertRaisesRegex(ValueError, "A layer named 'roads' is already in the project"):
