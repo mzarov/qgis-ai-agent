@@ -89,6 +89,39 @@ const V4 = {
   },
 };
 
+const BY_VERSION = {
+  ...V4,
+  versions: {
+    "0.4.4": {
+      installs: 900,
+      ran: 150,
+      requests: 800,
+      applies: 100,
+      agent_failures: 90,
+      user_failures: 400,
+      tool_calls: 1000,
+      tool_errors: 250,
+      tools: {
+        list_layers: { errors: 0, calls: 300 },
+        run_processing: { errors: 80, calls: 150 },
+        download_osm: { errors: 50, calls: 70 },
+      },
+    },
+    "0.4.10": {
+      installs: 170,
+      ran: 30,
+      requests: 200,
+      applies: 60,
+      agent_failures: 1,
+      user_failures: 20,
+      tool_calls: 400,
+      tool_errors: 20,
+      tools: { run_processing: { errors: 4, calls: 40 }, list_layers: { errors: 0, calls: 90 } },
+    },
+    "0.4.0": { installs: 6, ran: 0, requests: 0, applies: 0, agent_failures: 0, user_failures: 0, tool_calls: 0, tool_errors: 0, tools: {} },
+  },
+};
+
 const NEW_CHARTS = [
   "activation",
   "run_kinds",
@@ -107,6 +140,8 @@ const NEW_CHARTS = [
   "failure_days",
   "agent_failures",
   "user_failures",
+  "versions",
+  "version_tools",
 ];
 
 // Just enough of the DOM for the dashboard to draw into; text() reads what a visitor would see.
@@ -295,6 +330,24 @@ describe("usage dashboard", () => {
     assert.ok(chart.indexOf("field not found") < chart.indexOf("nothing found"));
     assert.match((await rendered(V3)).chart("tool_reasons"), /No data yet\./);
     assert.match((await rendered(V4, { lang: "ru" })).chart("tool_reasons"), /query_layer: поле не найдено: 9/);
+  });
+
+  it("compares plugin versions by tool errors, the newest first", async () => {
+    const page = await rendered(BY_VERSION);
+    assert.deepEqual(page.warnings, []);
+    const versions = page.chart("versions");
+    assert.match(versions, /0\.4\.10: 5% \(20 of 400\)/);
+    assert.match(versions, /0\.4\.4: 25% \(250 of 1,000\)/);
+    assert.ok(versions.indexOf("0.4.10: ") < versions.indexOf("0.4.4: "));
+    assert.match(versions, /0\.4\.10 170 30 200 1 20 400 20 5%/);
+    assert.doesNotMatch(versions, /0\.4\.0/);
+    const tools = page.chart("version_tools");
+    assert.match(tools, /run_processing, 0\.4\.10: 10% \(4 of 40\)/);
+    assert.match(tools, /run_processing, 0\.4\.4: 53\.3% \(80 of 150\)/);
+    assert.ok(tools.indexOf("run_processing, 0.4.4") < tools.indexOf("download_osm, 0.4.4"));
+    assert.doesNotMatch(tools, /list_layers/);
+    assert.match((await rendered(V4)).chart("versions"), /No data yet\./);
+    assert.match((await rendered(BY_VERSION, { lang: "ru" })).chart("versions"), /0\.4\.10: 5\s% \(20 из 400\)/);
   });
 
   it("names every reason the Worker accepts", () => {

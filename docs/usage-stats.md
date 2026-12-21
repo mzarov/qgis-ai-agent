@@ -115,6 +115,8 @@ calls from 0.4.5; until such installs report, those charts have no data.
 <figure class="usage-chart" data-chart="families" data-title="Failed runs by model service, last 30 days" data-key="Service" data-installs="Installs" data-runs="Runs" data-failed="Failed" data-rate="Failure rate" data-format="{0} ({1} of {2})"></figure>
 <figure class="usage-chart" data-chart="tool_errors" data-title="Top 15 tools by errors, with the error rate, last 30 days" data-key="Tool" data-value="Errors" data-calls="Calls" data-rate="Error rate"></figure>
 <figure class="usage-chart" data-chart="tool_reasons" data-title="Top 15 reasons a tool call failed, last 30 days" data-key="Tool" data-reason="Reason" data-value="Errors" data-skipped="skipped after an earlier failure" data-cancelled="run stopped" data-connector_off="connector switched off" data-timeout="timed out" data-layer_ambiguous="ambiguous layer name" data-layer_not_found="layer not found" data-field_not_found="field not found" data-bad_expression="bad expression or query" data-not_supported="not supported by the layer" data-no_result="nothing found" data-network="network or service error" data-too_large="too much data" data-qgis_refused="refused by QGIS" data-bad_arguments="bad arguments" data-algorithm_failed="algorithm failed" data-snippet_failed="Python snippet failed" data-other="other"></figure>
+<figure class="usage-chart" data-chart="versions" data-title="Tool error rate by plugin version, last 30 days" data-key="Version" data-installs="Installs" data-ran="Ran the agent" data-requests="Requests" data-agent="The agent's own failures" data-user="Other failures" data-calls="Tool calls" data-value="Tool errors" data-rate="Error rate" data-format="{0} ({1} of {2})"></figure>
+<figure class="usage-chart" data-chart="version_tools" data-title="The 5 tools with the most errors, by plugin version, last 30 days" data-key="Tool" data-version="Version" data-value="Errors" data-calls="Calls" data-rate="Error rate" data-format="{0} ({1} of {2})"></figure>
 <div class="usage-chart-row">
 <figure class="usage-chart" data-chart="steps" data-title="Steps per run" data-key="Steps" data-value="Runs" data-share="Share" data-s0="None" data-s1="1" data-s2_3="2–3" data-s4_7="4–7" data-s8_15="8–15" data-s16_plus="16+"></figure>
 <figure class="usage-chart" data-chart="durations" data-title="Active time per run" data-key="Time" data-value="Runs" data-share="Share" data-t0_10="Up to 10 s" data-t10_30="10–30 s" data-t30_60="30–60 s" data-t60_180="1–3 min" data-t180_plus="Over 3 min"></figure>
@@ -141,7 +143,9 @@ calls from 0.4.5; until such installs report, those charts have no data.
 
 Operating systems, model servers and API dialects count installs in the last 30
 days, and the ranges per run and per conversation cover the same days. An
-install that upgraded during the month counts under both versions.
+install that upgraded during the month counts under both versions. The charts
+by plugin version show a version at least 5 installs reported and, within it,
+a tool at least 5 of them called.
 
 Weeks start on Monday; a returning install was also active in an earlier week.
 The activation chart times each step from an install's first day; "Not yet"

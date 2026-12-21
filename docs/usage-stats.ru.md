@@ -119,6 +119,8 @@ AI Agent отправляет анонимную статистику испол
 <figure class="usage-chart" data-chart="families" data-title="Сбои прогонов по сервисам моделей за 30 дней" data-key="Сервис" data-installs="Установки" data-runs="Прогоны" data-failed="Сбои" data-rate="Доля сбоев" data-format="{0} ({1} из {2})"></figure>
 <figure class="usage-chart" data-chart="tool_errors" data-title="15 инструментов с наибольшим числом ошибок и доля ошибок за 30 дней" data-key="Инструмент" data-value="Ошибки" data-calls="Вызовы" data-rate="Доля ошибок"></figure>
 <figure class="usage-chart" data-chart="tool_reasons" data-title="15 самых частых причин ошибок инструментов за 30 дней" data-key="Инструмент" data-reason="Причина" data-value="Ошибки" data-skipped="пропущен после сбоя предыдущего шага" data-cancelled="прогон остановлен" data-connector_off="коннектор выключен" data-timeout="таймаут" data-layer_ambiguous="неоднозначное имя слоя" data-layer_not_found="слой не найден" data-field_not_found="поле не найдено" data-bad_expression="ошибка в выражении или запросе" data-not_supported="слой этого не поддерживает" data-no_result="ничего не найдено" data-network="ошибка сети или сервиса" data-too_large="слишком много данных" data-qgis_refused="отказ QGIS" data-bad_arguments="неверные аргументы" data-algorithm_failed="сбой алгоритма" data-snippet_failed="ошибка в коде Python" data-other="другое"></figure>
+<figure class="usage-chart" data-chart="versions" data-title="Доля ошибок инструментов по версиям плагина за 30 дней" data-key="Версия" data-installs="Установки" data-ran="Запускали агента" data-requests="Запросы" data-agent="Сбои самого агента" data-user="Остальные сбои" data-calls="Вызовы инструментов" data-value="Ошибки инструментов" data-rate="Доля ошибок" data-format="{0} ({1} из {2})"></figure>
+<figure class="usage-chart" data-chart="version_tools" data-title="5 инструментов с наибольшим числом ошибок по версиям плагина за 30 дней" data-key="Инструмент" data-version="Версия" data-value="Ошибки" data-calls="Вызовы" data-rate="Доля ошибок" data-format="{0} ({1} из {2})"></figure>
 <div class="usage-chart-row">
 <figure class="usage-chart" data-chart="steps" data-title="Шаги за прогон" data-key="Шаги" data-value="Прогоны" data-share="Доля" data-s0="Нет" data-s1="1" data-s2_3="2–3" data-s4_7="4–7" data-s8_15="8–15" data-s16_plus="16+"></figure>
 <figure class="usage-chart" data-chart="durations" data-title="Активное время прогона" data-key="Время" data-value="Прогоны" data-share="Доля" data-t0_10="До 10 с" data-t10_30="10–30 с" data-t30_60="30–60 с" data-t60_180="1–3 мин" data-t180_plus="Больше 3 мин"></figure>
@@ -145,7 +147,9 @@ AI Agent отправляет анонимную статистику испол
 
 Операционные системы, серверы моделей и диалекты API считают установки за
 последние 30 дней, диапазоны по прогонам и диалогам охватывают те же дни.
-Установка, обновившаяся за месяц, попадает под обе версии.
+Установка, обновившаяся за месяц, попадает под обе версии. Графики по версиям
+плагина показывают версию, о которой сообщили хотя бы 5 установок, а внутри
+неё — инструмент, который вызывали хотя бы 5 из них.
 
 Недели начинаются с понедельника; вернувшаяся установка была активна и в одну
 из прошлых недель. График активации отсчитывает каждый шаг от первого дня

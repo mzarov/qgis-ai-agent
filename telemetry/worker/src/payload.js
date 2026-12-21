@@ -402,6 +402,43 @@ export function shapeFamilies(rows) {
   return Object.fromEntries(entries);
 }
 
+function rankVersionTools(rows) {
+  const entries = rows
+    .filter(widelyReported)
+    .map((row) => [String(row.tool), { errors: number(row.errors), calls: number(row.calls) }])
+    .sort(([a, x], [b, y]) => y.calls - x.calls || (a < b ? -1 : 1))
+    .slice(0, MAX_VALUES_PER_FACET);
+  return Object.fromEntries(entries);
+}
+
+export function shapeVersions(rows, failureRows, toolRows) {
+  const failures = new Map(failureRows.map((row) => [`${row.version} ${row.side}`, number(row.n)]));
+  const sum = (tools, field) => tools.reduce((total, tool) => total + number(tool[field]), 0);
+  const entries = rows
+    .filter((row) => row.version !== null && row.version !== undefined && widelyReported(row))
+    .sort((a, b) => number(b.installs) - number(a.installs) || (a.version < b.version ? -1 : 1))
+    .slice(0, MAX_VALUES_PER_FACET)
+    .map((row) => {
+      const tools = toolRows.filter((tool) => tool.version === row.version);
+      return [
+        String(row.version),
+        {
+          installs: number(row.installs),
+          ran: number(row.ran),
+          requests: number(row.requests),
+          applies: number(row.applies),
+          ...Object.fromEntries(
+            FAILURE_SIDES.map((side) => [`${side}_failures`, failures.get(`${row.version} ${side}`) ?? 0]),
+          ),
+          tool_calls: sum(tools, "calls"),
+          tool_errors: sum(tools, "errors"),
+          tools: rankVersionTools(tools),
+        },
+      ];
+    });
+  return Object.fromEntries(entries);
+}
+
 export function shapeActivation(row) {
   const activation = { installs: number(row?.installs) };
   for (const step of ACTIVATION_STEPS) {
@@ -429,6 +466,9 @@ export function shapeStats({
   detailSums,
   families,
   activation,
+  versions,
+  versionFailures,
+  versionTools,
 }) {
   const stats = {
     generated,
@@ -448,5 +488,6 @@ export function shapeStats({
   stats.failure_installs = rankFacet(facets, "failures", "installs");
   stats.failure_sides = shapeFailureSides(failureSides ?? [], stats.failures);
   stats.activation = shapeActivation(activation);
+  stats.versions = shapeVersions(versions ?? [], versionFailures ?? [], versionTools ?? []);
   return stats;
 }

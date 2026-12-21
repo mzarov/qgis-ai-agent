@@ -108,17 +108,28 @@ const RETENTION = `SELECT ${RETENTION_DAYS.map(
   FROM (SELECT MIN(day) AS first_day, MAX(day) AS last_day FROM pings GROUP BY install_hash)`;
 
 // Only v2 rows report errors, so only their calls count; older rows may hold more errors than calls.
-const TOOL_ERRORS = `WITH calls AS (
-    SELECT ping.install_hash, entry.key AS tool, entry.value AS calls,
-      MIN(COALESCE(json_extract(extra.tool_errors, '$.' || entry.key), 0), entry.value) AS errors
-    FROM pings AS ping
-      JOIN ping_extras AS extra USING (install_hash, day)
-      JOIN json_each(ping.tools) AS entry
-    WHERE ping.day BETWEEN ?1 AND ?2
-  )
+const TOOL_CALLS = `SELECT ping.install_hash, ping.plugin AS version, entry.key AS tool, entry.value AS calls,
+    MIN(COALESCE(json_extract(extra.tool_errors, '$.' || entry.key), 0), entry.value) AS errors
+  FROM pings AS ping
+    JOIN ping_extras AS extra USING (install_hash, day)
+    JOIN json_each(ping.tools) AS entry
+  WHERE ping.day BETWEEN ?1 AND ?2`;
+
+const TOOL_ERRORS = `WITH calls AS (${TOOL_CALLS})
   SELECT tool, SUM(calls) AS calls, SUM(errors) AS errors,
     COUNT(DISTINCT CASE WHEN errors > 0 THEN install_hash END) AS installs
   FROM calls GROUP BY tool`;
+
+// A tool a version fixed has no errors left, so a cell is published by the installs that called the tool.
+const VERSION_TOOLS = `WITH calls AS (${TOOL_CALLS})
+  SELECT version, tool, SUM(calls) AS calls, SUM(errors) AS errors,
+    COUNT(DISTINCT CASE WHEN calls > 0 THEN install_hash END) AS installs
+  FROM calls GROUP BY version, tool`;
+
+const VERSIONS = `SELECT plugin AS version, COUNT(DISTINCT install_hash) AS installs,
+    COUNT(DISTINCT CASE WHEN runs > 0 OR applies > 0 THEN install_hash END) AS ran,
+    SUM(runs) AS requests, SUM(applies) AS applies
+  FROM pings WHERE day BETWEEN ?1 AND ?2 GROUP BY plugin`;
 
 const TOOL_REASONS = `SELECT tool.key AS tool, reason.key AS reason, SUM(reason.value) AS n,
     COUNT(DISTINCT ping_reasons.install_hash) AS installs
@@ -139,6 +150,9 @@ const FAILURE_SIDES = `SELECT ${FAILURE_SIDE} AS side, SUM(entry.value) AS n,
 
 const FAILURE_DAYS = `SELECT pings.day, ${FAILURE_SIDE} AS side, SUM(entry.value) AS n
   FROM pings, json_each(pings.failures) AS entry WHERE pings.day BETWEEN ?1 AND ?2 GROUP BY pings.day, side`;
+
+const VERSION_FAILURES = `SELECT pings.plugin AS version, ${FAILURE_SIDE} AS side, SUM(entry.value) AS n
+  FROM pings, json_each(pings.failures) AS entry WHERE pings.day BETWEEN ?1 AND ?2 GROUP BY pings.plugin, side`;
 
 const ACTIVITY = `SELECT COUNT(DISTINCT ping.install_hash) AS installs, SUM(ping.runs) AS requests,
     SUM(detail.retries) AS retries, SUM(detail.checks) AS checks, SUM(detail.sessions) AS sessions,
@@ -280,6 +294,9 @@ async function computeStats(db, now) {
     activity,
     families,
     activation,
+    versions,
+    versionFailures,
+    versionTools,
     ...rest
   ] = await db.batch([
     recent(TOTALS),
@@ -294,6 +311,9 @@ async function computeStats(db, now) {
     recent(ACTIVITY),
     recent(FAMILIES),
     db.prepare(ACTIVATION).bind(window.seriesSince, window.today),
+    recent(VERSIONS),
+    recent(VERSION_FAILURES),
+    recent(VERSION_TOOLS),
     ...DETAIL_SUMS.map(recent),
     ...FACETS.map(recent),
   ]);
@@ -316,6 +336,9 @@ async function computeStats(db, now) {
     detailSums: detailSums.flatMap((sums) => sums.results),
     families: families.results,
     activation: activation.results[0],
+    versions: versions.results,
+    versionFailures: versionFailures.results,
+    versionTools: versionTools.results,
   });
 }
 

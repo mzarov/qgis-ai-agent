@@ -68,7 +68,9 @@ failed runs per day, 30-day activity totals and bucket sums, runs and failures
 per model family, and how many days new installs took to set up a model, run
 and apply. Failures are also summed by side, per day and for the 30 days: the
 user's (setup, account, network, the model service; `USER_FAILURES` in
-`src/payload.js`) and the agent's own (every other kind). The document
+`src/payload.js`) and the agent's own (every other kind). `versions` gives
+the same 30 days per plugin version: installs, requests, failures by side,
+and calls and errors per tool that at least 5 of its installs called. The document
 is rebuilt at most once an hour and kept in the `stats_snapshot` table. One
 request claims the rebuild while the others get the previous document, which
 is also served when a rebuild fails.
