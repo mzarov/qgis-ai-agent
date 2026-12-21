@@ -31,6 +31,7 @@ import {
   shapeFamilies,
   shapeRetention,
   shapeStats,
+  shapeVersions,
   statsWindow,
   validatePing,
   weekStart,
@@ -582,6 +583,44 @@ describe("shapeActivation", () => {
   });
 });
 
+describe("shapeVersions", () => {
+  const version = (name, installs) => ({ version: name, installs, ran: 3, requests: 40, applies: 2 });
+
+  it("lists the widely reported versions with their failures and tools", () => {
+    const versions = shapeVersions(
+      [version("0.4.4", 9), version("0.4.7", MIN_INSTALLS), version("0.4.6", MIN_INSTALLS - 1)],
+      [
+        { version: "0.4.4", side: "agent", n: 7 },
+        { version: "0.4.4", side: "user", n: 12 },
+        { version: "0.4.6", side: "agent", n: 3 },
+      ],
+      [
+        { version: "0.4.4", tool: "run_processing", calls: 20, errors: 10, installs: MIN_INSTALLS },
+        { version: "0.4.4", tool: "download_osm", calls: 4, errors: 4, installs: MIN_INSTALLS - 1 },
+        { version: "0.4.7", tool: "run_processing", calls: 30, errors: 0, installs: MIN_INSTALLS },
+        { version: "0.4.7", tool: "list_layers", calls: 50, errors: 1, installs: 8 },
+      ],
+    );
+    assert.deepEqual(Object.keys(versions), ["0.4.4", "0.4.7"]);
+    assert.deepEqual(versions["0.4.4"], {
+      installs: 9,
+      ran: 3,
+      requests: 40,
+      applies: 2,
+      agent_failures: 7,
+      user_failures: 12,
+      tool_calls: 24,
+      tool_errors: 14,
+      tools: { run_processing: { errors: 10, calls: 20 } },
+    });
+    assert.deepEqual(versions["0.4.7"].tools, {
+      list_layers: { errors: 1, calls: 50 },
+      run_processing: { errors: 0, calls: 30 },
+    });
+    assert.deepEqual([versions["0.4.7"].agent_failures, versions["0.4.7"].user_failures], [0, 0]);
+  });
+});
+
 describe("shapeStats", () => {
   it("produces exactly the public keys", () => {
     const stats = shapeStats({
@@ -627,7 +666,9 @@ describe("shapeStats", () => {
       "failure_installs",
       "failure_sides",
       "activation",
+      "versions",
     ]);
+    assert.deepEqual(stats.versions, {});
     assert.deepEqual(stats.tools, { inspect_project: 7 });
     assert.deepEqual(stats.failures, { timeout: 30, http_400: 9 });
     assert.deepEqual(stats.failure_installs, { timeout: 6, http_400: 5 });

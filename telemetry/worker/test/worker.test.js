@@ -313,6 +313,43 @@ describe("usage worker", () => {
     assert.deepEqual(body.tools, { run_python: 30, inspect_project: 10 });
   });
 
+  it("splits requests, failures and tool errors by plugin version", async () => {
+    const old = { plugin: "0.4.4", runs: 2, failures: { http_400: 1, timeout: 2 } };
+    const fixed = { plugin: "0.4.7", runs: 3, applies: 1 };
+    for (const install of crowd(MIN_INSTALLS)) {
+      await send(ping2(install, "2026-10-15", { ...old, tools: { run_processing: 4, list_layers: 1 }, tool_errors: { run_processing: 2 } }));
+      await send(ping2(install, "2026-10-16", { ...fixed, tools: { run_processing: 3 } }));
+    }
+    // One more install on the new version: it loaded the plugin and never ran, and its tool stays unpublished.
+    await send(ping2(INSTALLS.a, "2026-10-16", { ...fixed, runs: 0, applies: 0, tools: { acme_tool: 0 } }));
+    await send(ping2(INSTALLS.b, "2026-09-01", old), noon("2026-09-01"));
+    const { versions, plugin } = JSON.parse((await stats()).text);
+    assert.deepEqual(Object.keys(versions), ["0.4.7", "0.4.4"]);
+    assert.deepEqual(versions["0.4.4"], {
+      installs: 5,
+      ran: 5,
+      requests: 10,
+      applies: 0,
+      agent_failures: 5,
+      user_failures: 10,
+      tool_calls: 25,
+      tool_errors: 10,
+      tools: { run_processing: { errors: 10, calls: 20 }, list_layers: { errors: 0, calls: 5 } },
+    });
+    assert.deepEqual(versions["0.4.7"], {
+      installs: 6,
+      ran: 5,
+      requests: 15,
+      applies: 5,
+      agent_failures: 0,
+      user_failures: 0,
+      tool_calls: 15,
+      tool_errors: 0,
+      tools: { run_processing: { errors: 0, calls: 15 } },
+    });
+    assert.deepEqual(Object.keys(versions), Object.keys(plugin));
+  });
+
   it("caps a tool's errors at its calls, also in rows stored before the check", async () => {
     for (const install of crowd(MIN_INSTALLS)) {
       await send(ping2(install, "2026-10-17", { tools: { run_python: 2 }, tool_errors: { run_python: 1 } }));
@@ -596,6 +633,7 @@ describe("usage worker", () => {
     await send(ping2(INSTALLS.a, "2026-10-17", { tools: { acme_tool: 0 }, skills: { acme_parcels: 0 } }));
     let body = JSON.parse((await stats()).text);
     for (const facet of ["qgis", "locale", "skills", "tools", "tool_errors"]) assert.deepEqual(body[facet], {}, facet);
+    assert.deepEqual(body.versions["0.4.0"].tools, {});
 
     await send(ping2(INSTALLS.b, "2026-10-17", rare));
     body = JSON.parse((await stats(new Date(NOW.getTime() + 61 * MINUTE))).text);
@@ -604,6 +642,10 @@ describe("usage worker", () => {
     assert.equal(body.skills.acme_parcels, 5);
     assert.equal(body.tools.acme_tool, 15);
     assert.deepEqual(body.tool_errors, { run_python: { errors: 5, calls: 10 } });
+    assert.deepEqual(body.versions["0.4.0"].tools, {
+      acme_tool: { errors: 0, calls: 15 },
+      run_python: { errors: 5, calls: 10 },
+    });
   });
 
   it("serves the hourly snapshot until it expires", async () => {

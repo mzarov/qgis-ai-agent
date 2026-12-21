@@ -57,6 +57,7 @@
   };
   const DOWNLOAD_CHARTS = new Set(["downloads"]);
   const TOP_BARS = 15;
+  const TOP_VERSION_TOOLS = 5;
   const RESIZE_DELAY_MS = 150;
 
   const MIN_WIDTH = 160;
@@ -366,6 +367,21 @@
     return chart;
   }
 
+  // Each entry is a label, a part and its whole; the bar is the share and its text names both counts.
+  function rateChart(figure, entries) {
+    const rates = entries.map(([, part, of]) => part / of);
+    const text = (rate, i) => filled(figure.dataset.format, [percent.format(rate), count(entries[i][1]), count(entries[i][2])]);
+    return barChart(figure, entries.map(([label], i) => [label, rates[i]]), {
+      text,
+      brief: (rate) => percent.format(rate),
+      max: Math.max(...rates) || 1,
+    });
+  }
+
+  function newestFirst(a, b) {
+    return b.localeCompare(a, undefined, { numeric: true });
+  }
+
   function ranked(counts) {
     return Object.entries(counts || {})
       .filter(([, value]) => Number.isFinite(value))
@@ -520,16 +536,60 @@
       .sort((a, b) => b[2] - a[2] || a[0].localeCompare(b[0]))
       .slice(0, TOP_BARS);
     if (!rows.length) return {};
-    const rates = rows.map(([, , runs, failed]) => failed / runs);
-    const text = (rate, i) => filled(figure.dataset.format, [percent.format(rate), whole.format(rows[i][3]), whole.format(rows[i][2])]);
     return {
-      chart: barChart(figure, rows.map((row, i) => [row[0], rates[i]]), {
-        text,
-        brief: (rate) => percent.format(rate),
-        max: Math.max(...rates) || 1,
-      }),
-      rows: rows.map((row, i) => [...row, percent.format(rates[i])]),
+      chart: rateChart(figure, rows.map(([family, , runs, failed]) => [family, failed, runs])),
+      rows: rows.map((row) => [...row, share(row[3], row[2])]),
       headers: [figure.dataset.key, figure.dataset.installs, figure.dataset.runs, figure.dataset.failed, figure.dataset.rate],
+    };
+  }
+
+  function versions(figure, stats) {
+    const rows = Object.entries(stats.versions || {})
+      .map(([version, counts]) => {
+        const calls = number(counts?.tool_calls);
+        return {
+          version,
+          calls,
+          errors: Math.min(number(counts?.tool_errors), calls),
+          cells: ["installs", "ran", "requests", "agent_failures", "user_failures"].map((key) => number(counts?.[key])),
+        };
+      })
+      .filter((row) => row.calls > 0)
+      .sort((a, b) => newestFirst(a.version, b.version))
+      .slice(0, TOP_BARS);
+    if (!rows.length) return {};
+    const data = figure.dataset;
+    return {
+      chart: rateChart(figure, rows.map((row) => [row.version, row.errors, row.calls])),
+      rows: rows.map((row) => [row.version, ...row.cells, row.calls, row.errors, share(row.errors, row.calls)]),
+      headers: [data.key, data.installs, data.ran, data.requests, data.agent, data.user, data.calls, data.value, data.rate],
+    };
+  }
+
+  function versionTools(figure, stats) {
+    const cells = Object.entries(stats.versions || {})
+      .flatMap(([version, counts]) =>
+        Object.entries(counts?.tools || {}).map(([tool, cell]) => {
+          const calls = number(cell?.calls);
+          return { version, tool, calls, errors: Math.min(number(cell?.errors), calls) };
+        }),
+      )
+      .filter((cell) => cell.calls > 0);
+    const errors = new Map();
+    for (const cell of cells) errors.set(cell.tool, (errors.get(cell.tool) || 0) + cell.errors);
+    const top = ranked(Object.fromEntries(errors))
+      .filter(([, count]) => count > 0)
+      .slice(0, TOP_VERSION_TOOLS)
+      .map(([tool]) => tool);
+    const rows = cells
+      .filter((cell) => top.includes(cell.tool))
+      .sort((a, b) => top.indexOf(a.tool) - top.indexOf(b.tool) || newestFirst(a.version, b.version));
+    if (!rows.length) return {};
+    const data = figure.dataset;
+    return {
+      chart: rateChart(figure, rows.map((cell) => [`${cell.tool}, ${cell.version}`, cell.errors, cell.calls])),
+      rows: rows.map((cell) => [cell.tool, cell.version, cell.errors, cell.calls, share(cell.errors, cell.calls)]),
+      headers: [data.key, data.version, data.value, data.calls, data.rate],
     };
   }
 
@@ -599,6 +659,8 @@
     ["families", families],
     ["tool_errors", toolErrors],
     ["tool_reasons", toolReasons],
+    ["versions", versions],
+    ["version_tools", versionTools],
     ...Object.keys(BUCKETS).map((kind) => [kind, buckets]),
   ]);
 
