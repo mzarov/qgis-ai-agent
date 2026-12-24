@@ -10,7 +10,7 @@ from qgis.PyQt.QtWidgets import QDialog
 from ai_agent.config import geocoder as geocoder_config
 from ai_agent.core import settings
 from ai_agent.core.llm import (
-    anthropic_stream,
+    exchange,
     probe_worker,
     providers,
     transport,
@@ -376,7 +376,7 @@ class ProbeTest(unittest.TestCase):
 
     def test_anthropic_probe_builds_and_parses_anthropic_messages(self):
         seen = {}
-        saved = anthropic_stream.post_json
+        saved = exchange.post_json
 
         def fake_post(endpoint, headers, body, timeout, verify_override, feedback):
             seen.update(endpoint=endpoint, headers=headers, body=body, timeout=timeout)
@@ -386,8 +386,8 @@ class ProbeTest(unittest.TestCase):
                 "usage": {"input_tokens": 4, "output_tokens": 1},
             }
 
-        anthropic_stream.post_json = fake_post
-        self.addCleanup(lambda: setattr(anthropic_stream, "post_json", saved))
+        exchange.post_json = fake_post
+        self.addCleanup(lambda: setattr(exchange, "post_json", saved))
         ok, message = settings_probe.probe(
             {
                 "url_override": "https://api.anthropic.com/v1",

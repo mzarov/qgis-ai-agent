@@ -27,6 +27,7 @@ LIST_UNREACHABLE = tr("Could not reach the server to list its models.")
 LIST_MISSING = tr("The server answered {0} instead of a model list.")
 KNOWN_WINDOWS = (
     ("gpt-6-luna", 922_000),
+    ("gpt-6.3-astra", 922_000),
     ("gpt-4.1", 1_047_576),
     ("gpt-5", 400_000),
     ("gpt-4o", 128_000),

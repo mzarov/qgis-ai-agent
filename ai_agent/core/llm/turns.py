@@ -29,6 +29,8 @@ class ModelTurn:
     output_tokens: int = 0
     thinking: str = ""
     thinking_blocks: list[dict[str, Any]] = field(default_factory=list)
+    # Apart from thinking_blocks: a chat may switch models, and neither API takes the other's items.
+    response_items: list[dict[str, Any]] = field(default_factory=list)
 
 
 ANTHROPIC_INPUT_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")

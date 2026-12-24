@@ -153,7 +153,7 @@ class FoldingTest(unittest.TestCase):
 
 class ExchangeTest(unittest.TestCase):
     def setUp(self):
-        import ai_agent.core.llm.anthropic_stream as module
+        import ai_agent.core.llm.exchange as module
 
         self.module = module
         self.saved = (
@@ -252,7 +252,7 @@ class ExchangeTest(unittest.TestCase):
 
 class CallAnthropicTest(unittest.TestCase):
     def setUp(self):
-        import ai_agent.core.llm.anthropic_stream as stream_module
+        import ai_agent.core.llm.exchange as stream_module
 
         self.stream_module = stream_module
         self.saved_stream = (stream_module.post_stream, stream_module.get_supports_streaming)

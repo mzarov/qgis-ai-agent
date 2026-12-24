@@ -225,6 +225,7 @@ class StreamingDispatchTest(unittest.TestCase):
             "set": transport.set_supports_streaming,
             "tools": transport.set_supports_tools,
             "supports_tools": transport.get_supports_tools,
+            "needs_responses": transport.get_needs_responses,
             "chat": transport.post_chat_completion,
             "build": transport.build_request,
         }
@@ -233,6 +234,7 @@ class StreamingDispatchTest(unittest.TestCase):
         transport.set_supports_streaming = lambda url, value, model=None, dialect=None: self.flags.append(value)
         transport.set_supports_tools = lambda url, value, model=None, dialect=None: None
         transport.get_supports_tools = lambda url, model=None, dialect=None: None
+        transport.get_needs_responses = lambda *scope: None
         transport.build_request = lambda *args: ("https://api.example/v1/chat/completions", {}, "model-x")
         transport.post_chat_completion = lambda *args, **kwargs: {"choices": [{"message": {"content": "not streamed"}}]}
 
@@ -242,6 +244,7 @@ class StreamingDispatchTest(unittest.TestCase):
         transport.set_supports_streaming = self.saved["set"]
         transport.set_supports_tools = self.saved["tools"]
         transport.get_supports_tools = self.saved["supports_tools"]
+        transport.get_needs_responses = self.saved["needs_responses"]
         transport.post_chat_completion = self.saved["chat"]
         transport.build_request = self.saved["build"]
 
@@ -363,6 +366,7 @@ class ToolLessStreamingTest(unittest.TestCase):
             ("build_request", lambda *args: ("http://localhost:11434/v1/chat/completions", {}, "gemma2:2b")),
             ("get_supports_streaming", lambda *args: None),
             ("set_supports_streaming", lambda url, value, *args: self.streaming_flags.append(value)),
+            ("get_needs_responses", lambda *args: None),
             ("get_supports_tools", lambda *args: self.supports_tools),
             ("set_supports_tools", lambda url, value, *args: self.tools_flags.append(value)),
             ("get_reasoning_enabled", lambda: False),
@@ -434,6 +438,7 @@ class ReasoningOpenedInPromptTest(unittest.TestCase):
             ("post_stream", streaming(*self.REPLY)),
             ("build_request", lambda *args: ("http://localhost:11434/v1/chat/completions", {}, "r1")),
             ("get_supports_streaming", lambda *args: True),
+            ("get_needs_responses", lambda *args: None),
             ("get_supports_tools", lambda *args: True),
             ("get_reasoning_enabled", lambda: False),
             ("_OPENED_IN_PROMPT", set()),

@@ -4,7 +4,7 @@ from enum import StrEnum
 from typing import Any, Literal, TypedDict
 
 from ai_agent.core.llm.anthropic import THINKING_KEY
-from ai_agent.core.llm.reasoning import REASONING_KEY
+from ai_agent.core.llm.reasoning import REASONING_KEY, RESPONSE_ITEMS_KEY
 from ai_agent.core.llm.turns import PROTOCOL_NATIVE, ModelTurn, ToolCall
 
 MAX_RESULT_CHARS = 4000
@@ -216,6 +216,8 @@ class Transcript:
             message["tool_calls"] = [cls._render_call(call) for call in turn.tool_calls]
         if turn.thinking_blocks:
             message[THINKING_KEY] = turn.thinking_blocks
+        if turn.response_items:
+            message[RESPONSE_ITEMS_KEY] = turn.response_items
         if turn.thinking:
             message[REASONING_KEY] = turn.thinking
         return message
