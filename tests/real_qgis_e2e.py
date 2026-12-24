@@ -37,6 +37,7 @@ from ai_agent.ui.question import QuestionCard
 from ai_agent.ui.transitions import LeavingFeed
 
 MODEL = "scripted-model"
+FUNCTIONS_REFUSED = "On this model, function tools conflict with the default 'reasoning_effort' in Chat Completions."
 SIZES_FILE = "request_sizes.json"
 SCRIPTED_CEILINGS = token_ceilings.load()[token_ceilings.SCRIPTED_KIND]
 CAFES = (
@@ -233,9 +234,8 @@ class JsonProtocolScenario(ScenarioCase):
             return say(json.dumps({"tool_calls": [{"name": name, "arguments": arguments}]}))
 
         self.model.script(
-            fail(
-                400, "On this model, function tools conflict with the default 'reasoning_effort' in Chat Completions."
-            ),
+            fail(400, FUNCTIONS_REFUSED),
+            fail(404, "Not Found"),
             say("Which protocol?"),
             json_call("load_skill", names=["style"]),
             json_call("set_opacity", layer_name="districts", opacity=0.5),
@@ -246,7 +246,29 @@ class JsonProtocolScenario(ScenarioCase):
         self.apply()
         self.assertAlmostEqual(self.layer("districts").opacity(), 0.5)
         self.assertTrue(self.model.tool_names(0))
-        self.assertEqual([self.model.tool_names(index) for index in range(1, len(self.model.requests))], [[]] * 4)
+        self.assertEqual([self.model.tool_names(index) for index in range(2, len(self.model.requests))], [[]] * 4)
+
+
+class ResponsesScenario(ScenarioCase):
+    def test_a_model_that_calls_functions_only_over_responses_works_there(self) -> None:
+        thinking = Turn(reasoning="Style first.", encrypted="sealed", calls=[("load_skill", {"names": ["style"]})])
+        self.model.script(
+            fail(400, FUNCTIONS_REFUSED),
+            thinking,
+            call("set_opacity", layer_name="districts", opacity=0.5),
+            say("Districts will be half transparent."),
+        )
+        self.ask("Make districts half transparent")
+        self.assertEqual(self.dock.conversation.findChildren(FailureCard), [], "the refusal ended the run")
+        self.assertEqual(self.last(), "Districts will be half transparent.")
+        self.apply()
+        self.assertAlmostEqual(self.layer("districts").opacity(), 0.5)
+        self.assertEqual(
+            [path.rsplit("/", 1)[-1] for path in self.model.paths],
+            ["completions", "responses", "responses", "responses"],
+        )
+        self.assertIn("sealed", self.model.sent_text(2), "the reasoning did not go back with the tool result")
+        self.assertIn("function_call_output", self.model.sent_text(2))
 
 
 class StopScenario(ScenarioCase):

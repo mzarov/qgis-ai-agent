@@ -45,8 +45,11 @@ UI signal → CoreOrchestrator → AgentLoop.start()
    system prompt outside the message list). Picked from the address, with a
    manual override in the settings. Inside the openai dialect the transport
    tries native `tool_calls`, falls back to the JSON protocol on refusal and
-   remembers the choice in `QgsSettings` under a hash of the URL. All paths
-   normalise into `ModelTurn` — the loop does not know which one worked.
+   remembers the choice in `QgsSettings` under a hash of the URL. A model that
+   refuses functions beside reasoning moves to `/responses`
+   (`llm/responses.py`, always `store: false`) first; JSON is for a server
+   without that path. All paths normalise into `ModelTurn` — the loop does not
+   know which one worked.
    Never add provider SDKs: a dialect is a shape of HTTP, not a library.
    The user's extra headers (`llm/extra_headers.py`, Settings → Advanced) ride
    on every model request through `build_request`; the transport's own headers
@@ -102,7 +105,9 @@ UI signal → CoreOrchestrator → AgentLoop.start()
    thinking mode with tools 400s without `reasoning_content` on every earlier
    assistant message. The transcript hands the text over under
    `reasoning.REASONING_KEY`; `wire_messages` renames it for DeepSeek and strips
-   it everywhere else.
+   it everywhere else. Responses items travel in a field of their own
+   (`ModelTurn.response_items`), never in `thinking_blocks`: a chat may switch
+   models, and each API refuses the other's blocks.
    The Reasoning switch picks the request parameter from the host
    (`llm/reasoning.py`); a refusal is retried once without it and remembered
    as `supports_thinking = false`, checked before the streaming and tools

@@ -9,6 +9,7 @@ ANTHROPIC_HOSTS = ("api.anthropic.com",)
 ANTHROPIC_VERSION = "2023-06-01"
 ANTHROPIC_PATH = "/messages"
 OPENAI_PATH = "/chat/completions"
+RESPONSES_PATH = "/responses"
 OPENROUTER_HOSTS = ("openrouter.ai",)
 REFERER = "https://github.com/mzarov/qgis-ai-agent"
 TITLE = "AI Agent"

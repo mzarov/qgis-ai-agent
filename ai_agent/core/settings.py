@@ -295,7 +295,14 @@ def set_context_window(tokens: int) -> None:
     _write_count("context_window", tokens)
 
 
-CAPABILITIES = ("supports_images", "supports_thinking", "supports_streaming", "supports_tools", "context_detected")
+CAPABILITIES = (
+    "supports_images",
+    "supports_thinking",
+    "supports_streaming",
+    "supports_tools",
+    "needs_responses",
+    "context_detected",
+)
 
 
 def get_supports_images(url: str, model: str | None = None, dialect: str | None = None) -> bool | None:
@@ -328,6 +335,14 @@ def get_supports_tools(url: str, model: str | None = None, dialect: str | None =
 
 def set_supports_tools(url: str, value: bool, model: str | None = None, dialect: str | None = None) -> None:
     _write_capability("supports_tools", value, url, model, dialect)
+
+
+def get_needs_responses(url: str, model: str | None = None, dialect: str | None = None) -> bool | None:
+    return _read_capability("needs_responses", url, model, dialect)
+
+
+def set_needs_responses(url: str, value: bool, model: str | None = None, dialect: str | None = None) -> None:
+    _write_capability("needs_responses", value, url, model, dialect)
 
 
 def get_detected_context_window(url: str, model: str | None = None, dialect: str | None = None) -> int:

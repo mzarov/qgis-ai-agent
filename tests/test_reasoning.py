@@ -162,6 +162,7 @@ class ReasoningDispatchTest(unittest.TestCase):
             "get_reasoning_enabled": lambda: True,
             "get_supports_thinking": lambda *scope: self.supports_thinking,
             "set_supports_thinking": self._remember,
+            "get_needs_responses": lambda *scope: None,
             "get_supports_tools": lambda *scope: True,
             "set_supports_tools": lambda *args: self.fail("tools must not be switched off"),
             "get_supports_streaming": lambda *scope: True,
@@ -247,6 +248,7 @@ class ReasoningDispatchTest(unittest.TestCase):
             mock.patch.object(transport, "get_model", lambda: model),
             mock.patch.object(transport, "get_reasoning_enabled", lambda: reasoning),
             mock.patch.object(transport, "get_supports_tools", lambda *scope: None),
+            mock.patch.object(transport, "get_needs_responses", lambda *scope: False),
             mock.patch.object(
                 transport, "set_supports_tools", lambda url, value, *scope: remembered_tools.append(value)
             ),

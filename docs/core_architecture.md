@@ -202,10 +202,18 @@ provider SDKs.
 
 `core/llm/transport.py` tries native function calling first. If the endpoint
 rejects the `tools` parameter, it switches to a JSON-in-prompt protocol and
-remembers that for the endpoint. Both paths produce the same `ModelTurn`.
+remembers that for the endpoint. All paths produce the same `ModelTurn`.
 Streaming, images and reasoning follow the same rule: try, and remember a
 refusal per endpoint. A refusal is told apart from an outage, so a 401 or 429
 never switches a feature off.
+
+Some OpenAI models call functions only through the Responses API. They answer
+Chat Completions with an error about functions and `reasoning_effort`. The
+plugin then repeats the request at `/responses` (`llm/responses.py`) and
+remembers it for the model; a server without that path gets the JSON protocol.
+Requests go with `store: false`, so OpenAI does not keep the answers for later
+retrieval, and the encrypted reasoning is sent back with the tool results.
+Requests without tools stay on Chat Completions.
 
 All HTTP stays on the QGIS network stack, so QGIS proxy and authentication
 settings apply. Ordinary calls use `QgsBlockingNetworkRequest` and streaming
@@ -246,9 +254,8 @@ checks, so a complaint about `reasoning_effort` never turns streaming off.
 `gpt-6-luna` is the exception in the other direction: it reasons by default, and
 OpenAI's Chat Completions lets it call functions only with
 `reasoning_effort: "none"`. A request to it carries that value whenever it
-holds tools or the switch is off. `gpt-6.3-astra` accepts no `none` and refuses
-functions while it reasons: that answer counts as a tools refusal, so the run
-goes on over the JSON protocol.
+holds tools or the switch is off. `gpt-6.3-astra` accepts no `none`, so its runs
+go through the Responses API.
 
 ## Conversations
 

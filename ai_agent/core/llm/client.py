@@ -11,6 +11,7 @@ from ai_agent.core.llm import extra_headers
 from ai_agent.core.llm.dialects import (
     ANTHROPIC_PATH,
     OPENAI_PATH,
+    RESPONSES_PATH,
     headers_for,
     host_of,
     is_loopback_host,
@@ -60,9 +61,12 @@ ERROR_STATUS = {
     "api_error": 500,
     "timeout_error": 504,
     "overloaded_error": 529,
+    "invalid_prompt": 400,
+    "rate_limit_exceeded": 429,
+    "server_error": 500,
 }
 DEFAULT_ERROR_STATUS = 502
-REQUEST_PATHS = (OPENAI_PATH, ANTHROPIC_PATH)
+REQUEST_PATHS = (OPENAI_PATH, ANTHROPIC_PATH, RESPONSES_PATH)
 # QNetworkReply::NetworkError by number: the statistics count the cause, the Qt text stays on the machine.
 LINK_CAUSES = {1: "refused", 2: "closed", 3: "dns", 4: "timeout", 5: "aborted", 6: "ssl"}
 PROXY_ERRORS = range(101, 200)
@@ -231,6 +235,7 @@ def build_request(
     model_override: str | None = None,
     dialect_override: str | None = None,
     extra_headers_override: str | None = None,
+    path: str = "",
 ) -> tuple[str, dict[str, str], str]:
     url = resolve_endpoint(url_override)
     chosen = dialect_override if dialect_override is not None else get_dialect()
@@ -245,7 +250,7 @@ def build_request(
     # The user's headers come first: whatever the transport sets itself always wins.
     headers = {**extra_headers.lenient(extra), **headers_for(dialect, key, auth_type, url)}
     model = (model_override if model_override is not None else get_model()) or ""
-    return _with_path(url, path_for(dialect)), headers, model
+    return _with_path(url, path or path_for(dialect)), headers, model
 
 
 def _with_path(url: str, path: str) -> str:

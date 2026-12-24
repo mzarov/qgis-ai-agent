@@ -18,6 +18,7 @@ class Turn:
     status: int = 200
     error: str = ""
     chunk_delay: float = 0.0
+    encrypted: str = ""
 
 
 def say(text: str, chunk_delay: float = 0.0) -> Turn:
@@ -44,6 +45,7 @@ class ScriptedModel:
     def __init__(self) -> None:
         self.turns: deque[Turn] = deque()
         self.requests: list[dict[str, Any]] = []
+        self.paths: list[str] = []
         self.unexpected: list[str] = []
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), _handler_for(self))
         self._server.daemon_threads = True
@@ -64,8 +66,9 @@ class ScriptedModel:
     def script(self, *turns: Turn) -> None:
         self.turns.extend(turns)
 
-    def take(self, body: dict[str, Any]) -> Turn | None:
+    def take(self, body: dict[str, Any], path: str = "") -> Turn | None:
         self.requests.append(body)
+        self.paths.append(path)
         if not self.turns:
             self.unexpected.append(json.dumps(body.get("messages", [])[-1:], ensure_ascii=False)[:500])
             return None
@@ -73,10 +76,11 @@ class ScriptedModel:
 
     def tool_names(self, request_index: int = -1) -> list[str]:
         tools = self.requests[request_index].get("tools") or []
-        return [tool.get("function", {}).get("name", "") for tool in tools]
+        return [tool.get("name") or tool.get("function", {}).get("name", "") for tool in tools]
 
     def sent_text(self, request_index: int = -1) -> str:
-        return json.dumps(self.requests[request_index].get("messages", []), ensure_ascii=False)
+        body = self.requests[request_index]
+        return json.dumps(body.get("messages") or body.get("input") or [], ensure_ascii=False)
 
 
 def _handler_for(model: ScriptedModel) -> type[BaseHTTPRequestHandler]:
@@ -89,7 +93,7 @@ def _handler_for(model: ScriptedModel) -> type[BaseHTTPRequestHandler]:
                 body = json.loads(raw or b"{}")
             except ValueError:
                 body = {}
-            turn = model.take(body)
+            turn = model.take(body, self.path)
             if turn is None:
                 self._json(500, {"error": {"message": "No scripted turn left for this request."}})
             elif turn.status != 200:
@@ -113,7 +117,8 @@ def _handler_for(model: ScriptedModel) -> type[BaseHTTPRequestHandler]:
             self.send_header("Connection", "close")
             self.end_headers()
             try:
-                for chunk in _stream_events(turn):
+                events = _response_events if self.path.endswith("/responses") else _stream_events
+                for chunk in events(turn):
                     self.wfile.write(chunk)
                     self.wfile.flush()
                     if turn.chunk_delay:
@@ -156,6 +161,27 @@ def _stream_events(turn: Turn) -> list[bytes]:
     events.append(_event({"choices": [], "usage": USAGE}))
     events.append(b"data: [DONE]\n\n")
     return events
+
+
+def _response_events(turn: Turn) -> list[bytes]:
+    output: list[dict[str, Any]] = []
+    events: list[dict[str, Any]] = []
+    if turn.reasoning:
+        summary = [{"type": "summary_text", "text": turn.reasoning}]
+        output.append({"type": "reasoning", "id": "rs_1", "summary": summary, "encrypted_content": turn.encrypted})
+        events.append({"type": "response.reasoning_summary_text.delta", "summary_index": 0, "delta": turn.reasoning})
+    if turn.text:
+        part = {"type": "output_text", "text": turn.text, "annotations": []}
+        output.append({"type": "message", "id": "msg_1", "role": "assistant", "content": [part]})
+        for start in range(0, len(turn.text), CHUNK_CHARS):
+            events.append({"type": "response.output_text.delta", "delta": turn.text[start : start + CHUNK_CHARS]})
+    for index, (name, arguments) in enumerate(turn.calls):
+        item = {"type": "function_call", "id": f"fc_{index}", "call_id": f"call_{index}_{name}", "name": name}
+        output.append({**item, "arguments": json.dumps(arguments, ensure_ascii=False)})
+        events.append({"type": "response.output_item.added", "output_index": len(output) - 1, "item": item})
+    usage = {"input_tokens": USAGE["prompt_tokens"], "output_tokens": USAGE["completion_tokens"]}
+    closing = {"status": "completed", "error": None, "output": output, "usage": usage}
+    return [_event(event) for event in [*events, {"type": "response.completed", "response": closing}]]
 
 
 def _completion(turn: Turn) -> dict[str, Any]:

@@ -33,7 +33,11 @@ FEATURE_PARAMETERS = {
 }
 VALUE_REFUSALS = {"thinking": r"must be one of|invalid value|not a valid"}
 # Some OpenAI models refuse functions in Chat Completions while they reason, and cannot stop reasoning.
-TOOLS_AGAINST_REASONING = re.compile(r"\btools? conflicts? with\b.{0,40}\breasoning", re.IGNORECASE | re.DOTALL)
+TOOLS_AGAINST_REASONING = re.compile(
+    r"\btools? conflicts? with\b.{0,40}\breasoning|\btools? with reasoning.{0,120}/responses", re.IGNORECASE | re.DOTALL
+)
+# The key and the model have just passed Chat Completions, so these speak about the other path.
+NO_SUCH_API_STATUSES = (400, 401, 403, 404, 405, 422, 501)
 NEARBY = 60
 
 
@@ -66,9 +70,15 @@ def overflows_context(err: ApiResponseError) -> bool:
 
 
 def tools_unsupported(err: ApiResponseError) -> bool:
-    if refuses(err, "tools"):
-        return True
+    return refuses(err, "tools") or tools_need_responses(err)
+
+
+def tools_need_responses(err: ApiResponseError) -> bool:
     return err.status_code in UNSUPPORTED_STATUS_CODES and bool(TOOLS_AGAINST_REASONING.search(err.body or ""))
+
+
+def lacks_responses(err: ApiResponseError) -> bool:
+    return err.status_code in NO_SUCH_API_STATUSES and not NEVER_A_REFUSAL.search(err.body or "")
 
 
 def thinking_unsupported(err: ApiResponseError) -> bool:

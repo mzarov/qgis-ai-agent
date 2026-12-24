@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from typing import Any
 
-from ai_agent.core.llm import anthropic
+from ai_agent.core.llm import anthropic, responses
 from ai_agent.core.llm.anthropic_stream import AnthropicExchange
 from ai_agent.core.llm.client import (
     ApiResponseError,
@@ -11,15 +11,17 @@ from ai_agent.core.llm.client import (
     post_chat_completion,
     resolve_endpoint,
 )
-from ai_agent.core.llm.dialects import ANTHROPIC, ANTHROPIC_HOSTS, host_of, resolve
+from ai_agent.core.llm.dialects import ANTHROPIC, ANTHROPIC_HOSTS, RESPONSES_PATH, host_of, resolve
 from ai_agent.core.llm.images import IMAGE_REJECTED_STATUS_CODES, has_images, without_images
 from ai_agent.core.llm.live import fold_live
 from ai_agent.core.llm.parser import parse_tool_arguments
 from ai_agent.core.llm.reasoning import calls_tools_unreasoned, is_deepseek, request_options, wire_messages
 from ai_agent.core.llm.refusals import (
+    lacks_responses,
     may_reject_images,
     streaming_unsupported,
     thinking_unsupported,
+    tools_need_responses,
     tools_unsupported,
 )
 from ai_agent.core.llm.retry import ChunkGuard, RetryNotice, with_retries
@@ -36,12 +38,14 @@ from ai_agent.core.llm.turns import (
 from ai_agent.core.settings import (
     get_dialect,
     get_model,
+    get_needs_responses,
     get_reasoning_enabled,
     get_supports_streaming,
     get_supports_thinking,
     get_supports_tools,
     get_thinking_budget,
     get_verify_ssl,
+    set_needs_responses,
     set_supports_images,
     set_supports_streaming,
     set_supports_thinking,
@@ -124,15 +128,25 @@ def _call_openai(
     reasoning: bool,
 ) -> ModelTurn:
     cache_url, cache_model, cache_dialect = _capability_scope(url, overrides)
-    messages = wire_messages(messages, url, reasoning)
+    wired = wire_messages(messages, url, reasoning)
+    needs_responses = get_needs_responses(cache_url, cache_model, cache_dialect)
     supports_tools = get_supports_tools(cache_url, cache_model, cache_dialect)
 
+    def over_responses() -> ModelTurn:
+        return _call_responses(messages, tool_schemas, overrides, timeout, url, on_chunk, on_thinking, reasoning)
+
     if supports_tools is not False and tool_schemas:
+        if needs_responses:
+            return over_responses()
         try:
             return _call_with_tools(
-                messages, tool_schemas, overrides, timeout, url, on_chunk, on_thinking, reasoning, supports_tools
+                wired, tool_schemas, overrides, timeout, url, on_chunk, on_thinking, reasoning, supports_tools
             )
         except ApiResponseError as err:
+            if needs_responses is None and tools_need_responses(err):
+                turn = _first_over_responses(over_responses, (cache_url, cache_model, cache_dialect), reasoning)
+                if turn is not None:
+                    return turn
             if not tools_unsupported(err) or _refuses_reasoning(err, _sends_reasoning(url, overrides, reasoning)):
                 raise
             set_supports_tools(cache_url, False, cache_model, cache_dialect)
@@ -140,18 +154,56 @@ def _call_openai(
     # Tools listed in the prompt make the reply a JSON object: parsed as the protocol, never shown as a draft.
     parse = parse_json_turn if tool_schemas else parse_native_turn
     streamed = _try_streaming(
-        messages, [], overrides, timeout, url, on_chunk, on_thinking, reasoning, parse, live=not tool_schemas
+        wired, [], overrides, timeout, url, on_chunk, on_thinking, reasoning, parse, live=not tool_schemas
     )
     if streamed is not None:
         return streamed
     return parse(
         post_chat_completion(
-            messages,
+            wired,
             extra_body=_openai_options(url, reasoning=reasoning, model=_reasoning_model(url, overrides)),
             timeout=blocking_timeout(timeout),
             **overrides,
         )
     )
+
+
+def _first_over_responses(
+    call: Callable[[], ModelTurn], scope: tuple[str, str, str], reasoning: bool
+) -> ModelTurn | None:
+    url, model, dialect = scope
+    try:
+        turn = call()
+    except ApiResponseError as err:
+        if _refuses_reasoning(err, reasoning) or not lacks_responses(err):
+            raise
+        set_needs_responses(url, False, model, dialect)
+        return None
+    set_needs_responses(url, True, model, dialect)
+    return turn
+
+
+def _call_responses(
+    messages: list[dict[str, Any]],
+    tool_schemas: list[dict[str, Any]],
+    overrides: dict[str, Any],
+    timeout: int,
+    url: str,
+    on_chunk: Callable[[str], None] | None,
+    on_thinking: Callable[[str], None] | None,
+    reasoning: bool,
+) -> ModelTurn:
+    endpoint, headers, model = build_request(
+        overrides.get("url_override"),
+        overrides.get("key_override"),
+        overrides.get("auth_type_override"),
+        overrides.get("model_override"),
+        overrides.get("dialect_override"),
+        overrides.get("extra_headers_override"),
+        RESPONSES_PATH,
+    )
+    exchange = responses.ResponsesExchange(endpoint, headers, timeout, url, overrides, on_chunk, on_thinking)
+    return responses.parse_turn(exchange.send(responses.build_body(messages, tool_schemas, model, reasoning)))
 
 
 def _call_with_tools(
