@@ -3,6 +3,7 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 from ai_agent.core.llm.client import build_network_request, build_request, resolve_endpoint
+from ai_agent.core.llm.dialects import ANTHROPIC_VERSION_HEADER
 from ai_agent.core.settings import get_context_window, get_detected_context_window
 from ai_agent.i18n import tr
 from ai_agent.qgis_tools.common.network import Answer, send
@@ -13,13 +14,21 @@ DETECT_TIMEOUT = 5
 OLLAMA_PORT = 11434
 LMSTUDIO_PORT = 1234
 # LM Studio reports the model's maximum beside the window it was loaded with: the loaded one is what answers.
-WINDOW_KEYS = ("loaded_context_length", "context_length", "max_model_len", "context_window", "max_context_length")
+WINDOW_KEYS = (
+    "loaded_context_length",
+    "context_length",
+    "max_model_len",
+    "context_window",
+    "max_context_length",
+    "max_input_tokens",
+)
 # A first request is about 4 000 tokens, and every loaded skill adds its rules and tool schemas.
 WORKABLE_WINDOW = 16_000
 WORKABLE_WINDOW_LABEL = f"{WORKABLE_WINDOW:,}".replace(",", " ")
 LISTING_KEYS = ("data", "models")
 NAME_KEYS = ("id", "name", "model")
 MAX_LISTED = 2000
+ANTHROPIC_PAGE = 1000
 MAX_NAME_CHARS = 200
 REFUSED_STATUSES = (401, 403)
 LIST_REFUSED = tr("The server refused the key, so it did not list its models.")
@@ -33,10 +42,21 @@ KNOWN_WINDOWS = (
     ("gpt-4o", 128_000),
     ("o3", 200_000),
     ("o4", 200_000),
+    ("claude-fable", 1_000_000),
+    ("claude-mythos", 1_000_000),
+    ("claude-opus-5", 1_000_000),
+    ("claude-sonnet-5", 1_000_000),
+    ("claude-haiku-5", 1_000_000),
+    ("claude-opus-4-8", 1_000_000),
+    ("claude-opus-4-7", 1_000_000),
+    ("claude-opus-4-6", 1_000_000),
+    ("claude-sonnet-4-6", 1_000_000),
     ("claude", 200_000),
     ("gemini", 1_048_576),
     ("kimi", 262_144),
     ("qwen", 131_072),
+    ("deepseek-flash", 1_000_000),
+    ("deepseek-v4-pro", 1_000_000),
     ("deepseek", 128_000),
     ("glm", 128_000),
     ("llama", 128_000),
@@ -87,7 +107,9 @@ def list_models(overrides: dict[str, Any]) -> tuple[list[str], str]:
     except Exception as error:
         return [], str(error) or type(error).__name__
     try:
-        answer = _fetch(f"{base}/models", headers, overrides.get("verify_override"), overrides.get("feedback_override"))
+        answer = _fetch(
+            _models_url(base, headers), headers, overrides.get("verify_override"), overrides.get("feedback_override")
+        )
     except Exception:
         return [], LIST_UNREACHABLE
     if answer.status in REFUSED_STATUSES:
@@ -122,8 +144,13 @@ def _server(overrides: dict[str, Any]) -> tuple[str, dict[str, str], str]:
     return resolve_endpoint(overrides.get("url_override")), headers, model
 
 
+def _models_url(base: str, headers: dict[str, str]) -> str:
+    # Anthropic lists 20 models a page unless asked for more.
+    return f"{base}/models?limit={ANTHROPIC_PAGE}" if ANTHROPIC_VERSION_HEADER in headers else f"{base}/models"
+
+
 def _from_models_list(base: str, headers: dict[str, str], model: str, verify: Any, feedback: Any) -> int:
-    listing = _request(f"{base}/models", headers, verify, feedback)
+    listing = _request(_models_url(base, headers), headers, verify, feedback)
     for entry in listing.get("data") or []:
         if isinstance(entry, dict) and entry.get("id") == model:
             return _window_in(entry) or _window_in(entry.get("top_provider") or {})

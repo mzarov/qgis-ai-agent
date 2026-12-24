@@ -20,6 +20,7 @@ from ai_agent.core.llm.refusals import (
     lacks_responses,
     may_reject_images,
     streaming_unsupported,
+    thinking_bound,
     thinking_unsupported,
     tools_need_responses,
     tools_unsupported,
@@ -54,6 +55,8 @@ from ai_agent.core.settings import (
 
 # Models whose chat template opens the reasoning in the prompt: their drafts wait for the bare close tag.
 _OPENED_IN_PROMPT: set[tuple[str, str, str]] = set()
+# Models that refused earlier thinking after the tools or the state message changed: they get none of it back.
+_REFUSED_BLOCKS: set[tuple[str, str, str]] = set()
 
 
 def call_model(
@@ -249,7 +252,8 @@ def _call_anthropic(
     on_chunk: Callable[[str], None] | None = None,
     on_thinking: Callable[[str], None] | None = None,
 ) -> ModelTurn:
-    cache_url, cache_model, cache_dialect = _capability_scope(url, overrides)
+    scope = _capability_scope(url, overrides)
+    cache_url, cache_model, cache_dialect = scope
     endpoint, headers, model = build_request(
         overrides.get("url_override"),
         overrides.get("key_override"),
@@ -258,35 +262,43 @@ def _call_anthropic(
         overrides.get("dialect_override"),
         overrides.get("extra_headers_override"),
     )
-    budget = get_thinking_budget() if get_supports_thinking(cache_url, cache_model, cache_dialect) is not False else 0
     bind = anthropic.binds_thinking(model) and host_of(url) in ANTHROPIC_HOSTS
     if bind:
         headers = _with_beta(headers, anthropic.BINDING_BETA)
     exchange = AnthropicExchange(endpoint, headers, timeout, url, overrides, on_chunk, on_thinking)
-    prefix = int(overrides.get(anthropic.CACHE_PREFIX_KEY) or 0)
-
-    def body(thinking_budget: int, max_tokens: int | None = None) -> dict[str, Any]:
-        return anthropic.build_body(
+    budget = get_thinking_budget()
+    max_tokens: int | None = None
+    send_thinking = get_supports_thinking(cache_url, cache_model, cache_dialect) is not False
+    # Only Anthropic's own host is known to take `drop_block`; elsewhere a bound block fails the request.
+    replay_blocks = scope not in _REFUSED_BLOCKS and (bind or not anthropic.binds_thinking(model))
+    while True:
+        body = anthropic.build_body(
             messages,
             tool_schemas,
             model,
             max_tokens=max_tokens,
-            thinking_budget=thinking_budget,
-            cache_prefix_chars=prefix,
+            thinking_budget=budget,
+            cache_prefix_chars=int(overrides.get(anthropic.CACHE_PREFIX_KEY) or 0),
             bind_thinking=bind,
+            send_thinking=send_thinking,
+            replay_blocks=replay_blocks,
         )
-
-    try:
-        data = exchange.send(body(budget))
-    except ApiResponseError as err:
-        if _asks_for_fewer_tokens(err):
-            # Without thinking: a budget would lift max_tokens straight back over the model's limit.
-            data = exchange.send(body(0, anthropic.FALLBACK_MAX_TOKENS))
-        elif budget and thinking_unsupported(err):
-            set_supports_thinking(cache_url, False, cache_model, cache_dialect)
-            data = exchange.send(body(0))
-        else:
-            raise
+        # Each recovery below clears the condition that chose it, so none runs twice.
+        try:
+            data = exchange.send(body)
+            break
+        except ApiResponseError as err:
+            if max_tokens is None and _asks_for_fewer_tokens(err):
+                # Without thinking: a budget would lift max_tokens straight back over the model's limit.
+                budget, max_tokens = 0, anthropic.FALLBACK_MAX_TOKENS
+            elif "thinking" in body and thinking_unsupported(err):
+                send_thinking = False
+                set_supports_thinking(cache_url, False, cache_model, cache_dialect)
+            elif replay_blocks and thinking_bound(err):
+                replay_blocks = False
+                _REFUSED_BLOCKS.add(scope)
+            else:
+                raise
     text, calls, stop_reason = anthropic.parse_response(data)
     thinking, thinking_blocks = anthropic.parse_thinking(data)
     incoming, outgoing = parse_usage(data)

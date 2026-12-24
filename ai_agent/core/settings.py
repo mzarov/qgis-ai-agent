@@ -243,7 +243,11 @@ def get_thinking_budget() -> int:
     return _read_count("thinking_budget")
 
 
-def set_thinking_budget(value: int) -> None:
+def set_thinking_budget(
+    value: int, url: str | None = None, model: str | None = None, dialect: str | None = None
+) -> None:
+    if value != get_thinking_budget():
+        _forget_thinking_refusal(url, model, dialect)
     _write_count("thinking_budget", value)
 
 
@@ -255,10 +259,14 @@ def set_reasoning_enabled(
     value: bool, url: str | None = None, model: str | None = None, dialect: str | None = None
 ) -> None:
     if value and not get_reasoning_enabled():
-        QgsSettings().remove(
-            f"{SETTINGS_PREFIX}/supports_thinking/{_capability_settings_key(_endpoint(url), model, dialect)}"
-        )
+        _forget_thinking_refusal(url, model, dialect)
     _write_flag("reasoning_enabled", value)
+
+
+def _forget_thinking_refusal(url: str | None, model: str | None, dialect: str | None) -> None:
+    QgsSettings().remove(
+        f"{SETTINGS_PREFIX}/supports_thinking/{_capability_settings_key(_endpoint(url), model, dialect)}"
+    )
 
 
 def get_custom_instructions() -> str:

@@ -273,18 +273,24 @@ UI signal → CoreOrchestrator → AgentLoop.start()
     `describe_layer` turn for them cost far more than the line. The briefing
     stays metadata; values come from tools.
 20. **Anthropic thinking follows the model generation.** `anthropic.thinking_config`:
-    Fable, Mythos, Opus 5.5, Sonnet 5.5 and Haiku 5.5 always think (no `disabled`,
-    no `budget_tokens`);
+    Fable, Mythos, Opus and Sonnet 5.5 and 5.6 and Haiku 5.5 always think (no
+    `disabled`, no `budget_tokens`);
     the 4.6+ generation takes only `adaptive`; older models keep
     `budget_tokens`. `display: "summarized"` where the default is "omitted".
+    A server that refuses the `thinking` field, `disabled` included, is asked
+    again without it and remembered as `supports_thinking = false`: the field
+    stays out until the Reasoning switch or the thinking budget changes.
     Thinking blocks go back unchanged whenever the model may have produced
     them. Models that bind a thinking block to the exact conversation prefix
-    (Fable and Mythos 5.1 and 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) get
+    (Fable and Mythos 5.1 and 5.2, Opus and Sonnet 5.5 and 5.6, Haiku 5.5) get
     `block_binding: drop_block` with the
     `thinking-binding-controls` beta on api.anthropic.com: the state message
     and compaction edit history every turn, so a mismatched block is dropped
-    instead of failing the request. A turn cut off by `max_tokens` with tool
-    calls runs none of them and tells the model to resend.
+    instead of failing the request. On any other host they get none of their
+    earlier thinking back: all of it or none, a gap is refused. A model missing
+    from the list is found by its "bound to a different conversation" 400, asked
+    again without the blocks and remembered for the session. A turn cut off by
+    `max_tokens` with tool calls runs none of them and tells the model to resend.
 21. **The same failure twice gets a note.** `agent/repeats.py` counts failures
     by tool and error within a run; the second identical one carries a note in
     its result telling the model to change course or tell the user: a prompt

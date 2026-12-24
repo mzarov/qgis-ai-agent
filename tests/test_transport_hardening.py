@@ -232,8 +232,10 @@ class ThinkingConfigTest(unittest.TestCase):
         for model in (
             "claude-fable-5-1",
             "claude-opus-5-5",
+            "claude-opus-5-6",
             "claude-mythos-5-1",
             "claude-sonnet-5-5",
+            "claude-sonnet-5-6",
             "claude-haiku-5-5",
         ):
             for budget in (0, 4096):

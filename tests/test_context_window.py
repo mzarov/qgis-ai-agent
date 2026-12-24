@@ -6,6 +6,7 @@ from ai_agent.core.agent import compaction
 from ai_agent.core.agent.compaction import COMPACT_REQUEST, COMPACT_SYSTEM, Compactor, estimated_tokens
 from ai_agent.core.llm import context_window
 from ai_agent.core.llm.client import SetupError
+from ai_agent.core.llm.dialects import ANTHROPIC, headers_for
 from ai_agent.core.orchestrator import compacting
 from ai_agent.core.orchestrator.compacting import SessionCompaction
 from ai_agent.qgis_tools.common.network import Answer
@@ -31,9 +32,29 @@ class WindowSizeTest(unittest.TestCase):
             self.assertEqual(context_window.window_for("https://x/v1", "openai/gpt-4.1-mini"), 1_047_576)
             self.assertEqual(context_window.window_for("https://x/v1", "my-local-thing"), 128_000)
 
+    def test_the_name_tells_current_models_from_older_ones(self):
+        for model, size in (
+            ("claude-opus-5-6", 1_000_000),
+            ("claude-sonnet-5", 1_000_000),
+            ("claude-haiku-5-5", 1_000_000),
+            ("claude-fable-5-2", 1_000_000),
+            ("global.anthropic.claude-opus-4-6", 1_000_000),
+            ("claude-sonnet-4-6", 1_000_000),
+            ("claude-opus-4-5-20251101", 200_000),
+            ("claude-haiku-4-5", 200_000),
+            ("claude-sonnet-4-5", 200_000),
+            ("deepseek-flash", 1_000_000),
+            ("deepseek-v4-pro", 1_000_000),
+            ("deepseek-r1:8b", 128_000),
+            ("deepseek-chat", 128_000),
+        ):
+            with self.subTest(model=model):
+                self.assertEqual(context_window.guessed(model), size)
+
     def test_a_models_listing_entry_names_its_window_under_several_keys(self):
         self.assertEqual(context_window._window_in({"context_length": 262144}), 262144)
         self.assertEqual(context_window._window_in({"max_model_len": "32768"}), 32768)
+        self.assertEqual(context_window._window_in({"max_input_tokens": 1_000_000, "max_tokens": 128_000}), 1_000_000)
         self.assertEqual(context_window._window_in({"name": "x"}), 0)
 
     def test_auto_compaction_sits_at_ninety_percent(self):
@@ -261,7 +282,7 @@ class LoopCountsTest(unittest.TestCase):
 
 
 class DetectionTest(unittest.TestCase):
-    def detect(self, url: str, answers: dict[str, dict]) -> tuple[int, list[str]]:
+    def detect(self, url: str, answers: dict[str, dict], headers: dict | None = None) -> tuple[int, list[str]]:
         asked: list[str] = []
 
         def request(address, _headers, _verify, _feedback, _body=None):
@@ -269,7 +290,9 @@ class DetectionTest(unittest.TestCase):
             return answers.get(address, {})
 
         with (
-            mock.patch.object(context_window, "build_request", return_value=(f"{url}/chat/completions", {}, "m1")),
+            mock.patch.object(
+                context_window, "build_request", return_value=(f"{url}/chat/completions", headers or {}, "m1")
+            ),
             mock.patch.object(context_window, "_request", side_effect=request),
         ):
             return context_window.detect({"url_override": url}), asked
@@ -282,6 +305,15 @@ class DetectionTest(unittest.TestCase):
             },
         )
         self.assertEqual((found, asked), (262144, ["https://openrouter.ai/api/v1/models"]))
+
+    def test_anthropic_is_asked_for_the_whole_list_not_its_first_page(self):
+        whole = "https://api.anthropic.com/v1/models?limit=1000"
+        found, asked = self.detect(
+            "https://api.anthropic.com/v1",
+            {whole: {"data": [{"id": "m0"}, {"id": "m1", "max_input_tokens": 1_000_000}]}},
+            headers_for(ANTHROPIC, "k", "", ""),
+        )
+        self.assertEqual((found, asked), (1_000_000, [whole]))
 
     def test_ollama_answers_with_num_ctx_only(self):
         found, asked = self.detect(
@@ -328,7 +360,7 @@ class DetectionTest(unittest.TestCase):
 class ModelListingTest(unittest.TestCase):
     URL = "https://api.example.com/v1"
 
-    def listed(self, answer: Answer) -> tuple[tuple[list[str], str], list[str]]:
+    def listed(self, answer: Answer, headers: dict | None = None) -> tuple[tuple[list[str], str], list[str]]:
         asked: list[str] = []
 
         def fetch(address, _headers, _verify, _feedback, _body=None):
@@ -336,7 +368,9 @@ class ModelListingTest(unittest.TestCase):
             return answer
 
         with (
-            mock.patch.object(context_window, "build_request", return_value=(f"{self.URL}/chat/completions", {}, "")),
+            mock.patch.object(
+                context_window, "build_request", return_value=(f"{self.URL}/chat/completions", headers or {}, "")
+            ),
             mock.patch.object(context_window, "_fetch", side_effect=fetch),
         ):
             return context_window.list_models({"url_override": f"{self.URL}/"}), asked
@@ -346,6 +380,10 @@ class ModelListingTest(unittest.TestCase):
         result, asked = self.listed(Answer(status=200, body=body))
         self.assertEqual(result, (["Gemma", "qwen3"], ""))
         self.assertEqual(asked, [f"{self.URL}/models"])
+
+    def test_the_model_menu_asks_anthropic_for_the_whole_list(self):
+        _result, asked = self.listed(Answer(status=200, body=b"{}"), headers_for(ANTHROPIC, "k", "", ""))
+        self.assertEqual(asked, [f"{self.URL}/models?limit=1000"])
 
     def test_every_shape_a_server_lists_models_in_is_read(self):
         for listing, names in (
