@@ -247,8 +247,8 @@ checks, so a complaint about `reasoning_effort` never turns streaming off.
 OpenAI's Chat Completions lets it call functions only with
 `reasoning_effort: "none"`. A request to it carries that value whenever it
 holds tools or the switch is off. `gpt-6.3-astra` accepts no `none` and refuses
-functions at any effort: that answer counts as a tools refusal, so the run goes
-on over the JSON protocol.
+functions while it reasons: that answer counts as a tools refusal, so the run
+goes on over the JSON protocol.
 
 ## Conversations
 

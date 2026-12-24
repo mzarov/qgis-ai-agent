@@ -32,7 +32,7 @@ FEATURE_PARAMETERS = {
     "thinking": ("thinking", "reasoning", "reasoning_effort", "reasoningeffort"),
 }
 VALUE_REFUSALS = {"thinking": r"must be one of|invalid value|not a valid"}
-# Some OpenAI models refuse functions in Chat Completions at any reasoning effort they accept.
+# Some OpenAI models refuse functions in Chat Completions while they reason, and cannot stop reasoning.
 TOOLS_AGAINST_REASONING = re.compile(r"\btools? conflicts? with\b.{0,40}\breasoning", re.IGNORECASE | re.DOTALL)
 NEARBY = 60
 
