@@ -54,7 +54,8 @@ Never guess a method name. QGIS 4 is not the QGIS you may remember, and a
 plausible name that does not exist (`mapCanvas().rotate`, where the method is
 `setRotation`) costs a failed run and a second confirmation from the user. When
 you are not certain a method exists, read the class's page first — `fetch_url`
-from the `web` skill on `https://qgis.org/pyqgis/master/<module>/<Class>.html`.
+from the `web` skill on `https://qgis.org/pyqgis/master/<module>/<Class>.html`;
+the modules are `core`, `gui`, `analysis` and `_3d`.
 
 ## After it works
 

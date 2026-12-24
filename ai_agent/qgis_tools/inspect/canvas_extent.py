@@ -4,7 +4,7 @@ from qgis.core import QgsProject
 
 from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_FEATURE_VALUES, SAFETY_READ, BaseTool
-from ai_agent.qgis_tools.common.layers import canvas_extent, extent_dict
+from ai_agent.qgis_tools.common.layers import canvas_extent, extent_dict, to_wgs84
 
 
 class GetCanvasExtentTool(BaseTool):
@@ -22,10 +22,21 @@ class GetCanvasExtentTool(BaseTool):
         return tr("Reading the current map extent.")
 
     def execute(self, params: dict[str, Any]) -> dict[str, Any]:
+        extent = canvas_extent()
         return {
-            "extent": extent_dict(canvas_extent()),
+            "extent": extent_dict(extent),
             "project_crs": self._project_crs(),
+            **self._in_degrees(extent),
         }
+
+    @staticmethod
+    def _in_degrees(extent: Any) -> dict[str, str]:
+        # In the form every bbox parameter takes: a model that converts metres itself gets an edge wrong.
+        try:
+            edges = extent_dict(to_wgs84(extent, QgsProject.instance().crs()))
+        except Exception:
+            return {}
+        return {"bbox_wgs84": ",".join(str(edge) for edge in edges.values())} if edges else {}
 
     @staticmethod
     def _project_crs() -> str:

@@ -33,7 +33,13 @@ def plan_verification(
         )
         return None
     outcomes: list[dict[str, Any]] = [
-        {"tool": result.call.name, "ok": result.ok, "error": result.error} for result in results
+        {
+            "tool": result.call.name,
+            "ok": result.ok,
+            "error": result.error,
+            "output": str(result.payload.get("output") or "").strip(),
+        }
+        for result in results
     ]
     prompt = build_verification_prompt(outcomes, request, images=not detect_images_unsupported(overrides))
     return VerificationStart(prompt, next_round, list(loaded_skills))

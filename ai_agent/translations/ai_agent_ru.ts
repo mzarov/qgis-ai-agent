@@ -97,7 +97,7 @@
         <location filename="ai_agent/core/orchestrator/presentation.py" line="85"/>
         <location filename="ai_agent/qgis_tools/inspect/describe_layer.py" line="61"/>
         <location filename="ai_agent/qgis_tools/inspect/sample_features.py" line="56"/>
-        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="204"/>
+        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="216"/>
         <location filename="ai_agent/qgis_tools/osm/run_overpass.py" line="101"/>
         <location filename="ai_agent/qgis_tools/sql/create_sql_layer.py" line="51"/>
         <source>%n feature(s)</source>
@@ -118,7 +118,7 @@
     </message>
     <message numerus="yes">
         <location filename="ai_agent/qgis_tools/inspect/get_selection.py" line="37"/>
-        <location filename="ai_agent/qgis_tools/inspect/select_features.py" line="60"/>
+        <location filename="ai_agent/qgis_tools/inspect/select_features.py" line="62"/>
         <source>%n feature(s) selected</source>
         <translation>
             <numerusform>выбран %n объект</numerusform>
@@ -328,7 +328,7 @@
         <translation>Локальному серверу ключ не нужен.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="208"/>
+        <location filename="ai_agent/core/llm/client.py" line="214"/>
         <source>A non-local model endpoint must use HTTPS. Use an SSH tunnel to localhost for a trusted LAN server.</source>
         <translation>Нелокальная конечная точка модели должна использовать HTTPS. Для доверенного сервера в локальной сети используйте SSH-туннель на localhost.</translation>
     </message>
@@ -568,7 +568,7 @@
         <translation>Аэрофотоснимки (актуальные)</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="152"/>
+        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="161"/>
         <source>Algorithm: {0}</source>
         <translation>Алгоритм: {0}</translation>
     </message>
@@ -1161,7 +1161,7 @@
         <translation>Не удалось сжать разговор: {0}</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/context_window.py" line="26"/>
+        <location filename="ai_agent/core/llm/context_window.py" line="35"/>
         <source>Could not reach the server to list its models.</source>
         <translation>Не удалось связаться с сервером, чтобы получить список моделей.</translation>
     </message>
@@ -1171,7 +1171,7 @@
         <translation>Сервис недоступен — проверьте подключение к интернету или прокси в QGIS.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="68"/>
+        <location filename="ai_agent/core/llm/client.py" line="74"/>
         <source>Could not reach {endpoint}: {reason}. Check the address, the network and the QGIS proxy settings.</source>
         <translation>Не удалось достучаться до {endpoint}: {reason}. Проверьте адрес, сеть и настройки прокси в QGIS.</translation>
     </message>
@@ -1314,7 +1314,7 @@
         <translation>Подробно</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="214"/>
+        <location filename="ai_agent/core/llm/client.py" line="220"/>
         <source>Do not put credentials in the API URL. Store the provider secret in the API key field instead.</source>
         <translation>Не добавляйте учётные данные в URL API. Сохраните секрет провайдера в поле API-ключа.</translation>
     </message>
@@ -1343,12 +1343,12 @@
         <translation>Скачай границы муниципалитетов Бразилии</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="199"/>
+        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="211"/>
         <source>Downloading '{0}' ({1}) from OSM in {2}, located with {3}.</source>
         <translation>Скачиваю из OSM «{0}» ({1}) в {2}, место ищу через {3}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="198"/>
+        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="210"/>
         <source>Downloading '{0}' ({1}) from OSM in {2}.</source>
         <translation>Скачиваю из OSM «{0}» ({1}) в {2}.</translation>
     </message>
@@ -2178,12 +2178,12 @@
         <translation>Ночные огни (VIIRS Black Marble 2016)</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="191"/>
+        <location filename="ai_agent/core/llm/client.py" line="197"/>
         <source>No API URL. Set one in Settings.</source>
         <translation>Не задан адрес API. Укажите его в настройках.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="47"/>
+        <location filename="ai_agent/core/llm/client.py" line="50"/>
         <source>No API key. Set one in Settings — or connect to a local model: an address on localhost needs no key.</source>
         <translation>Не задан ключ API. Укажите его в настройках — или подключитесь к локальной модели: адресу на localhost ключ не нужен.</translation>
     </message>
@@ -2238,7 +2238,7 @@
         <translation>Заметок пока нет.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="157"/>
+        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="166"/>
         <source>No parameters.</source>
         <translation>Параметров нет.</translation>
     </message>
@@ -2426,7 +2426,7 @@
         <translation>Параметры</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="154"/>
+        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="163"/>
         <source>Parameters:</source>
         <translation>Параметры:</translation>
     </message>
@@ -2974,7 +2974,7 @@
         <translation>Выполнить с подтверждением</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="147"/>
+        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="156"/>
         <source>Run {0} ({1}{2}){3}.</source>
         <translation>Запустить {0} ({1}{2}){3}.</translation>
     </message>
@@ -3104,7 +3104,7 @@
         <translation>Ищу снимки {0} в Planetary Computer.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/inspect/select_features.py" line="57"/>
+        <location filename="ai_agent/qgis_tools/inspect/select_features.py" line="59"/>
         <source>Selecting features in '{0}'.</source>
         <translation>Выделяю объекты в «{0}».</translation>
     </message>
@@ -3387,29 +3387,29 @@
         <translation>Проверяю подключение…</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="205"/>
-        <location filename="ai_agent/core/llm/client.py" line="195"/>
-        <location filename="ai_agent/core/llm/client.py" line="203"/>
+        <location filename="ai_agent/core/llm/client.py" line="211"/>
+        <location filename="ai_agent/core/llm/client.py" line="201"/>
+        <location filename="ai_agent/core/llm/client.py" line="209"/>
         <source>The API URL is malformed. Check its host, brackets and port.</source>
         <translation>URL API некорректен. Проверьте адрес узла, скобки и порт.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="198"/>
+        <location filename="ai_agent/core/llm/client.py" line="204"/>
         <source>The API URL must use http or https.</source>
         <translation>URL API должен использовать http или https.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="343"/>
+        <location filename="ai_agent/core/llm/client.py" line="354"/>
         <source>The API returned non-JSON: {0}</source>
         <translation>API вернул не JSON: {0}</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="346"/>
+        <location filename="ai_agent/core/llm/client.py" line="357"/>
         <source>The API returned something that is not a JSON object.</source>
         <translation>API вернул нечто, что не является объектом JSON.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="159"/>
+        <location filename="ai_agent/core/llm/client.py" line="165"/>
         <source>The API returned {0}: {1}</source>
         <translation>API вернул {0}: {1}</translation>
     </message>
@@ -3624,7 +3624,7 @@
         <translation>Результат — на панели слоёв.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/context_window.py" line="27"/>
+        <location filename="ai_agent/core/llm/context_window.py" line="36"/>
         <source>The server answered {0} instead of a model list.</source>
         <translation>Сервер ответил {0} вместо списка моделей.</translation>
     </message>
@@ -3639,7 +3639,7 @@
         <translation>Сервер не перечисляет модели.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/context_window.py" line="25"/>
+        <location filename="ai_agent/core/llm/context_window.py" line="34"/>
         <source>The server refused the key, so it did not list its models.</source>
         <translation>Сервер не принял ключ и не показал список моделей.</translation>
     </message>
@@ -4149,7 +4149,7 @@
         <translation>проблем не найдено</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="238"/>
+        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="250"/>
         <source>no tag</source>
         <translation>без тега</translation>
     </message>
@@ -4174,7 +4174,7 @@
         <translation>выбираю объекты</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="290"/>
+        <location filename="ai_agent/core/llm/client.py" line="301"/>
         <source>service unavailable</source>
         <translation>сервис недоступен</translation>
     </message>
@@ -4189,7 +4189,7 @@
         <translation>заданную величину</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="195"/>
+        <location filename="ai_agent/qgis_tools/osm/download_osm.py" line="207"/>
         <source>the given extent</source>
         <translation>заданном охвате</translation>
     </message>
@@ -4209,7 +4209,7 @@
         <translation>в чат ↵</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="152"/>
+        <location filename="ai_agent/qgis_tools/processing/run_processing.py" line="161"/>
         <source>unknown</source>
         <translation>неизвестно</translation>
     </message>
@@ -4294,12 +4294,12 @@
         <translation>{0}, {1}. Отменить нельзя.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="43"/>
+        <location filename="ai_agent/core/llm/client.py" line="46"/>
         <source>{endpoint} did not answer within {seconds} s, the QGIS network timeout. Raise it in Settings → Options → Network → Timeout, or use a faster model.</source>
         <translation>{endpoint} не ответил за {seconds} с — это сетевой тайм-аут QGIS. Увеличьте его в меню Настройки → Параметры → Сеть → Тайм-аут или выберите модель побыстрее.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/llm/client.py" line="39"/>
+        <location filename="ai_agent/core/llm/client.py" line="42"/>
         <source>{endpoint} did not answer within {seconds} s. The model may still be working on it; try again, or use a faster model.</source>
         <translation>{endpoint} не ответил за {seconds} с. Возможно, модель ещё работает; попробуйте снова или выберите модель побыстрее.</translation>
     </message>

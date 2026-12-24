@@ -16,7 +16,7 @@ from a DEM:
 tell the user which DEM layer you would use, open the view, and configure the
 terrain with a short `run_python` snippet built around
 `Qgs3DMapSettings` — read the current QGIS API docs through `fetch_url`
-(`https://qgis.org/pyqgis/master/3d/Qgs3DMapSettings.html`) when unsure,
+(`https://qgis.org/pyqgis/master/_3d/Qgs3DMapSettings.html`) when unsure,
 rather than writing from memory. Terrain needs a DEM raster in the project, and
 a project in a geographic CRS gives a flat scene: switch the project to a
 projected CRS with `configure_project` first. The project CRS and the DEM layer

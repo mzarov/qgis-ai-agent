@@ -58,10 +58,12 @@ from ai_agent.qgis_tools.common.colors import parse_color
 from ai_agent.qgis_tools.common.editing import edit_session
 from ai_agent.qgis_tools.common.layers import suggest_metric_crs
 from ai_agent.qgis_tools.draw.draw_features import DrawFeaturesTool
+from ai_agent.qgis_tools.inspect import canvas_extent
 from ai_agent.qgis_tools.processing import model_builder
 from ai_agent.qgis_tools.processing.run_processing import RunProcessingTool
 from ai_agent.qgis_tools.project import scratch_copies
 from ai_agent.qgis_tools.project.snapshots import take_snapshot
+from ai_agent.qgis_tools.python.sandbox import run_snippet
 from ai_agent.qgis_tools.quality import scan as quality_scan
 from ai_agent.qgis_tools.registry import get_tool_by_name
 from ai_agent.ui.dock_widget import AgentDockWidget
@@ -1939,6 +1941,33 @@ class _Interface:
 
     def removeDockWidget(self, dock):
         self.window.removeDockWidget(dock)
+
+
+class SnippetHintsTest(unittest.TestCase):
+    def test_pyqgis_errors_name_what_would_have_worked(self) -> None:
+        layer = "QgsVectorLayer('Point?crs=EPSG:4326', 'a', 'memory')"
+        for code, expected in (
+            (
+                f"{layer}.setBlendMode(Qgis.BlendMode.Multiply)",
+                "setBlendMode(self, blendMode: QPainter.CompositionMode)",
+            ),
+            (f"{layer}.setBlendMod(1)", "Similar names: setBlendMode"),
+            ("QgsPointXY('a')", "QgsPointXY(x: float, y: float)"),
+            ("QgsMapCanvas()", "It is in qgis.gui."),
+            ("project.mapLayer('a').name()", "project.mapLayersByName(name)[0]"),
+        ):
+            with self.subTest(code):
+                self.assertIn(expected, run_snippet(code)["error"])
+
+    def test_the_map_extent_comes_in_degrees_too(self) -> None:
+        project = QgsProject.instance()
+        self.addCleanup(project.clear)
+        project.setCrs(QgsCoordinateReferenceSystem("EPSG:3857"))
+        view = QgsRectangle(4162651.486156, 7486598.221145, 4205558.76924, 7530848.181114)
+        with patch.object(canvas_extent, "canvas_extent", return_value=view):
+            west, south, east, north = canvas_extent.GetCanvasExtentTool().execute({})["bbox_wgs84"].split(",")
+        for edge, expected in ((west, 37.394), (south, 55.637), (east, 37.779), (north, 55.860)):
+            self.assertAlmostEqual(float(edge), expected, 2)
 
 
 class PluginLifecycleTest(unittest.TestCase):

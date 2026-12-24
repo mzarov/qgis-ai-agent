@@ -379,7 +379,7 @@ class FixtureReadsTest(unittest.TestCase):
         self.assertEqual(set(ids), FIELD_VALUE_KEYS | {"unique_values_note", "min", "max"})
 
     def test_project_reads_have_the_tools_keys(self):
-        self.assertEqual(set(self.answer("get_canvas_extent")), {"extent", "project_crs"})
+        self.assertEqual(set(self.answer("get_canvas_extent")), {"extent", "project_crs", "bbox_wgs84"})
         self.assertEqual(set(self.answer("get_qgis_info")), {"qgis_version", "locale", "processing_providers"})
         self.assertEqual(set(self.answer("get_project_info")), PROJECT_INFO_KEYS)
         listed = self.answer("list_layers")
