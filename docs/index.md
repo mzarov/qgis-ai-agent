@@ -1,8 +1,13 @@
 # AI Agent
 
-AI Agent is a QGIS 4 plugin that works on your project from plain-language
-requests. It reads the project, calls tools, looks at the results and decides
-the next step. Changes wait in a plan until you press **Apply**.
+AI Agent is an open-source QGIS 4 plugin that works on your project from
+plain-language requests, with any model you choose, cloud or local. It reads
+the project, calls tools, looks at the results and decides the next step.
+Changes wait in a plan until you press **Apply**.
+
+![A request becomes a plan, Apply runs it, and the map shows the districts coloured by population with school buffers](assets/screens/run.gif)
+
+*A real run on a made-up town; the waits are shortened.*
 
 ## What it does
 
@@ -30,6 +35,14 @@ Nineteen domains, 89 tools:
 | `plugins` | which plugin can make a web map? |
 | `quality` | check my data for errors |
 
+![A bar chart of population by district in the chat](assets/screens/chart.png)
+
+*Chart the population by district.*
+
+![An A4 map with a title, a legend and a scale bar](assets/screens/layout.png)
+
+*Make an A4 landscape print layout with the map, a legend and a scale bar.*
+
 On a model that accepts images, the agent also looks at the rendered map.
 After you press Apply it checks the result and proposes fixes when something
 did not work.
@@ -43,6 +56,8 @@ did not work.
 - Steps that edit or delete data in place, run Python or run another
   plugin's code ask once more.
 
+![A plan card with two steps and the Apply and Cancel buttons](assets/screens/plan.png)
+
 In Auto mode the plan applies itself, except when it holds one of those
 steps.
 
@@ -50,7 +65,10 @@ steps.
 
 - QGIS 4.0 or newer.
 - A language model: any OpenAI-compatible endpoint or the Anthropic API.
-  Local servers such as Ollama and LM Studio need no key.
+  Local servers such as Ollama and LM Studio need no key, but small local
+  models often get tool calls wrong.
+
+![The provider list: Ollama, LM Studio, OpenAI, OpenRouter, Anthropic, Google Gemini or a custom address](assets/screens/providers.png)
 
 Everything the agent reads goes to the model you configure. Read
 [Data and privacy](privacy.md) before you connect a remote provider.
