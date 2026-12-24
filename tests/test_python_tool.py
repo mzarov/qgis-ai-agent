@@ -10,7 +10,7 @@ from ai_agent.core.agent.executor import ToolExecutor
 from ai_agent.core.llm.turns import ToolCall
 from ai_agent.core.orchestrator.planning import CodeDetails
 from ai_agent.qgis_tools.base import SAFETY_DESTRUCTIVE
-from ai_agent.qgis_tools.python import sandbox
+from ai_agent.qgis_tools.python import hints, sandbox
 from ai_agent.qgis_tools.python.run_python import (
     MAX_CODE_CHARS,
     MAX_INTENT_CHARS,
@@ -186,6 +186,56 @@ class QtSixTest(unittest.TestCase):
         with mock.patch.object(sys.modules["qgis.core"], "edit", "the edit context manager", create=True):
             result = run_snippet("print(edit)")
         self.assertEqual(result["output"], "the edit context manager\n")
+
+
+class _MapLayer:
+    def setBlendMode(self, mode):
+        """setBlendMode(self, blendMode: QPainter.CompositionMode)
+        Set the blending mode used for rendering a layer."""
+        raise TypeError("MapLayer.setBlendMode(): argument 1 has unexpected type 'BlendMode'")
+
+
+class HintTest(unittest.TestCase):
+    def error(self, code):
+        core = types.ModuleType("fake_core")
+        core.MapLayer, core.MapCanvasItem = _MapLayer, object
+        gui = types.ModuleType("fake_gui")
+        gui.MapCanvas = object
+        with (
+            mock.patch.dict(sys.modules, {"fake_core": core, "fake_gui": gui}),
+            mock.patch.object(hints, "MODULES", ("fake_core", "missing_module", "fake_gui")),
+        ):
+            return run_snippet(code)["error"]
+
+    def test_a_refused_argument_shows_the_method_s_signature(self):
+        error = self.error("from fake_core import MapLayer\nMapLayer().setBlendMode(1)")
+        self.assertTrue(error.startswith("MapLayer.setBlendMode(): argument 1 has unexpected type"), error)
+        self.assertTrue(error.endswith("Signature: setBlendMode(self, blendMode: QPainter.CompositionMode)."), error)
+
+    def test_a_wrong_name_gets_the_names_that_are_close(self):
+        self.assertIn(
+            "Similar names: setBlendMode.", self.error("from fake_core import MapLayer\nMapLayer().setBlendMod(1)")
+        )
+        self.assertIn("Similar names: MapCanvasItem", self.error("from fake_core import MapCanvasItems"))
+
+    def test_a_name_from_another_module_is_located(self):
+        for code in ("MapCanvas()", "from fake_core import MapCanvas"):
+            with self.subTest(code):
+                self.assertTrue(self.error(code).endswith("It is in fake_gui."), self.error(code))
+
+    def test_a_layer_looked_up_by_name_as_an_id_is_explained(self):
+        code = "class P:\n    def mapLayer(self, i): return None\nP().mapLayer('roads').name()"
+        self.assertIn("mapLayersByName", self.error(code))
+        self.assertNotIn("mapLayersByName", self.error("found = None\nfound.name()"))
+
+    def test_an_error_without_a_hint_stays_as_it_was(self):
+        for code, error in (("raise ValueError('boom')", "boom"), ("raise NameError('own')", "own")):
+            with self.subTest(code):
+                self.assertEqual(self.error(code), error)
+
+    def test_a_hint_that_breaks_never_hides_the_error(self):
+        with mock.patch.object(hints, "_hint", side_effect=RuntimeError("broken")):
+            self.assertEqual(self.error("raise ValueError('boom')"), "boom")
 
 
 class ToolTest(unittest.TestCase):

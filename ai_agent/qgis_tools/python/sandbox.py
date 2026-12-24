@@ -8,6 +8,8 @@ from collections.abc import Iterable
 from contextlib import redirect_stdout, suppress
 from typing import Any
 
+from ai_agent.qgis_tools.python.hints import hint
+
 MAX_LINES = 200000
 QT_PACKAGE = "qgis.PyQt"
 QT_MODULES = ("QtCore", "QtGui", "QtWidgets")
@@ -156,6 +158,8 @@ def run_snippet(code: str, limit: int = MAX_LINES) -> dict[str, Any]:
         if isinstance(failure, SystemExit) and not failure.code:
             return _result(stream, budget)
         error = str(failure).strip() or type(failure).__name__
+        helped = hint(failure, code, prepared)
+        error = f"{error}. {helped}" if helped else error
         return _result(stream, budget, error=error, traceback_text=_short_traceback())
     return _result(stream, budget)
 

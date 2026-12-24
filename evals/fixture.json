@@ -1178,7 +1178,8 @@
       "xmax": 4259548.074092,
       "ymax": 7552779.531805
     },
-    "project_crs": "EPSG:3857"
+    "project_crs": "EPSG:3857",
+    "bbox_wgs84": "36.995829,55.478177,38.264171,55.971678"
   },
   "get_qgis_info": {
     "qgis_version": "4.2.1-Belém do Pará",
