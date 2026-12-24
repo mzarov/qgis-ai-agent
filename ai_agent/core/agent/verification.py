@@ -4,6 +4,7 @@ from typing import Any
 
 from qgis.core import Qgis, QgsMessageLog
 
+from ai_agent.core.agent.batch import arguments_text
 from ai_agent.core.agent.prompts import build_verification_prompt
 from ai_agent.core.agent.request import detect_images_unsupported
 from ai_agent.core.agent.transcript import ToolResult
@@ -37,6 +38,8 @@ def plan_verification(
             "tool": result.call.name,
             "ok": result.ok,
             "error": result.error,
+            # The check starts a fresh transcript: without the call it would correct a step it cannot see.
+            "arguments": "" if result.ok else arguments_text(result.call),
             "output": str(result.payload.get("output") or "").strip(),
         }
         for result in results

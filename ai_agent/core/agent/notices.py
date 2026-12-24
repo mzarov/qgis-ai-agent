@@ -27,6 +27,10 @@ ANNOUNCED_STEP = (
     "[Plugin note] Your reply said what you would do next but called no tool, so nothing has happened and "
     "the run would end here. Call the tool now; if the request is already answered, give the final answer."
 )
+ONLY_SKILLS_LOADED = (
+    "[Plugin note] You loaded a skill but called none of its tools, so nothing was read, queued or changed. If the "
+    "request needs that, call the tool now; if it is already answered, give the final answer."
+)
 TRUNCATED_REASONS = frozenset({"length", "max_tokens"})
 CALLS_CUT_OFF = (
     "This turn was cut off by the output limit before its tool calls were complete, so none of them ran. "

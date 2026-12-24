@@ -151,6 +151,14 @@ class VerificationPromptVariantTest(unittest.TestCase):
         endless = build_verification_prompt([{"tool": "run_python", "ok": True, "output": "x" * 5000}])
         self.assertLess(len(endless), len(prompt) + PRINTED_LIMIT)
 
+    def test_a_failed_step_comes_back_with_its_call(self):
+        call = ToolCall(id="c1", name="run_python", arguments={"code": "layer.setBlendMode(1)", "_pin": "x"})
+        failed = ToolResult.failure(call, "refused")
+        done = ToolResult(call=ToolCall(id="c2", name="set_symbol", arguments={"color": "red"}), payload={})
+        with mock.patch.object(verification, "detect_images_unsupported", return_value=False):
+            prompt = verification.plan_verification([failed, done], 0, "", []).prompt
+        self.assertIn('FAILED — refused\n  It was called with: {"code": "layer.setBlendMode(1)"}\n- set_symbol', prompt)
+
     def test_the_default_check_still_renders(self):
         prompt = build_verification_prompt([{"tool": "set_symbol", "ok": True}])
         self.assertIn("render_map", prompt)

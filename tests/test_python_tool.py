@@ -218,6 +218,19 @@ class HintTest(unittest.TestCase):
         )
         self.assertIn("Similar names: MapCanvasItem", self.error("from fake_core import MapCanvasItems"))
 
+    def test_an_invented_name_inside_a_call_shows_what_the_call_takes(self):
+        opening = "from fake_core import MapLayer\nlayer = MapLayer()\n"
+        expected = "Signature: setBlendMode(self, blendMode: QPainter.CompositionMode)."
+        for call in (
+            "layer.setBlendMode(BlendMode.Multiply)",
+            "layer.setBlendMode(\n    blendMode=BlendMode.Multiply\n)",
+            "layer.setBlendMode(MapLayer.Multiply)",
+            "def apply(target):\n    target.setBlendMode(BlendMode.Multiply)\napply(layer)",
+        ):
+            with self.subTest(call):
+                self.assertIn(expected, self.error(opening + call))
+        self.assertNotIn("Signature", self.error(opening + "layer.setBlendMode(1) if BlendMode else 0"))
+
     def test_a_name_from_another_module_is_located(self):
         for code in ("MapCanvas()", "from fake_core import MapCanvas"):
             with self.subTest(code):
