@@ -9,7 +9,7 @@ from typing import Any
 
 import token_ceilings
 from e2e_harness import ARTIFACTS, PluginCase, process, pump
-from e2e_model import USAGE, ScriptedModel, call, calls, fail, say, think
+from e2e_model import USAGE, ScriptedModel, Turn, call, calls, fail, say, think
 from qgis.core import QgsFeature, QgsGeometry, QgsProject, QgsSettings, QgsVectorLayer
 
 from ai_agent.core.agent.run_failure import RUN_FAILURES
@@ -75,6 +75,7 @@ class ScenarioCase(PluginCase):
     model_name = MODEL
     skill_free_start = True
     names_conversations = False
+    measures_prompt = True
 
     def setUp(self) -> None:
         self.model = ScriptedModel().start()
@@ -88,6 +89,8 @@ class ScenarioCase(PluginCase):
         self.model.stop()
         self.assertEqual(self.model.unexpected, [], "the plugin sent requests no scenario turn answered")
         self.assertEqual(list(self.model.turns), [], "scripted turns were left unused")
+        if not self.measures_prompt:
+            return
         measured = _record_peaks(type(self).__name__, self.model.requests, self.skill_free_start)
         over = token_ceilings.exceeded(measured, SCRIPTED_CEILINGS)
         self.assertEqual(over, [], "the per-request prompt grew past its ceiling; see docs/smoke_checklist.md")
@@ -219,6 +222,31 @@ class TextOnlyScenario(ScenarioCase):
         self.assertIn("cannot see images", verification)
         self.assertNotIn("call render_map", verification)
         self.assertEqual(self.answers()[-1], "Checked: districts is labelled in bold.")
+
+
+class JsonProtocolScenario(ScenarioCase):
+    # The tool schemas move into the system prompt here, past the ceiling set for native calls.
+    measures_prompt = False
+
+    def test_a_model_that_refuses_functions_beside_reasoning_works_over_json(self) -> None:
+        def json_call(name: str, **arguments: Any) -> Turn:
+            return say(json.dumps({"tool_calls": [{"name": name, "arguments": arguments}]}))
+
+        self.model.script(
+            fail(
+                400, "On this model, function tools conflict with the default 'reasoning_effort' in Chat Completions."
+            ),
+            say("Which protocol?"),
+            json_call("load_skill", names=["style"]),
+            json_call("set_opacity", layer_name="districts", opacity=0.5),
+            say(json.dumps({"text": "Districts will be half transparent."})),
+        )
+        self.ask("Make districts half transparent")
+        self.assertEqual(self.dock.conversation.findChildren(FailureCard), [], "the refusal ended the run")
+        self.apply()
+        self.assertAlmostEqual(self.layer("districts").opacity(), 0.5)
+        self.assertTrue(self.model.tool_names(0))
+        self.assertEqual([self.model.tool_names(index) for index in range(1, len(self.model.requests))], [[]] * 4)
 
 
 class StopScenario(ScenarioCase):

@@ -32,6 +32,8 @@ FEATURE_PARAMETERS = {
     "thinking": ("thinking", "reasoning", "reasoning_effort", "reasoningeffort"),
 }
 VALUE_REFUSALS = {"thinking": r"must be one of|invalid value|not a valid"}
+# Some OpenAI models refuse functions in Chat Completions at any reasoning effort they accept.
+TOOLS_AGAINST_REASONING = re.compile(r"\btools? conflicts? with\b.{0,40}\breasoning", re.IGNORECASE | re.DOTALL)
 NEARBY = 60
 
 
@@ -64,7 +66,9 @@ def overflows_context(err: ApiResponseError) -> bool:
 
 
 def tools_unsupported(err: ApiResponseError) -> bool:
-    return refuses(err, "tools")
+    if refuses(err, "tools"):
+        return True
+    return err.status_code in UNSUPPORTED_STATUS_CODES and bool(TOOLS_AGAINST_REASONING.search(err.body or ""))
 
 
 def thinking_unsupported(err: ApiResponseError) -> bool:

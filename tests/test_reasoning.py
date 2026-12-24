@@ -8,7 +8,7 @@ from ai_agent.core.llm.client import ApiResponseError
 from ai_agent.core.llm.reasoning import REASONING_KEY, request_options, wire_messages
 from ai_agent.core.llm.refusals import thinking_unsupported, tools_unsupported
 from ai_agent.core.llm.transport import _openai_options
-from ai_agent.core.llm.turns import ModelTurn, ToolCall
+from ai_agent.core.llm.turns import PROTOCOL_JSON, ModelTurn, ToolCall
 
 SCHEMAS = [{"type": "function", "function": {"name": "list_layers", "parameters": {}}}]
 DEEPSEEK = "https://api.deepseek.com/v1"
@@ -25,6 +25,22 @@ OPENAI_REFUSAL = json.dumps(
             "code": "unsupported_parameter",
         }
     }
+)
+
+
+def _effort_error(message):
+    return json.dumps({"error": {"message": message, "type": "invalid_request_error", "param": "reasoning_effort"}})
+
+
+# What gpt-6.3-astra answers to functions in Chat Completions.
+CONFLICT_DEFAULT = _effort_error(
+    "On this model, function tools conflict with the default 'reasoning_effort' in Chat Completions. For reasoning "
+    "across tool turns, check whether /v1/responses supports your model and settings."
+)
+CONFLICT_REQUESTED = CONFLICT_DEFAULT.replace("the default", "the requested")
+EFFORT_REFUSED = _effort_error(
+    "Unsupported value: 'reasoning_effort' does not support 'none' with this model. "
+    "Supported values are: 'low', 'medium', 'high', and 'xhigh'."
 )
 
 
@@ -84,6 +100,17 @@ class ReasoningRefusalTest(unittest.TestCase):
     def test_deepseek_missing_echo_stays_a_hard_error(self):
         body = "The reasoning_content in the thinking mode must be passed back to the API."
         self.assertFalse(thinking_unsupported(ApiResponseError(400, body)))
+
+
+class ToolsAgainstReasoningTest(unittest.TestCase):
+    def test_the_conflict_is_a_tools_refusal(self):
+        self.assertTrue(tools_unsupported(ApiResponseError(400, CONFLICT_DEFAULT)))
+        self.assertTrue(tools_unsupported(ApiResponseError(400, CONFLICT_REQUESTED)))
+
+    def test_a_refused_effort_or_another_conflict_is_not(self):
+        self.assertFalse(tools_unsupported(ApiResponseError(400, EFFORT_REFUSED)))
+        self.assertFalse(tools_unsupported(ApiResponseError(400, "The names of two tools conflict with each other")))
+        self.assertFalse(tools_unsupported(ApiResponseError(500, CONFLICT_DEFAULT)))
 
 
 class WireMessagesTest(unittest.TestCase):
@@ -212,6 +239,36 @@ class ReasoningDispatchTest(unittest.TestCase):
         self.assertEqual(self.bodies[1]["reasoning_effort"], "none")
         self.assertNotIn("reasoning_effort", self.bodies[2])
         self.assertEqual(self.remembered, [False])
+
+    def _call_a_model_without_functions(self, *refusals, reasoning, model="model-x", on_chunk=None):
+        remembered_tools = []
+        self.replies = [ApiResponseError(400, body) for body in refusals]
+        with (
+            mock.patch.object(transport, "get_model", lambda: model),
+            mock.patch.object(transport, "get_reasoning_enabled", lambda: reasoning),
+            mock.patch.object(transport, "get_supports_tools", lambda *scope: None),
+            mock.patch.object(
+                transport, "set_supports_tools", lambda url, value, *scope: remembered_tools.append(value)
+            ),
+        ):
+            turn = self._call(OPENAI, on_chunk)
+        self.assertEqual(turn.protocol, PROTOCOL_JSON)
+        self.assertEqual(remembered_tools, [False])
+        self.assertEqual(len(self.bodies), len(refusals) + 1)
+        self.assertNotIn("tools", self.bodies[-1])
+
+    def test_functions_refused_beside_the_default_effort_move_to_json(self):
+        self._call_a_model_without_functions(CONFLICT_DEFAULT, reasoning=False)
+        self.assertEqual(self.remembered, [])
+
+    def test_a_streamed_conflict_moves_to_json_too(self):
+        self._call_a_model_without_functions(CONFLICT_DEFAULT, reasoning=False, on_chunk=lambda text: None)
+
+    def test_functions_refused_beside_a_requested_effort_move_to_json(self):
+        self._call_a_model_without_functions(CONFLICT_REQUESTED, CONFLICT_DEFAULT, reasoning=True)
+
+    def test_a_model_that_refuses_effort_none_moves_to_json(self):
+        self._call_a_model_without_functions(EFFORT_REFUSED, CONFLICT_DEFAULT, reasoning=False, model="gpt-6-luna")
 
     def test_a_refused_deepseek_switch_falls_back_to_disabled_without_echo(self):
         self.replies = [ApiResponseError(400, "Unknown field: thinking")]
