@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 from xml.sax.saxutils import quoteattr
 
 from ai_agent.qgis_tools.common.network import Answer
+from ai_agent.qgis_tools.plugins import repository
 from ai_agent.qgis_tools.web.http import _Hop
 
 OVERPASS_HOSTS = frozenset({"overpass-api.de", "maps.vk.com", "overpass.private.coffee"})
@@ -126,6 +127,8 @@ def local() -> Iterator[list[str]]:
 
         return resolve
 
+    plugins = dict(repository._CACHE)
+    repository._CACHE["entries"] = None
     try:
         for module in ("osm.fetch", "common.http", "common.geocoding"):
             replace(module, "send", sender)
@@ -135,6 +138,7 @@ def local() -> Iterator[list[str]]:
     finally:
         for owner, name, original in reversed(saved):
             setattr(owner, name, original)
+        repository._CACHE.update(plugins)
 
 
 def answer(url: str, payload: bytes | None = None) -> Answer | None:
