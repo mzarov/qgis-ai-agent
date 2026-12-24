@@ -33,6 +33,7 @@ IMAGE_PROBE_TRIES = 2
 RUN_TOKENS = int(os.environ.get("EVAL_RUN_TOKENS") or 200_000)
 PROFILE_MASTER_PASSWORD = "ai-agent-eval-profile"  # pragma: allowlist secret
 FOLDER_MARKER = "{folder}"
+GEOCODER = "geocoder"
 LOG_TAG = "AI Agent"
 LOG_LINES = 20
 ARGUMENTS_CHARS = 400
@@ -98,6 +99,7 @@ class Runner:
     ) -> None:
         import e2e_harness
         import fixture
+        import services
         import state
 
         from ai_agent.core import settings
@@ -106,6 +108,7 @@ class Runner:
         from ai_agent.plugin import QgisAiAgentPlugin
 
         self.harness, self.fixture, self.state, self.settings = e2e_harness, fixture, state, settings
+        self.services = services
         self.build_overrides, self.probe_images = build_overrides, sees_images
         self.sees_images: bool | None = None
         self._images_pending = check_images
@@ -125,12 +128,16 @@ class Runner:
         plugin = None
         saved = self._saved_settings()
         try:
-            self.fixture.build(folder)
+            setup = [part.strip() for part in str(body.get("setup") or "").split(",") if part.strip()]
+            self.fixture.build(folder, [part for part in setup if part != GEOCODER])
             before, layers = self.state.files(folder), self.state.layer_names()
             self._configure()
+            self.settings.set_geocoder_provider(self.settings.GEOCODER_PHOTON if GEOCODER in setup else None)
             plugin = self._start_plugin()
-            request = str(body.get("request") or "").replace(FOLDER_MARKER, folder)
-            return self._drive(plugin, request, folder, before, layers)
+            messages = [str(body.get(key) or "").replace(FOLDER_MARKER, folder) for key in ("request", "then")]
+            with self.services.local() as web:
+                result = self._drive(plugin, [text for text in messages if text], folder, before, layers)
+            return {**result, "web": web}
         except Exception:
             return {"error": traceback.format_exc()}
         finally:
@@ -152,6 +159,7 @@ class Runner:
             "token_budget": settings.get_token_budget(),
             "verify_after_apply": settings.get_verify_after_apply(),
             "work_mode": settings.get_work_mode(),
+            "geocoder": settings.get_geocoder_provider(),
         }
 
     def _restore_settings(self, saved: dict[str, Any]) -> None:
@@ -163,6 +171,7 @@ class Runner:
         settings.set_token_budget(saved["token_budget"])
         settings.set_verify_after_apply(saved["verify_after_apply"])
         settings.set_work_mode(saved["work_mode"])
+        settings.set_geocoder_provider(saved["geocoder"])
 
     def _configure(self) -> None:
         settings = self.settings
@@ -195,6 +204,8 @@ class Runner:
         interface.window.resize(self.harness.WINDOW_WIDTH, self.harness.WINDOW_HEIGHT)
         self._add_canvas(interface)
         interface.window.show()
+        # Offscreen there is no OpenGL: the call is what a task checks.
+        interface.createNewMapCanvas3D = lambda name: None
         self.interface = interface
         qgis.utils.iface = interface
         plugin = self.plugin_class(interface)
@@ -234,7 +245,7 @@ class Runner:
         self.harness.pump(0.1)
 
     def _drive(
-        self, plugin: Any, request: str, folder: str, before: set[str], layers: dict[str, str]
+        self, plugin: Any, messages: list[str], folder: str, before: set[str], layers: dict[str, str]
     ) -> dict[str, Any]:
         orchestrator = plugin._orchestrator
         agent = orchestrator.agent
@@ -257,17 +268,14 @@ class Runner:
         agent.start = counted_start
         began = time.monotonic()
         deadline = began + TASK_TIMEOUT_S
-        orchestrator.on_prompt(request)
-        self._wait(orchestrator, deadline)
-        for _ in range(MAX_APPLIES):
-            if not agent.has_pending_writes or time.monotonic() > deadline:
-                break
-            orchestrator.on_confirm_plan()
+        for message in messages:
+            orchestrator.on_prompt(message)
             self._wait(orchestrator, deadline)
+            self._apply(orchestrator, deadline)
         _add(usage, dict(agent.usage))
-        messages = orchestrator.conversation.messages
-        answers = [str(m["content"]) for m in messages if m.get("role") == "assistant"]
-        records = [_record(m.get("content")) for m in messages if m.get("role") == FAILURE_ROLE]
+        history = orchestrator.conversation.messages
+        answers = [str(m["content"]) for m in history if m.get("role") == "assistant"]
+        records = [_record(m.get("content")) for m in history if m.get("role") == FAILURE_ROLE]
         return {
             "failures": [_failure(record) for record in records],
             "unreached": unreached([str(record.get("kind") or "") for record in records]),
@@ -284,6 +292,13 @@ class Runner:
             "seconds": round(time.monotonic() - began, 1),
             "state": self.state.snapshot(folder, before, layers),
         }
+
+    def _apply(self, orchestrator: Any, deadline: float) -> None:
+        for _ in range(MAX_APPLIES):
+            if not orchestrator.agent.has_pending_writes or time.monotonic() > deadline:
+                break
+            orchestrator.on_confirm_plan()
+            self._wait(orchestrator, deadline)
 
     def _wait(self, orchestrator: Any, deadline: float) -> None:
         agent = orchestrator.agent

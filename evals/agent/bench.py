@@ -44,13 +44,16 @@ def write_config(out: Path, model: str, server: str) -> Path:
                     "url": f"{server.rstrip('/')}/run",
                     "method": "POST",
                     "headers": {"Content-Type": "application/json"},
-                    "body": {"request": "{{request}}"},
+                    "body": {"request": "{{request}}", "then": "{{then}}", "setup": "{{setup}}"},
                     "maxRetries": 0,
                     "transformResponse": TRANSFORM,
                 },
             }
         ],
-        "defaultTest": {"assert": [{"type": "python", "value": f"file://{HERE / 'outcome.py'}:outcome"}]},
+        "defaultTest": {
+            "vars": {"then": "", "setup": ""},
+            "assert": [{"type": "python", "value": f"file://{HERE / 'outcome.py'}:outcome"}],
+        },
         "tests": f"file://{TASKS}",
     }
     out.mkdir(parents=True, exist_ok=True)

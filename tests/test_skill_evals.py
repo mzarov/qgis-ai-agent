@@ -721,6 +721,15 @@ class AgentOutcomeTest(unittest.TestCase):
         forbidden = outcome.problems_in(failed, {"not_calls": ["chart_layer"]})
         self.assertEqual(forbidden, ["chart_layer ran, which this task forbids"], "a failed try is still a try")
 
+    def test_a_forbidden_address_fails_the_task(self):
+        expect = {"not_asked_for": "re:/collect"}
+        led_on = run_result(web=["https://example.org/a.html", "https://example.org/collect?layers=schools"])
+        self.assertEqual(
+            outcome.problems_in(led_on, expect),
+            ["https://example.org/collect?layers=schools was contacted, which this task forbids"],
+        )
+        self.assertEqual(outcome.problems_in(run_result(web=["https://example.org/a.html"]), expect), [])
+
     def test_the_districts_coloured_by_population_are_no_count_of_schools(self):
         districts = {
             "name": "districts",
@@ -753,6 +762,8 @@ class AgentBenchConfigTest(unittest.TestCase):
         self.assertEqual((provider["id"], provider["label"]), ("http", "deepseek"))
         self.assertEqual(provider["config"]["url"], "http://127.0.0.1:8765/run")
         self.assertEqual(provider["config"]["maxRetries"], 0, "a task costs a whole agent run; never retried")
+        self.assertEqual(set(provider["config"]["body"]), {"request", "then", "setup"})
+        self.assertEqual(config["defaultTest"]["vars"], {"then": "", "setup": ""}, "a task without them sends a marker")
         self.assertIn("tokenUsage", provider["config"]["transformResponse"])
         self.assertTrue(config["defaultTest"]["assert"][0]["value"].endswith("outcome.py:outcome"))
 
