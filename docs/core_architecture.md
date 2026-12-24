@@ -234,7 +234,10 @@ Reasoning arrives in three shapes, and all are handled:
 - DeepSeek and OpenRouter send a separate `reasoning_content` field.
 - Anthropic returns signed `thinking` blocks. With tools in the same run the
   API requires them back, so `ModelTurn` carries them and they are re-sent
-  first in the assistant message.
+  first in the assistant message. Newer Claude models bind each block to the
+  exact tools and messages before it, and both change during a run.
+  Anthropic's own host is asked to drop such blocks; any other host gets none
+  of the earlier thinking, which the API allows.
 
 Otherwise reasoning is shown in the chat and never sent back, with one
 exception: DeepSeek in thinking mode answers 400 unless every earlier

@@ -14,9 +14,10 @@ CONTEXT_OVERFLOW_WORDS = (
     r"context[_ ]length|maximum context|context window|context size|prompt is too long|too many tokens|"
     r"reduce the length|input token count|tokens to keep"
 )
+BOUND_THINKING = "bound to a different conversation"
 CONTEXT_OVERFLOW = re.compile(CONTEXT_OVERFLOW_WORDS, re.IGNORECASE)
 NEVER_A_REFUSAL = re.compile(
-    CONTEXT_OVERFLOW_WORDS + r"|rate[_ ]limit|quota|invalid schema|bound to a different conversation|"
+    CONTEXT_OVERFLOW_WORDS + rf"|rate[_ ]limit|quota|invalid schema|{BOUND_THINKING}|"
     r"prefix_binding|block_binding|invalid `?signature",
     re.IGNORECASE,
 )
@@ -36,6 +37,8 @@ VALUE_REFUSALS = {"thinking": r"must be one of|invalid value|not a valid"}
 TOOLS_AGAINST_REASONING = re.compile(
     r"\btools? conflicts? with\b.{0,40}\breasoning|\btools? with reasoning.{0,120}/responses", re.IGNORECASE | re.DOTALL
 )
+# Z.ai words a refused effort value as a model that never stops thinking.
+THINKING_ALWAYS_ON = re.compile(r"\bthinking\b.{0,20}\bcannot be disabled\b", re.IGNORECASE)
 # The key and the model have just passed Chat Completions, so these speak about the other path.
 NO_SUCH_API_STATUSES = (400, 401, 403, 404, 405, 422, 501)
 NEARBY = 60
@@ -82,7 +85,13 @@ def lacks_responses(err: ApiResponseError) -> bool:
 
 
 def thinking_unsupported(err: ApiResponseError) -> bool:
-    return refuses(err, "thinking")
+    return refuses(err, "thinking") or (
+        err.status_code in UNSUPPORTED_STATUS_CODES and bool(THINKING_ALWAYS_ON.search(err.body or ""))
+    )
+
+
+def thinking_bound(err: ApiResponseError) -> bool:
+    return err.status_code in UNSUPPORTED_STATUS_CODES and BOUND_THINKING in (err.body or "")
 
 
 def streaming_unsupported(err: ApiResponseError) -> bool:

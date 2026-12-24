@@ -6,6 +6,7 @@ ANTHROPIC = "anthropic"
 AUTO = "auto"
 
 ANTHROPIC_HOSTS = ("api.anthropic.com",)
+ANTHROPIC_VERSION_HEADER = "anthropic-version"
 ANTHROPIC_VERSION = "2023-06-01"
 ANTHROPIC_PATH = "/messages"
 OPENAI_PATH = "/chat/completions"
@@ -79,7 +80,7 @@ def path_for(dialect: str) -> str:
 def headers_for(dialect: str, key: str, auth_type: str, url: str) -> dict[str, str]:
     headers = {"Content-Type": "application/json"}
     if dialect == ANTHROPIC:
-        headers["anthropic-version"] = ANTHROPIC_VERSION
+        headers[ANTHROPIC_VERSION_HEADER] = ANTHROPIC_VERSION
         if key:
             headers["x-api-key"] = key
         return headers

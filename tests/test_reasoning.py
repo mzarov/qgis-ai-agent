@@ -6,7 +6,7 @@ from ai_agent.core.agent.transcript import Transcript
 from ai_agent.core.llm import transport
 from ai_agent.core.llm.client import ApiResponseError
 from ai_agent.core.llm.reasoning import REASONING_KEY, request_options, wire_messages
-from ai_agent.core.llm.refusals import thinking_unsupported, tools_unsupported
+from ai_agent.core.llm.refusals import streaming_unsupported, thinking_unsupported, tools_unsupported
 from ai_agent.core.llm.transport import _openai_options
 from ai_agent.core.llm.turns import PROTOCOL_JSON, ModelTurn, ToolCall
 
@@ -23,6 +23,16 @@ OPENAI_REFUSAL = json.dumps(
             "type": "invalid_request_error",
             "param": "reasoning_effort",
             "code": "unsupported_parameter",
+        }
+    }
+)
+
+
+GLM_REFUSAL = json.dumps(
+    {
+        "error": {
+            "code": "1210",
+            "message": "This model always engages in thinking and cannot be disabled; please use low, high, or max",
         }
     }
 )
@@ -92,6 +102,20 @@ class ReasoningRefusalTest(unittest.TestCase):
     def test_a_rejected_value_counts_for_reasoning(self):
         body = "Invalid value for reasoning_effort: must be one of none, default"
         self.assertTrue(thinking_unsupported(ApiResponseError(400, body)))
+
+    def test_a_model_that_cannot_stop_thinking_refuses_the_effort(self):
+        self.assertTrue(thinking_unsupported(ApiResponseError(400, GLM_REFUSAL)))
+        self.assertFalse(tools_unsupported(ApiResponseError(400, GLM_REFUSAL)))
+        self.assertFalse(streaming_unsupported(ApiResponseError(400, GLM_REFUSAL)))
+
+    def test_something_else_that_cannot_be_disabled_is_not_a_thinking_refusal(self):
+        for status, body in (
+            (400, "Safety checks cannot be disabled for this account"),
+            (400, "Streaming cannot be disabled while thinking is on"),
+            (500, GLM_REFUSAL),
+        ):
+            with self.subTest(body=body, status=status):
+                self.assertFalse(thinking_unsupported(ApiResponseError(status, body)))
 
     def test_a_rejected_value_never_disables_tools(self):
         body = "tools[0].function.parameters.type: must be one of object"
@@ -223,6 +247,16 @@ class ReasoningDispatchTest(unittest.TestCase):
         self.assertIn("reasoning_effort", self.bodies[0])
         self.assertNotIn("reasoning_effort", self.bodies[1])
         self.assertEqual(self.remembered, [False])
+
+    def test_a_model_that_always_thinks_is_asked_again_without_the_effort(self):
+        for on_chunk in (None, lambda text: None):
+            with self.subTest(streamed=on_chunk is not None):
+                self.bodies.clear()
+                self.supports_thinking = None
+                self.replies = [ApiResponseError(400, GLM_REFUSAL)]
+                self.assertEqual(self._call("https://api.z.ai/api/paas/v4", on_chunk).text, "done")
+                self.assertEqual([body.get("reasoning_effort") for body in self.bodies], ["medium", None])
+                self.assertEqual([body["tools"] for body in self.bodies], [SCHEMAS, SCHEMAS])
 
     def test_a_remembered_refusal_is_never_sent_again(self):
         self.supports_thinking = False

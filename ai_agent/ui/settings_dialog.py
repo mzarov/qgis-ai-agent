@@ -449,7 +449,7 @@ class SettingsDialog(ConnectionProbeMixin, ModelListMixin, SettingsStatusMixin, 
         set_write_run_journal(self.journal_cb.isChecked())
         set_consent(self.usage_cb.isChecked())
         set_token_budget(token_budget)
-        set_thinking_budget(thinking_budget)
+        set_thinking_budget(thinking_budget, url, model, dialect)
         set_context_window(context_window)
         set_reasoning_enabled(self.reasoning_cb.isChecked(), url, model, dialect)
         if geocoder is not None:

@@ -874,6 +874,16 @@ class ReasoningSwitchTest(unittest.TestCase):
         dialog._save()
         self.assertIsNone(settings.get_supports_thinking(url, model, "openai"))
 
+    def test_a_new_thinking_budget_forgets_a_remembered_refusal(self):
+        url, model = settings.DEFAULT_API_URL, settings.DEFAULT_MODEL
+        settings.set_supports_thinking(url, False, model, "openai")
+        SettingsDialog()._save()
+        self.assertIs(settings.get_supports_thinking(url, model, "openai"), False)
+        dialog = SettingsDialog()
+        dialog.thinking_edit.setText("4096")
+        dialog._save()
+        self.assertIsNone(settings.get_supports_thinking(url, model, "openai"))
+
     def test_saving_while_already_on_keeps_the_refusal(self):
         url, model = settings.DEFAULT_API_URL, settings.DEFAULT_MODEL
         settings.set_reasoning_enabled(True)

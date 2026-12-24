@@ -21,8 +21,16 @@ THINKING_BLOCKS = (THINKING_BLOCK, REDACTED_THINKING_BLOCK)
 THINKING_KEY = "thinking_blocks"
 MIN_THINKING_BUDGET = 1024
 ANSWER_HEADROOM = 4096
-# Sonnet 5.5 refuses `disabled`, Haiku 5.5 refuses a budget: both think by themselves like the rest of this list.
-ALWAYS_THINKING_PREFIXES = ("claude-fable", "claude-mythos", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5")
+# Sonnet 5.5 and 5.6 refuse `disabled`, Haiku 5.5 refuses a budget: all think by themselves like the rest of this list.
+ALWAYS_THINKING_PREFIXES = (
+    "claude-fable",
+    "claude-mythos",
+    "claude-opus-5-5",
+    "claude-opus-5-6",
+    "claude-sonnet-5-5",
+    "claude-sonnet-5-6",
+    "claude-haiku-5-5",
+)
 ADAPTIVE_PREFIXES = (
     "claude-opus-5",
     "claude-sonnet-5",
@@ -39,7 +47,9 @@ BINDING_PREFIXES = (
     "claude-mythos-5-1",
     "claude-mythos-5-2",
     "claude-opus-5-5",
+    "claude-opus-5-6",
     "claude-sonnet-5-5",
+    "claude-sonnet-5-6",
     "claude-haiku-5-5",
 )
 BINDING_BETA = "thinking-binding-controls-2026-08-01"
@@ -57,11 +67,13 @@ def build_body(
     thinking_budget: int = 0,
     cache_prefix_chars: int = 0,
     bind_thinking: bool = False,
+    send_thinking: bool = True,
+    replay_blocks: bool = True,
 ) -> dict[str, Any]:
-    budget = int(thinking_budget or 0)
-    thinking = thinking_config(model, budget)
+    thinking = thinking_config(model, int(thinking_budget or 0)) if send_thinking else {}
+    replayed = send_thinking and replay_blocks and replays_thinking(model, thinking)
     history, live = split_live(messages)
-    system, turns = split_system(history if replays_thinking(model, thinking) else _without_thinking(history))
+    system, turns = split_system(history if replayed else _without_thinking(history))
     body: dict[str, Any] = {"model": model, "max_tokens": _max_tokens(max_tokens, thinking), "messages": turns}
     if thinking:
         if bind_thinking and _family(model, BINDING_PREFIXES) and thinking.get("type") == "adaptive":
