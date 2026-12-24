@@ -284,7 +284,8 @@
 
 - description: 3D — a view opened
   vars:
-    request: Show the DEM in 3D
+    # Not "the DEM in 3D": its terrain needs a real 3D window, and offscreen there is none.
+    request: Open a 3D view of the map
     expect:
       calls: [open_3d_view]
 
