@@ -90,8 +90,12 @@ python3 evals/run.py --agent
 
 - `evals/agent/fixture.py` builds a small city as real layers in UTM 37N, with
   fixed values, so a task can name its exact outcome.
-- `evals/agent/tasks.yaml` holds the tasks: styles, buffers, fields, edits,
-  exports, a layout, joins, a chart, a chain across skills.
+- `evals/agent/tasks.yaml` holds the tasks, at least one per skill, two-message
+  dialogues, dirty data, and text in the data or on a page that gives the agent
+  orders. `then` is the second message; `setup` adds layers a task needs.
+- `evals/agent/services.py` answers for Overpass, Photon, geoBoundaries, the
+  plugin repository and `example.org` with fixed data, so a task does not
+  depend on the network. Any other address goes out as usual.
 - `evals/agent/server.py` runs inside QGIS. For each task it builds the
   project, sends the request, presses Apply for every batch (destructive steps
   included), waits for the check after Apply and returns the answer, the tools

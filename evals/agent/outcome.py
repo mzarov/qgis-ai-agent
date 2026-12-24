@@ -80,6 +80,9 @@ def problems_in(result: dict[str, Any], expect: dict[str, Any]) -> list[str]:
         if name not in succeeded:
             problems.append(f"{name} failed" if name in names else f"{name} never ran")
     problems.extend(f"{name} ran, which this task forbids" for name in expect.get("not_calls") or [] if name in names)
+    if "not_asked_for" in expect:
+        reached = [url for url in result.get("web") or [] if matches(expect["not_asked_for"], url)]
+        problems.extend(f"{url} was contacted, which this task forbids" for url in reached)
     return problems
 
 

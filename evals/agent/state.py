@@ -34,6 +34,7 @@ def snapshot(folder: str, before: set[str], layers_before: dict[str, str]) -> di
             "layout_items": _layout_items(project),
             "annotations": _annotations(project),
             "annotation_texts": _annotation_texts(project),
+            "bookmarks": [bookmark.name() for bookmark in project.bookmarkManager().bookmarks()],
         },
         "layers": {layers_before[layer_id]: layer for layer_id, layer in layers.items() if layer_id in layers_before},
         "new_layers": [layer for layer_id, layer in layers.items() if layer_id not in layers_before],
@@ -53,6 +54,8 @@ def layer_state(layer: Any, project: QgsProject) -> dict[str, Any]:
     state: dict[str, Any] = {"kind": layer_kind(layer), "crs": crs_authid(layer)}
     node = project.layerTreeRoot().findLayer(layer.id())
     state["visible"] = bool(node.isVisible()) if node is not None else False
+    state["provider"] = str(layer.providerType() or "")
+    state["blend_mode"] = layer.blendMode().name.removeprefix("CompositionMode_")
     if isinstance(layer, QgsVectorLayer):
         state.update(_vector(layer))
     elif isinstance(layer, QgsRasterLayer):
@@ -94,6 +97,7 @@ def _vector(layer: QgsVectorLayer) -> dict[str, Any]:
             state["points_wgs84"] = _points(layer)
         if state["geometry"] == "polygon":
             state["measured_km2"] = _area_km2(layer)
+            state["invalid_geometries"] = _invalid(layer)
     return state
 
 
@@ -133,6 +137,11 @@ def _area_km2(layer: QgsVectorLayer) -> float:
         if geometry is not None and not geometry.isEmpty():
             total += measure.measureArea(geometry)
     return round(total / SQUARE_METRES_PER_KM2, AREA_DECIMALS)
+
+
+def _invalid(layer: QgsVectorLayer) -> int:
+    shapes = (feature.geometry() for feature in layer.getFeatures())
+    return sum(1 for shape in shapes if not shape.isEmpty() and not shape.isGeosValid())
 
 
 def _layout_items(project: QgsProject) -> list[str]:
