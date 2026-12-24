@@ -246,7 +246,9 @@ checks, so a complaint about `reasoning_effort` never turns streaming off.
 `gpt-6-luna` is the exception in the other direction: it reasons by default, and
 OpenAI's Chat Completions lets it call functions only with
 `reasoning_effort: "none"`. A request to it carries that value whenever it
-holds tools or the switch is off.
+holds tools or the switch is off. `gpt-6.3-astra` accepts no `none` and refuses
+functions while it reasons: that answer counts as a tools refusal, so the run
+goes on over the JSON protocol.
 
 ## Conversations
 
