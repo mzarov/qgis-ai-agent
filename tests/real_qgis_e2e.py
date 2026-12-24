@@ -201,6 +201,21 @@ class ShortCheckScenario(ScenarioCase):
         self.assertNotEqual(groups[-1].kind, RUN_CHECK, "a reopened request is drawn as the failed check")
 
 
+class SnippetScenario(ScenarioCase):
+    def test_what_a_snippet_printed_reaches_the_check(self) -> None:
+        code = "layer = project.mapLayersByName('districts')[0]\nprint('features:', layer.featureCount())"
+        self.model.script(
+            call("load_skill", names=["python"]),
+            call("run_python", code=code, intent="Count the districts"),
+            say("I suggest counting the districts with a snippet."),
+            say("There are 12 districts."),
+        )
+        self.ask("Count the districts with Python")
+        count = self.layer("districts").featureCount()
+        self.apply()
+        self.assertIn(f"features: {count}", self.model.sent_text(3))
+
+
 class TextOnlyScenario(ScenarioCase):
     def test_a_model_known_to_reject_images_verifies_by_reading(self) -> None:
         set_supports_images(self.api_url, False, MODEL, "openai")
