@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from contextlib import redirect_stdout, suppress
 from typing import Any
 
-from ai_agent.qgis_tools.python.hints import hint
+from ai_agent.qgis_tools.python.hints import SNIPPET_FILE, hint
 
 MAX_LINES = 200000
 QT_PACKAGE = "qgis.PyQt"
@@ -151,7 +151,7 @@ def run_snippet(code: str, limit: int = MAX_LINES) -> dict[str, Any]:
     budget = LineBudget(limit)
     try:
         with OldQtNames(), redirect_stdout(stream), budget:
-            exec(compile(code, "<agent snippet>", "exec"), prepared)  # nosec B102
+            exec(compile(code, SNIPPET_FILE, "exec"), prepared)  # nosec B102
     except BudgetExceeded as stopped:
         return _result(stream, budget, error=str(stopped), traceback_text="")
     except BaseException as failure:

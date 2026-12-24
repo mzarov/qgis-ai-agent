@@ -11,6 +11,7 @@ import token_ceilings
 from e2e_harness import ARTIFACTS, PluginCase, process, pump
 from e2e_model import USAGE, ScriptedModel, Turn, call, calls, fail, say, think
 from qgis.core import QgsFeature, QgsGeometry, QgsProject, QgsSettings, QgsVectorLayer
+from qgis.PyQt.QtGui import QPainter
 
 from ai_agent.core.agent.run_failure import RUN_FAILURES
 from ai_agent.core.llm import failure_kinds, retry
@@ -214,6 +215,37 @@ class SnippetScenario(ScenarioCase):
         count = self.layer("districts").featureCount()
         self.apply()
         self.assertIn(f"features: {count}", self.model.sent_text(3))
+
+    def test_a_failed_snippet_comes_back_to_the_check_with_its_code(self) -> None:
+        opening = "layer = project.mapLayersByName('districts')[0]\n"
+        right = "layer.setBlendMode(QPainter.CompositionMode.CompositionMode_Multiply)"
+        self.model.script(
+            call("load_skill", names=["python"]),
+            call("run_python", code=opening + "layer.setBlendMode(QgsBlendMode.Multiply)", intent="Set multiply"),
+            say("I suggest setting the blend mode with a snippet."),
+            call("run_python", code=opening + right, intent="Set multiply"),
+            say("The first snippet used a wrong name; here is the corrected one."),
+            say("The blend mode is multiply."),
+        )
+        self.ask("Set the blend mode of districts to multiply")
+        self.apply()
+        check = self.model.sent_text(3)
+        self.assertIn("setBlendMode(self, blendMode: QPainter.CompositionMode)", check)
+        self.assertIn("setBlendMode(QgsBlendMode.Multiply)", check)
+        self.apply()
+        self.assertEqual(self.layer("districts").blendMode(), QPainter.CompositionMode.CompositionMode_Multiply)
+
+    def test_a_claim_after_only_loading_a_skill_is_sent_back(self) -> None:
+        self.model.script(
+            call("load_skill", names=["style"]),
+            say("I've queued the change to 7 classes."),
+            call("set_graduated", layer_name="districts", field="pop2020", classes=7),
+            say("I suggest colouring districts by pop2020 in 7 classes."),
+            say("Checked: 7 classes."),
+        )
+        self.ask("Colour districts by pop2020 in 7 classes")
+        self.apply()
+        self.assertEqual(len(self.layer("districts").renderer().ranges()), 7)
 
 
 class TextOnlyScenario(ScenarioCase):

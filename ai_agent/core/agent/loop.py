@@ -5,7 +5,7 @@ from qgis.PyQt.QtCore import QObject, pyqtSignal
 
 from ai_agent.config import limits
 from ai_agent.core.agent import notices
-from ai_agent.core.agent.announcements import announces_a_step
+from ai_agent.core.agent.announcements import announces_a_step, is_short_statement
 from ai_agent.core.agent.auto_apply import applies_itself
 from ai_agent.core.agent.batch import WriteBatch
 from ai_agent.core.agent.batch_apply import BatchApplyMixin
@@ -14,7 +14,7 @@ from ai_agent.core.agent.compaction import estimated_tokens
 from ai_agent.core.agent.dispatch import DispatchMixin
 from ai_agent.core.agent.executor import ToolExecutor
 from ai_agent.core.agent.failures import failure_text
-from ai_agent.core.agent.prompts import render_queued_steps, render_task_plan
+from ai_agent.core.agent.prompts import LOAD_SKILL_TOOL, render_queued_steps, render_task_plan
 from ai_agent.core.agent.repeats import FailureMemory
 from ai_agent.core.agent.request import build_overrides, build_step_request
 from ai_agent.core.agent.run_journal import RunJournal
@@ -74,6 +74,7 @@ class AgentLoop(BatchApplyMixin, DispatchMixin, QObject):  # type: ignore[misc]
         self._protocol_retried = False
         self._nudged = False
         self._tools_called = False
+        self._only_skills_loaded = False
         self._aborted = False
         self._is_verification = False
         self._budget = TokenBudget()
@@ -182,6 +183,7 @@ class AgentLoop(BatchApplyMixin, DispatchMixin, QObject):  # type: ignore[misc]
         self._protocol_retried = False
         self._nudged = False
         self._tools_called = False
+        self._only_skills_loaded = False
         self._aborted = False
         self._overrides = build_overrides()
         self.busy_changed.emit(True)
@@ -333,7 +335,10 @@ class AgentLoop(BatchApplyMixin, DispatchMixin, QObject):  # type: ignore[misc]
         place = len(self._transcript.entries) - self._interjected
         self._transcript.add_turn(turn, place)
         if turn.tool_calls:
-            self._tools_called = True
+            self._only_skills_loaded = not self._tools_called and all(
+                call.name == LOAD_SKILL_TOOL for call in turn.tool_calls
+            )
+            self._tools_called = not self._only_skills_loaded
         elif self._interjected:
             self._continue_for_interjection(turn, generation)
             return
@@ -380,8 +385,9 @@ class AgentLoop(BatchApplyMixin, DispatchMixin, QObject):  # type: ignore[misc]
     def _nudge_once(self, turn: ModelTurn, generation: int) -> bool:
         truncated = turn.finish_reason in notices.TRUNCATED_REASONS
         text = turn.text.strip()
+        stops_after_loading = self._only_skills_loaded and is_short_statement(text)
         # In plan mode a reply that says what it would do is the answer.
-        announced = not self._planning and not self._tools_called and announces_a_step(text)
+        announced = not self._planning and not self._tools_called and (stops_after_loading or announces_a_step(text))
         if self._nudged or not (truncated or not text or announced):
             return False
         self._nudged = True
@@ -395,8 +401,10 @@ class AgentLoop(BatchApplyMixin, DispatchMixin, QObject):  # type: ignore[misc]
             note = notices.CALLS_CUT_OFF
         elif truncated:
             note = notices.CONTINUE_TRUNCATED
+        elif not text:
+            note = notices.EMPTY_REPLY
         else:
-            note = notices.ANNOUNCED_STEP if text else notices.EMPTY_REPLY
+            note = notices.ONLY_SKILLS_LOADED if stops_after_loading else notices.ANNOUNCED_STEP
         self._transcript.add_user(note)
         self._request_step()
         return True

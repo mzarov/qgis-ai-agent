@@ -8,7 +8,9 @@ ANNOUNCING = re.compile(
 
 
 def announces_a_step(text: str) -> bool:
+    return is_short_statement(text) and ANNOUNCING.search(" ".join(text.split())) is not None
+
+
+def is_short_statement(text: str) -> bool:
     flat = " ".join((text or "").split())
-    if not flat or len(flat) > ANNOUNCE_MAX_CHARS or any(mark in flat for mark in QUESTION_MARKS):
-        return False
-    return ANNOUNCING.search(flat) is not None
+    return 0 < len(flat) <= ANNOUNCE_MAX_CHARS and not any(mark in flat for mark in QUESTION_MARKS)

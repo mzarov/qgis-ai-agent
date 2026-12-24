@@ -117,11 +117,14 @@ class WriteBatch:
 MODEL_LINE_LIMIT = 240
 
 
-def _model_line(call: ToolCall) -> str:
+def arguments_text(call: ToolCall) -> str:
     public = {key: value for key, value in call.arguments.items() if not str(key).startswith("_")}
     try:
-        arguments = json.dumps(public, ensure_ascii=False, sort_keys=True, default=str)
+        return json.dumps(public, ensure_ascii=False, sort_keys=True, default=str)
     except (TypeError, ValueError):
-        arguments = str(public)
-    line = f"{call.name} {arguments}"
+        return str(public)
+
+
+def _model_line(call: ToolCall) -> str:
+    line = f"{call.name} {arguments_text(call)}"
     return line if len(line) <= MODEL_LINE_LIMIT else line[: MODEL_LINE_LIMIT - 1] + "…"

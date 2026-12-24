@@ -1952,6 +1952,7 @@ class SnippetHintsTest(unittest.TestCase):
                 "setBlendMode(self, blendMode: QPainter.CompositionMode)",
             ),
             (f"{layer}.setBlendMod(1)", "Similar names: setBlendMode"),
+            (f"a = {layer}\na.setBlendMode(QgsBlendMode.Multiply)", "Signature: setBlendMode(self, blendMode: QP"),
             ("QgsPointXY('a')", "QgsPointXY(x: float, y: float)"),
             ("QgsMapCanvas()", "It is in qgis.gui."),
             ("project.mapLayer('a').name()", "project.mapLayersByName(name)[0]"),

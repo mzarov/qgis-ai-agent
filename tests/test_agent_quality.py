@@ -94,6 +94,28 @@ class NudgeTest(unittest.TestCase):
         self.loop._on_turn(ModelTurn(text="Let me load it.", finish_reason="stop"))
         self.assertEqual(self.finished, ["Let me load it."], "the nudge is given once")
 
+    def load_a_skill(self):
+        self.loop._dispatch = lambda tool_call: ToolResult(call=tool_call, payload={"status": "loaded"})
+        load = ToolCall(id="s", name="load_skill", arguments={"names": ["style"]})
+        self.loop._on_turn(ModelTurn(text="", tool_calls=[load]))
+
+    def test_a_reply_after_only_loading_a_skill_gets_one_more_turn(self):
+        self.load_a_skill()
+        claim = "I've queued the change to make it 7 classes."
+        self.loop._on_turn(ModelTurn(text=claim, finish_reason="stop"))
+        self.assertEqual(self.finished, [])
+        self.assertEqual(self.last_user_text(), notices.ONLY_SKILLS_LOADED)
+        self.loop._on_turn(ModelTurn(text=claim, finish_reason="stop"))
+        self.assertEqual(self.finished, [claim], "the nudge is given once")
+
+    def test_a_question_or_a_long_answer_after_loading_a_skill_ends_the_run(self):
+        for text in ("Which field should I colour by?", "Graduated symbols split a field into classes. " * 10):
+            with self.subTest(text[:20]):
+                self.loop.start("task", [])
+                self.load_a_skill()
+                self.loop._on_turn(ModelTurn(text=text, finish_reason="stop"))
+                self.assertEqual(self.finished[-1].strip(), text.strip())
+
     def test_after_real_work_an_offer_ends_the_run(self):
         call = ToolCall(id="c", name="list_layers", arguments={})
         self.loop._dispatch = lambda tool_call: ToolResult(call=tool_call, payload={"layers": []})
