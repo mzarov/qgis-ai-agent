@@ -102,7 +102,8 @@ python3 evals/run.py --agent
   that ran, tokens and a snapshot of the project.
 - `evals/agent/outcome.py` compares the snapshot with the task's `expect`:
   the answer, layers, written files and the project. Areas are measured on the
-  ellipsoid, so a buffer drawn in Web Mercator "metres" fails.
+  ellipsoid, so a buffer drawn in Web Mercator "metres" fails. A Russian
+  request answered in another language fails too.
 
 On macOS with QGIS 4 installed the server runs in that QGIS's Python;
 elsewhere, or with `--agent-server docker`, in the pinned QGIS image. The log

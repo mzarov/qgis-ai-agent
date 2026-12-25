@@ -1,6 +1,7 @@
 import json
 from typing import Any
 
+from ai_agent.core.agent.request_language import written_in
 from ai_agent.skills.registry import SKILL_REGISTRY
 
 LOAD_SKILL_TOOL = "load_skill"
@@ -173,6 +174,10 @@ VERIFICATION_PROMPT = (
     "actually wrong: every queued call means another apply and another check. "
     "If everything is right, queue nothing."
 )
+# Last in the check: beside an English prompt an early rule about the language is lost.
+ANSWER_LANGUAGE = (
+    "\nThe user wrote in {language}, not in English: write the verdict and every remark in the same language."
+)
 VISUAL_CHECK_BY_IMAGE = (
     ", and if the change is visual, call render_map and look at the "
     "image — pass the layer_name of the layer you changed so the image frames it: "
@@ -216,11 +221,13 @@ def build_verification_prompt(outcomes: list[dict[str, Any]], request: str = "",
             printed = json.dumps(_shortened(outcome["output"], PRINTED_LIMIT), ensure_ascii=False)
             lines.append(PRINTED_LINE.format(output=printed))
     asked = _shortened(" ".join((request or "").split()), REQUEST_LIMIT)
-    return VERIFICATION_PROMPT.format(
+    language = written_in(request or "")
+    prompt = VERIFICATION_PROMPT.format(
         outcomes="\n".join(lines) or "- (nothing ran)",
         request=REQUEST_LINE.format(request=asked) if asked else "",
         visual_check=VISUAL_CHECK_BY_IMAGE if images else VISUAL_CHECK_BY_READING,
     )
+    return prompt + ANSWER_LANGUAGE.format(language=language) if language else prompt
 
 
 def build_apply_now_schema() -> dict[str, Any]:

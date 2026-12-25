@@ -161,6 +161,21 @@ class VerificationPromptVariantTest(unittest.TestCase):
             prompt = verification.plan_verification([failed, done], 0, "", []).prompt
         self.assertIn('FAILED — refused\n  It was called with: {"code": "layer.setBlendMode(1)"}\n- set_symbol', prompt)
 
+    def test_the_check_ends_with_the_language_of_the_request(self):
+        for request_text, language in (
+            ("Покрась школы по типу", "Russian"),
+            ("Выгрузи все слои в /home/user/data/out/schools.gpkg", "Russian"),
+            ("Удали слой roads", "a language in Cyrillic script"),
+            ("Зроби дороги червоними, її колір", "a language in Cyrillic script"),
+            ("把学校涂成红色", "a language in Cjk script"),
+        ):
+            with self.subTest(request_text=request_text):
+                prompt = build_verification_prompt([{"tool": "set_symbol", "ok": True}], request_text)
+                self.assertIn(f"The user wrote in {language}, not in English", prompt.splitlines()[-1])
+        for request_text in ("", "Rename the layer to Большие школы", "Färbe die Schulen rot", "1:25000"):
+            with self.subTest(request_text=request_text):
+                self.assertNotIn("The user wrote in", build_verification_prompt([], request_text))
+
     def test_the_default_check_still_renders(self):
         prompt = build_verification_prompt([{"tool": "set_symbol", "ok": True}])
         self.assertIn("render_map", prompt)
