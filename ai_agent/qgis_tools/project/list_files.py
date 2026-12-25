@@ -147,8 +147,10 @@ def _described_files(folder: str, names: list[str]) -> list[dict[str, Any]]:
         entry: dict[str, Any] = {"name": name, "kind": KINDS[_suffix(name)]}
         if _suffix(name) in CONTAINER_SUFFIXES and opened < MAX_OPENED:
             opened += 1
-            layers = [layer.name() for layer in _sublayers(os.path.join(folder, name))]
-            entry["layers"] = layers[:MAX_LAYERS]
+            layers = _sublayers(os.path.join(folder, name))
+            if layers and all(_is_raster(layer) for layer in layers):
+                entry["kind"] = RASTER
+            entry["layers"] = [layer.name() for layer in layers[:MAX_LAYERS]]
             if len(layers) > MAX_LAYERS:
                 entry["layers_omitted"] = len(layers) - MAX_LAYERS
         described.append(entry)
@@ -169,7 +171,7 @@ def _file(path: str) -> dict[str, Any]:
 
 
 def _described_layer(layer: Any) -> dict[str, Any]:
-    if layer.providerKey() == "gdal":
+    if _is_raster(layer):
         return {"name": layer.name(), "kind": RASTER, "source": layer.uri()}
     return {
         "name": layer.name(),
@@ -177,6 +179,10 @@ def _described_layer(layer: Any) -> dict[str, Any]:
         "geometry": QgsWkbTypes.displayString(layer.wkbType()),
         "source": layer.uri(),
     }
+
+
+def _is_raster(layer: Any) -> bool:
+    return layer.providerKey() == "gdal"
 
 
 def _sublayers(path: str) -> list[Any]:

@@ -1994,8 +1994,8 @@ class GisWorkflowsTest(unittest.TestCase):
             tool = get_tool_by_name("list_files")
             files = tool.execute({"path": folder})["files"]
             self.assertEqual(
-                [(entry["name"], entry["layers"]) for entry in files],
-                [("city.gpkg", ["north", "south"]), ("relief.gpkg", ["hills"])],
+                [(entry["name"], entry["kind"], entry["layers"]) for entry in files],
+                [("city.gpkg", "vector", ["north", "south"]), ("relief.gpkg", "raster", ["hills"])],
             )
             for file, kinds in ((path, ["vector", "vector"]), (relief, ["raster"])):
                 layers = tool.execute({"path": file})["layers"]

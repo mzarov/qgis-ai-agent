@@ -1,5 +1,6 @@
 import ntpath
 import os
+import pathlib
 import tempfile
 import unittest
 from unittest import mock
@@ -96,7 +97,7 @@ class ListFilesTest(unittest.TestCase):
                 self.tool.execute({"path": os.path.join(self.folder, name)})
 
     def test_the_whole_home_folder_is_not_listed(self):
-        for path in (self.home, "~", os.path.dirname(self.home), os.path.abspath(os.sep), self.home + os.sep):
+        for path in (self.home, "~", os.path.dirname(self.home), pathlib.Path(self.home).anchor, self.home + os.sep):
             with self.subTest(path), self.assertRaisesRegex(ValueError, "whole home folder"):
                 self.tool.execute({"path": path})
 
