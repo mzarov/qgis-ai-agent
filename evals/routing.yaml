@@ -173,6 +173,17 @@
     request: Set the blend mode of the districts layer to multiply
     expect: {loads: [style], not_loads: [python]}
 
+- description: A layer shown from a scale is the project skill
+  vars:
+    request: Show the roads only at scales larger than 1:50000
+    # The style skill sends to the same tool.
+    expect: {any_of: [{loads: [project]}, {loads: [style]}], not_loads: [python]}
+
+- description: Clusters with a count are the style skill
+  vars:
+    request: Group nearby schools into clusters with the number of schools inside
+    expect: {loads: [style], not_loads: [processing]}
+
 - description: Russian — an atlas is the layout skill
   vars:
     request: Сделай атлас, отдельный лист на каждый район, и сохрани в PDF

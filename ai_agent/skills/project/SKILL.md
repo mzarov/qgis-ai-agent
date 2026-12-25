@@ -1,6 +1,6 @@
 ---
 name: project
-description: The workspace — see what a folder or a file holds, add layers from files, basemaps, WMS/WFS or PostGIS; remove, rename, hide, filter, copy, group, reorder, repoint to a moved file; map scale; project CRS; export a layer to a file or to Excel, the map to a picture; save; undo the last apply; remember notes about the project; bookmarks and map themes.
+description: The workspace — see what a folder or a file holds, add layers from files, basemaps, WMS/WFS or PostGIS; remove, rename, hide, filter, copy, group, reorder, repoint to a moved file; map scale, layer scale limits; project CRS; export a layer to a file or to Excel, the map to a picture; save; undo the last apply; remember notes about the project; bookmarks and map themes.
 tools: [zoom_to_layer, zoom_to_area, list_files, add_layer, add_basemap, add_service_layer, list_db_connections, list_db_tables, add_db_layer, remove_layer, reorder_layers, configure_layer, duplicate_layer, configure_project, save_project, export_layer, save_map_image, undo_last_apply, list_views, remember, list_notes, forget, save_bookmark, save_map_theme]
 ---
 
