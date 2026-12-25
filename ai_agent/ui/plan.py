@@ -239,6 +239,9 @@ class PlanCard(controls.RoundedFrame):
         self._heading.setText(heading)
         self._buttons.setVisible(False)
 
+    def forget_undo(self) -> None:
+        self._undo.setVisible(False)
+
     def _show_status(self, text: str, undoable: bool) -> None:
         self._footer_line.setVisible(True)
         self._status_text.setText(text)

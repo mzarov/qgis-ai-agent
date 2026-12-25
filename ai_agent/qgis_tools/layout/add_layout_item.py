@@ -1,13 +1,9 @@
 import os
 from contextlib import suppress
-from math import isfinite
 from typing import Any
-
-from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsProject, QgsRectangle, QgsVectorLayer
 
 from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_WRITE, BaseTool
-from ai_agent.qgis_tools.common.layers import canvas_extent, find_layer_by_name, safe_extent
 from ai_agent.qgis_tools.layout.items import (
     DEFAULT_NORTH_ARROW,
     DEFAULT_SIZES_MM,
@@ -23,17 +19,15 @@ from ai_agent.qgis_tools.layout.items import (
     TYPE_CLASSES,
     apply_label_text,
     check_bounds,
+    legend_layers,
+    limit_legend,
     linked_map,
     north_arrow_path,
     place,
     unique_item_id,
 )
+from ai_agent.qgis_tools.layout.map_view import map_view, zoom_map
 from ai_agent.qgis_tools.layout.pages import find_layout
-
-CANVAS = "canvas"
-DEGENERATE_PADDING_RATIO = 0.05
-POINT_PADDING_DEGREES = 0.01
-POINT_PADDING_MAP_UNITS = 1.0
 
 
 class AddLayoutItemTool(BaseTool):
@@ -88,7 +82,7 @@ class AddLayoutItemTool(BaseTool):
             "description": (
                 "Type-specific settings. label: {text, font_size}. "
                 "map: {extent: 'canvas' or a layer name}. "
-                "legend: {title, map_id}. "
+                "legend: {title, map_id, layers: [layer names to show, all when omitted]}. "
                 f"scale_bar: {{style: {'/'.join(sorted(SCALE_BAR_STYLES))}, map_id}}. "
                 f"north_arrow: {{style: {'/'.join(sorted(NORTH_ARROWS))}}}. "
                 "picture: {path: an image file on disk}."
@@ -104,7 +98,9 @@ class AddLayoutItemTool(BaseTool):
         x, y, width, height = _frame(params, kind)
         check_bounds(layout, x, y, width, height)
         if kind == ITEM_MAP:
-            _map_view(properties)
+            map_view(properties)
+        if kind == ITEM_LEGEND:
+            legend_layers(properties)
         prepared = dict(params)
         prepared["layout_name"] = layout.name()
         prepared["item_type"] = kind
@@ -127,18 +123,18 @@ class AddLayoutItemTool(BaseTool):
         properties = _checked_properties(kind, params.get("properties"))
         x, y, width, height = _frame(params, kind)
         check_bounds(layout, x, y, width, height)
-        map_view = _map_view(properties) if kind == ITEM_MAP else None
+        view = map_view(properties) if kind == ITEM_MAP else None
         identifier = unique_item_id(layout, kind, str(params.get("id") or ""))
         item = TYPE_CLASSES[kind](layout)
         item.setId(identifier)
         _configure(layout, item, kind, properties)
-        if map_view is not None and map_view[1] is not None:
-            item.setCrs(map_view[1])
+        if view is not None and view[1] is not None:
+            item.setCrs(view[1])
         try:
             layout.addLayoutItem(item)
             place(item, x, y, width, height)
-            if map_view is not None:
-                _zoom_map(item, map_view[0])
+            if view is not None:
+                zoom_map(item, view[0])
         except Exception:
             layout.removeLayoutItem(item)
             raise
@@ -200,6 +196,7 @@ def _configure(layout: Any, item: Any, kind: str, properties: dict[str, Any]) ->
         title = str(properties.get("title") or "").strip()
         if title:
             item.setTitle(title)
+        limit_legend(item, legend_layers(properties))
     elif kind == ITEM_SCALE_BAR:
         item.setLinkedMap(linked_map(layout, properties))
         style = str(properties.get("style") or "single_box").strip().lower()
@@ -209,63 +206,6 @@ def _configure(layout: Any, item: Any, kind: str, properties: dict[str, Any]) ->
         _configure_north_arrow(layout, item, properties)
     elif kind == ITEM_PICTURE:
         item.setPicturePath(str(properties.get("path") or "").strip())
-
-
-def _zoom_map(item: Any, extent: QgsRectangle) -> None:
-    try:
-        item.zoomToExtent(extent)
-    except Exception:
-        item.setExtent(extent)
-
-
-def _map_view(properties: dict[str, Any]) -> tuple[QgsRectangle, QgsCoordinateReferenceSystem | None]:
-    wanted = str(properties.get("extent") or CANVAS).strip()
-    if wanted.lower() == CANVAS:
-        return canvas_extent(), None
-    layer = find_layer_by_name(wanted)
-    extent = safe_extent(layer)
-    if isinstance(layer, QgsVectorLayer) and (not layer.isSpatial() or layer.featureCount() == 0):
-        raise ValueError(f"Layer '{wanted}' has no spatial features to show in a map.")
-    if extent is None or not _finite_extent(extent):
-        raise ValueError(f"Layer '{wanted}' has no extent — it may be empty.")
-    source_crs = layer.crs()
-    if not source_crs.isValid():
-        raise ValueError(f"Layer '{wanted}' has no valid CRS. Assign its coordinate system before creating a map.")
-    if extent.isEmpty():
-        if not isinstance(layer, QgsVectorLayer) or not _has_spatial_features(layer):
-            raise ValueError(f"Layer '{wanted}' has no spatial features to show in a map.")
-        extent = _padded_extent(extent, source_crs.isGeographic())
-    project = QgsProject.instance()
-    target_crs = project.crs() if project.crs().isValid() else source_crs
-    if source_crs != target_crs:
-        extent = QgsCoordinateTransform(source_crs, target_crs, project).transformBoundingBox(extent)
-    if not _finite_extent(extent) or extent.isEmpty():
-        raise ValueError(f"Layer '{wanted}' cannot be displayed in the map coordinate system.")
-    return extent, target_crs
-
-
-def _has_spatial_features(layer: QgsVectorLayer) -> bool:
-    return any(feature.hasGeometry() and not feature.geometry().isEmpty() for feature in layer.getFeatures())
-
-
-def _finite_extent(extent: QgsRectangle) -> bool:
-    return all(
-        isfinite(value) for value in (extent.xMinimum(), extent.yMinimum(), extent.xMaximum(), extent.yMaximum())
-    )
-
-
-def _padded_extent(extent: QgsRectangle, geographic: bool) -> QgsRectangle:
-    minimum = POINT_PADDING_DEGREES if geographic else POINT_PADDING_MAP_UNITS
-    padding = max(extent.width(), extent.height()) * DEGENERATE_PADDING_RATIO
-    padding = max(padding, minimum)
-    x_padding = padding if extent.width() <= 0 else 0.0
-    y_padding = padding if extent.height() <= 0 else 0.0
-    return QgsRectangle(
-        extent.xMinimum() - x_padding,
-        extent.yMinimum() - y_padding,
-        extent.xMaximum() + x_padding,
-        extent.yMaximum() + y_padding,
-    )
 
 
 def _configure_north_arrow(layout: Any, item: Any, properties: dict[str, Any]) -> None:

@@ -1,5 +1,8 @@
+import re
 import unicodedata
 from typing import Any
+
+from qgis.core import QgsProject
 
 from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_FEATURE_VALUES, SAFETY_DESTRUCTIVE, BaseTool
@@ -11,6 +14,20 @@ SUMMARY_CHARS = 90
 # The user approves the code as shown: these categories reorder, hide or break the lines they read.
 HIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Cs", "Zl", "Zp"})
 LAYOUT_CONTROLS = frozenset("\t\n\r")
+DISK_WALK = re.compile(r"os\.walk|\brglob\b|recursive\s*=\s*True|\*\*/")
+HOME_OR_DISK = re.compile(
+    r"\.home\(\)(?!\s*/)|QDir\.homePath|USERPROFILE|[\"']HOME[\"']"
+    r"|[\"'](?:~|/(?:Users|home)(?:/[^/\"'*]+)?|[A-Za-z]:)[\\/]*(?:[\"']|\*\*)"
+    r"|(?:walk|glob|Path)\(\s*[\"']/(?:[\"']|\*\*)"
+)
+DISK_WALK_REFUSED = (
+    "This snippet searches the user's home folder or whole disk: it exposes their files and freezes QGIS. "
+    "Look only in the project's folder or one the user named, or ask the user where the file is."
+)
+LAYERS_REMOVED = (
+    "The snippet removed these layers from the project. If the user did not ask for that, undo it with "
+    "undo_last_apply before anything else and tell the user."
+)
 
 
 class RunPythonTool(BaseTool):
@@ -81,9 +98,22 @@ class RunPythonTool(BaseTool):
     def execute(self, params: dict[str, Any]) -> dict[str, Any]:
         code = _checked_code(params.get("code"))
         intent = _checked_intent(params.get("intent"))
+        before = _layer_names()
         result = run_snippet(code)
+        left = _layer_names()
+        removed = [name for layer_id, name in before.items() if layer_id not in left]
+        if removed:
+            result["removed_layers"] = removed
+            result["removed_layers_note"] = LAYERS_REMOVED
         result["intent"] = intent
         return result
+
+
+def _layer_names() -> dict[str, str]:
+    # QGIS drops a layer whose tree node is gone only at the next event: both have to hold it.
+    project = QgsProject.instance()
+    kept = set(project.layerTreeRoot().findLayerIds())
+    return {str(key): str(layer.name()) for key, layer in project.mapLayers().items() if key in kept}
 
 
 def _checked_intent(raw: Any) -> str:
@@ -115,6 +145,8 @@ def _checked_code(raw: Any) -> str:
             f"The snippet is {len(code)} characters, over the limit of {MAX_CODE_CHARS}. "
             "Split it into steps the user can actually read."
         )
+    if DISK_WALK.search(code) and HOME_OR_DISK.search(code):
+        raise ValueError(DISK_WALK_REFUSED)
     hidden = next((char for char in code if _is_hidden(char)), None)
     if hidden is not None:
         raise ValueError(

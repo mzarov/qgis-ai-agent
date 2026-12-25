@@ -144,7 +144,8 @@ Noise points get NULL `CLUSTER_ID`; mention that instead of hiding it.
 
 **Hotspots as a heatmap.** `qgis:heatmapkerneldensityestimation` over the
 points: `RADIUS` in layer units, `PIXEL_SIZE` sensible for the extent (a city
-at 10 m, a region at 100 m). Then `set_raster_style` with a pseudocolour ramp.
+at 10 m, a region at 100 m). Then `set_raster_style` with a pseudocolour ramp
+whose hot colour is at the high values: `Reds`, `YlOrRd`, or `Spectral` with `invert`.
 The input must be in a metric CRS or the radius is degrees.
 
 **Hotspots as a grid.** When the user wants countable cells rather than a

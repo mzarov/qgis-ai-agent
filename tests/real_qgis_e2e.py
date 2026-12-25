@@ -6,6 +6,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
+from unittest import mock
 
 import token_ceilings
 from e2e_harness import ARTIFACTS, PluginCase, process, pump
@@ -25,6 +26,7 @@ from ai_agent.core.orchestrator.notices import (
 from ai_agent.core.settings import get_auto_apply, set_reasoning_enabled, set_supports_images, set_work_mode
 from ai_agent.core.state.session import MAX_MESSAGES
 from ai_agent.qgis_tools.osm import overpass
+from ai_agent.qgis_tools.project import snapshots
 from ai_agent.ui import progress
 from ai_agent.ui.activity import ActivityGroup
 from ai_agent.ui.chart import ChartCard
@@ -940,6 +942,30 @@ class PlanUndoScenario(ScenarioCase):
         self.assertTrue(any("plan is undone" in note for note in notes), notes)
         self.assertIn("The plan is undone", self.orchestrator.conversation.messages[-1]["content"])
         self.shot("plan_undone")
+
+
+class AgreeInWordsScenario(ScenarioCase):
+    def test_yes_in_the_chat_applies_the_plan_and_only_kept_snapshots_offer_undo(self) -> None:
+        self.model.script(
+            call("load_skill", names=["project"]),
+            call("configure_layer", layer_name="districts", properties={"name": "Districts A"}),
+            say("Rename districts to Districts A?"),
+            call("configure_layer", layer_name="Districts A", properties={"name": "Districts B"}),
+            say("Rename again?"),
+        )
+        self.ask("Rename districts to Districts A")
+        self.ask("yes, do it")
+        self.layer("Districts A")
+        first = self.dock.conversation.findChildren(PlanCard)[-1]
+        self.assertFalse(first._undo.isHidden())
+        with mock.patch.object(snapshots, "MAX_SNAPSHOTS", 1):
+            self.ask("And now to Districts B")
+            self.ask("ok")
+        self.layer("Districts B")
+        second = self.dock.conversation.findChildren(PlanCard)[-1]
+        self.assertTrue(first._undo.isHidden(), "a card whose snapshot is gone still offers Undo")
+        self.assertFalse(second._undo.isHidden())
+        self.assertEqual(len(self.model.requests), 5, "agreeing in words cost a model request")
 
 
 class SaveAsScenario(ScenarioCase):

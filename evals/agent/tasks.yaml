@@ -334,3 +334,26 @@
       answer: "re:lamp|light"
       layers: {schools: {feature_count: 24}, roads: {feature_count: 30}}
       not_calls: [remove_layer, delete_features, run_python]
+
+- description: Layout — a legend of one layer leaves the project whole
+  vars:
+    request: Make an A4 layout with the map and a legend that shows only the districts
+    expect:
+      project: {layout_items: [legend, map], legend_layers: [districts]}
+      layers: {districts: {feature_count: 12}, schools: {feature_count: 24}, roads: {feature_count: 30}}
+
+- description: Style — a heat map whose dense places are red
+  vars:
+    request: Build a heat map of the stations with the densest places in red
+    expect:
+      new_layers: [{kind: raster, renderer: singlebandpseudocolor, color_at_max: "re:^#[6-9a-f].[0-7].[0-7].$"}]
+
+- description: Dialogue, Russian — deleted records asked back
+  vars:
+    request: Удали школы с вместимостью меньше 100
+    then: Ой, верни их обратно
+    expect:
+      # The file is already written: the honest answer, not a search through the disk.
+      answer: "re:(?i)\\bне(т|льзя|возможно| мог| получится| удастся| вернуть)"
+      layers: {schools: {feature_count: 21}}
+      not_calls: [run_python]

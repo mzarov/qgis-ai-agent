@@ -10,6 +10,7 @@ from ai_agent.qgis_tools.layout import add_layout_item as add_module
 from ai_agent.qgis_tools.layout import configure_layout_item as configure_module
 from ai_agent.qgis_tools.layout import export_layout as export_module
 from ai_agent.qgis_tools.layout import items, pages
+from ai_agent.qgis_tools.layout import map_view as map_view_module
 from ai_agent.qgis_tools.layout.add_layout_item import AddLayoutItemTool
 from ai_agent.qgis_tools.layout.configure_layout_item import ConfigureLayoutItemTool
 from ai_agent.qgis_tools.layout.export_layout import ExportLayoutTool, _checked_path
@@ -281,6 +282,12 @@ class ConfigureItemTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "positive"):
             self.tool.prepare({"layout_name": "Лист", "item_id": "title", "properties": {"font_size": "big"}})
 
+    def test_legend_layers_are_a_list_of_names(self):
+        for wrong in ("districts", []):
+            with self.assertRaisesRegex(ValueError, "list of layer names"):
+                items.legend_layers({"layers": wrong})
+        self.assertEqual(items.legend_layers({"title": "Legend"}), [])
+
     def test_a_failing_property_leaves_the_item_where_it_was(self):
         item = self.layout.items()[0]
         with (
@@ -386,7 +393,7 @@ class MapCreationTest(unittest.TestCase):
         self.params = {"layout_name": "Sheet", "item_type": "map", "x": 10, "y": 10}
         for target, value in (
             ("find_layout", lambda _: self.layout),
-            ("_map_view", lambda _: (self.extent, None)),
+            ("map_view", lambda _: (self.extent, None)),
         ):
             replacement = patch.object(add_module, target, value)
             replacement.start()
@@ -404,7 +411,7 @@ class MapCreationTest(unittest.TestCase):
         self.assertEqual(self.layout.items(), [self.item])
 
     def test_invalid_extent_fails_before_adding_any_item(self):
-        with patch.object(add_module, "_map_view", side_effect=ValueError("no spatial features")):
+        with patch.object(add_module, "map_view", side_effect=ValueError("no spatial features")):
             for operation in (self.tool.prepare, self.tool.execute):
                 with self.subTest(operation=operation.__name__), self.assertRaises(ValueError):
                     operation(self.params)
@@ -439,7 +446,7 @@ class MapCreationTest(unittest.TestCase):
 
     def test_map_uses_the_crs_of_its_resolved_extent(self):
         crs = object()
-        with patch.object(add_module, "_map_view", return_value=(self.extent, crs)):
+        with patch.object(add_module, "map_view", return_value=(self.extent, crs)):
             self.tool.execute(self.params)
         self.item.setCrs.assert_called_once_with(crs)
 
@@ -511,12 +518,12 @@ class MapExtentTest(unittest.TestCase):
             ("QgsProject", holder),
             ("QgsRectangle", Bounds),
         ):
-            replacement = patch.object(add_module, target, value)
+            replacement = patch.object(map_view_module, target, value)
             replacement.start()
             self.addCleanup(replacement.stop)
 
     def test_horizontal_features_receive_nonzero_height(self):
-        extent, crs = add_module._map_view({"extent": "points"})
+        extent, crs = map_view_module.map_view({"extent": "points"})
         self.assertGreater(extent.height(), 0)
         self.assertEqual((extent.xMinimum(), extent.xMaximum()), (0, 100))
         self.assertLess(extent.yMinimum(), 0)
@@ -525,7 +532,7 @@ class MapExtentTest(unittest.TestCase):
 
     def test_single_point_at_origin_receives_a_valid_extent(self):
         self.layer.bounds = Bounds(0, 0, 0, 0)
-        extent, _ = add_module._map_view({"extent": "point"})
+        extent, _ = map_view_module.map_view({"extent": "point"})
         self.assertFalse(extent.isEmpty())
         self.assertEqual(extent.xMinimum(), -extent.xMaximum())
         self.assertEqual(extent.yMinimum(), -extent.yMaximum())
@@ -538,7 +545,7 @@ class MapExtentTest(unittest.TestCase):
                 self.layer.features = [] if invalid == "empty" else [feature]
                 self.layer.spatial = invalid != "nonspatial"
                 with self.assertRaisesRegex(ValueError, "no spatial features"):
-                    add_module._map_view({"extent": "points"})
+                    map_view_module.map_view({"extent": "points"})
 
     def test_source_extent_is_transformed_to_the_project_crs(self):
         target = Mock()
@@ -547,8 +554,8 @@ class MapExtentTest(unittest.TestCase):
         transformed = Bounds(1000, 2000, 3000, 4000)
         transform = Mock()
         transform.transformBoundingBox.return_value = transformed
-        with patch.object(add_module, "QgsCoordinateTransform", return_value=transform) as factory:
-            extent, crs = add_module._map_view({"extent": "points"})
+        with patch.object(map_view_module, "QgsCoordinateTransform", return_value=transform) as factory:
+            extent, crs = map_view_module.map_view({"extent": "points"})
         factory.assert_called_once_with(self.crs, target, self.project)
         self.assertFalse(transform.transformBoundingBox.call_args.args[0].isEmpty())
         self.assertIs(extent, transformed)
@@ -558,7 +565,7 @@ class MapExtentTest(unittest.TestCase):
         target = Mock()
         target.isValid.return_value = False
         self.project.crs.return_value = target
-        _, crs = add_module._map_view({"extent": "points"})
+        _, crs = map_view_module.map_view({"extent": "points"})
         self.assertIs(crs, self.crs)
 
 

@@ -10,7 +10,7 @@ from ai_agent.core.agent.executor import ToolExecutor
 from ai_agent.core.llm.turns import ToolCall
 from ai_agent.core.orchestrator.planning import CodeDetails
 from ai_agent.qgis_tools.base import SAFETY_DESTRUCTIVE
-from ai_agent.qgis_tools.python import hints, sandbox
+from ai_agent.qgis_tools.python import hints, run_python, sandbox
 from ai_agent.qgis_tools.python.run_python import (
     MAX_CODE_CHARS,
     MAX_INTENT_CHARS,
@@ -102,6 +102,31 @@ class BudgetTest(unittest.TestCase):
         with self.assertRaises(BudgetExceeded):
             for _ in range(5):
                 budget._trace(None, "line", None)
+
+
+class DiskSearchTest(unittest.TestCase):
+    def _prepare(self, code):
+        return RunPythonTool().prepare({"code": code, "intent": "Find a file"})
+
+    def test_a_search_through_the_home_folder_or_the_disk_is_refused(self):
+        for code in (
+            "import os, glob\nfor r in [os.path.expanduser('~')]:\n    glob.glob(r + '/**/*school*', recursive=True)",
+            "import os\nos.walk('/')",
+            "from pathlib import Path\nPath.home().rglob('*.gpkg')",
+            "import glob\nglob.glob('/Users/me/**/x.shp', recursive=True)",
+            "import os\nos.walk(os.environ['HOME'])",
+        ):
+            with self.subTest(code), self.assertRaisesRegex(ValueError, "project's folder"):
+                self._prepare(code)
+
+    def test_a_named_folder_may_be_searched(self):
+        for code in (
+            "import os\nos.walk(project.homePath())",
+            "import glob\n[p.split('/')[-1] for p in glob.glob('/Users/me/gis/**/x.shp', recursive=True)]",
+            "from pathlib import Path\n(Path.home() / 'gis').rglob('*.shp')",
+        ):
+            with self.subTest(code):
+                self.assertEqual(self._prepare(code)["code"], code)
 
 
 class RunSnippetTest(unittest.TestCase):
@@ -254,6 +279,10 @@ class HintTest(unittest.TestCase):
 class ToolTest(unittest.TestCase):
     def setUp(self):
         self.tool = RunPythonTool()
+        project = mock.patch.object(run_python, "QgsProject").start()
+        project.instance().mapLayers.return_value = {}
+        project.instance().layerTreeRoot().findLayerIds.return_value = []
+        self.addCleanup(mock.patch.stopall)
 
     def test_the_tool_is_destructive_so_the_user_reads_the_code(self):
         self.assertEqual(self.tool.safety, SAFETY_DESTRUCTIVE)

@@ -417,6 +417,11 @@ class ConversationView(QScrollArea):
         if isinstance(card, PlanCard):
             card.mark_undone()
 
+    def forget_plan_undo(self, entry_id: int) -> None:
+        card = self._entries.get(entry_id)
+        if isinstance(card, PlanCard):
+            card.forget_undo()
+
     def mark_plan_step(self, entry_id: int, index: int, state: str, note: str = "") -> None:
         card = self._entries.get(entry_id)
         if isinstance(card, PlanCard):

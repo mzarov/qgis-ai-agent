@@ -1,3 +1,4 @@
+import math
 from typing import Any
 
 from qgis.core import QgsGraduatedSymbolRenderer
@@ -124,6 +125,7 @@ class SetGraduatedTool(BaseTool):
         )
         if renderer is None:
             raise ValueError(NO_RANGE.format(field=field))
+        _round_labels(renderer)
         layer.setRenderer(renderer)
         refresh(layer)
         made = len(renderer.ranges())
@@ -137,6 +139,17 @@ class SetGraduatedTool(BaseTool):
         if made != classes and mode != EXACT_MODE:
             payload["note"] = CLASS_COUNT_NOTE.format(made=made, asked=classes, mode=mode)
         return with_legend(payload, layer)
+
+
+def _round_labels(renderer: Any) -> None:
+    widths = [item.upperValue() - item.lowerValue() for item in renderer.ranges()]
+    narrowest = min((width for width in widths if width > 0), default=0)
+    if not narrowest:
+        return
+    method = renderer.classificationMethod()
+    method.setLabelPrecision(max(0, 1 - math.floor(math.log10(narrowest))))
+    method.setLabelTrimTrailingZeroes(True)
+    renderer.updateRangeLabels()
 
 
 def _require_numeric(layer: Any, field: str) -> None:

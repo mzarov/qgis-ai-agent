@@ -150,7 +150,9 @@ The tools above are for vector layers. A raster gets `set_raster_style`:
 `pseudocolor` reads the real min and max off the band, so the ramp always
 covers the actual data — do not invent boundaries. `classes` and
 `interpolation` (`linear`, `discrete`, `exact`) shape the transition; discrete
-suits classified data, linear suits continuous elevation.
+suits classified data, linear suits continuous elevation. `Spectral` and `RdYlGn`
+start from red at the low values: pass `invert` when high should be red. The result
+and `describe_style` name `color_at_min` and `color_at_max`: describe the map by them.
 
 `hillshade` expects an elevation band; `azimuth` and `altitude` are the light
 direction in degrees, and the defaults (315/45) are the cartographic

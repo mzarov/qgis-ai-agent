@@ -19,7 +19,8 @@ shows each step the agent took and what it found; click it to open.
 
 Changes collect in a plan card, one numbered step per change. **Apply** runs
 them; **Cancel** drops them, and **Restore plan** brings them back until you
-send another message. After Apply the card offers **Undo**, which returns the
+send another message. A bare "yes, do it" in the chat works as **Apply**.
+After Apply the card offers **Undo**, which returns the
 project to its state before that Apply.
 
 - *make the rivers blue*

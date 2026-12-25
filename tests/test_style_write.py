@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import Mock
 
 from ai_agent.qgis_tools.common import colors
 from ai_agent.qgis_tools.common.layers import layer_identifier
@@ -578,9 +579,19 @@ class _FakeGraduated:
 
     def __init__(self, classes):
         self._classes = classes
+        self.method = Mock()
+        self.relabelled = False
 
     def ranges(self):
-        return list(range(self._classes))
+        return [
+            Mock(lowerValue=lambda n=n: n * 300.0, upperValue=lambda n=n: (n + 1) * 300.0) for n in range(self._classes)
+        ]
+
+    def classificationMethod(self):
+        return self.method
+
+    def updateRangeLabels(self):
+        self.relabelled = True
 
     @staticmethod
     def createRenderer(layer, field, classes, mode, symbol, ramp):

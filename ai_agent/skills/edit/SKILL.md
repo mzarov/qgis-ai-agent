@@ -55,6 +55,10 @@ afterwards. Say what was changed in numbers — the tools return `updated` and
 result. Geometry editing is not supported yet: say so instead of improvising
 through processing algorithms.
 
+When the user wants deleted or overwritten records back, say at once that they
+cannot be restored: `undo_last_apply` brings back the project, not the data. Offer
+to load the user's own copy of the file. Do not search their disk for one.
+
 ## Scratch layers
 
 Edits to a scratch layer (its `source` starts with `memory`) live only until QGIS

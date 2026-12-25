@@ -221,6 +221,7 @@ class PlanMixin(OrchestratorHost):
             # The plan was an undo: the snapshot it uncovered belongs to an earlier card.
             return False
         self._plan_snapshots[self._plan_message_id] = taken
+        self._retire_old_undos()
         return True
 
     def _settle_plan_steps(self, results: list[ToolResult]) -> None:

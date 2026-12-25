@@ -316,6 +316,9 @@ class AgentDockWidget(QDockWidget):
     def mark_plan_undone(self, message_id: int) -> None:
         self.conversation.mark_plan_undone(message_id)
 
+    def forget_plan_undo(self, message_id: int) -> None:
+        self.conversation.forget_plan_undo(message_id)
+
     def mark_plan_step(self, message_id: int, index: int, state: str, note: str = "") -> None:
         self.conversation.mark_plan_step(message_id, index, state, note)
 

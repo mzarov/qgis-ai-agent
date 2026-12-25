@@ -79,6 +79,12 @@ class SetRasterStyleTool(BaseTool):
             "required": False,
         },
         {
+            "name": "invert",
+            "type": "boolean",
+            "description": "Reverse the ramp. Spectral and RdYlGn run from red at the low values: invert for red highs",
+            "required": False,
+        },
+        {
             "name": "classes",
             "type": "integer",
             "description": f"Colour classes for pseudocolor, {MIN_CLASSES}-{MAX_CLASSES} (default {DEFAULT_CLASSES})",
@@ -160,6 +166,7 @@ def _built(layer: Any, mode: str, band: int, params: dict[str, Any]) -> tuple[An
             str(params.get("ramp") or ""),
             checked_classes(params.get("classes")),
             checked_interpolation(params.get("interpolation")),
+            bool(params.get("invert")),
         )
     if mode == MODE_GRAY:
         return build_gray(layer, band)
