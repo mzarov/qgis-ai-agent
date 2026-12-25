@@ -108,7 +108,7 @@
     reads: schools
     expect:
       call: set_labels
-      args: {layer_name: schools, properties: {field: name, min_scale: "re:^(1:)?25000(\\.0)?$"}}
+      args: {layer_name: schools, properties: {field: name, closer_than: "re:^(1:)?25000(\\.0)?$"}}
 
 - description: A style kept in a file
   vars:

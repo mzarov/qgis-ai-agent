@@ -125,7 +125,7 @@ class RefusedSnippetTest(unittest.TestCase):
             "for layer in layers:\n    layer.setMaximumScale(50000)",
             "limit = layer.setMinimumScale\nlimit(0)",
         ):
-            with self.subTest(code), self.assertRaisesRegex(ValueError, "configure_layer .* min_scale"):
+            with self.subTest(code), self.assertRaisesRegex(ValueError, "configure_layer .* closer_than"):
                 self._prepare(code)
         read = "print(layer.minimumScale(), layer.hasScaleBasedVisibility())"
         self.assertEqual(self._prepare(read)["code"], read)
