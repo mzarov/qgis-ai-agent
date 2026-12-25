@@ -172,7 +172,8 @@ every tool, Processing included. The data stays in the source, so prefer it to a
 filtered copy when the user wants to *see* part of a layer. Check the values with
 `get_field_values` first. Before counting over a whole layer, look at its
 `subset_filter`. To show two parts in different ways, `duplicate_layer`
-takes a `filter` for the copy in the same call.
+takes a `filter` for the copy in the same call. It replaces the original's filter,
+so features the original hides can show in the copy.
 
 ## Changing the project CRS
 

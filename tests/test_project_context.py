@@ -171,6 +171,14 @@ class ProjectContextTest(unittest.TestCase):
         context.active_layer_name = lambda: ""
         self.assertIn("fields: name:String", context.get_project_context())
 
+    def test_a_filter_that_hides_features_is_said(self):
+        for text, shown in (('"places" > 1000', '"places" > 1000)'), ("x" * 300, "x…)")):
+            with mock.patch.object(context, "subset_filter", return_value=text):
+                line = context.context_line(Layer("schools", count=14))
+            self.assertIn("14 features; every other feature is hidden by the layer's filter ", line)
+            self.assertTrue(line.endswith(shown), line)
+            self.assertLess(len(line), 250)
+
     def test_an_empty_project_is_one_line(self):
         self.use(Project([], crs=""))
         self.assertEqual(context.get_project_context(), context.NO_LAYERS)

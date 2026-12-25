@@ -3,6 +3,7 @@ from typing import Any
 
 from qgis.core import QgsProject, QgsUnitTypes
 
+from ai_agent.qgis_tools.common.layer_meta import subset_filter
 from ai_agent.qgis_tools.common.layers import (
     active_layer_name,
     crs_authid,
@@ -20,6 +21,8 @@ MEASURED = "Measurements: ellipsoid {0}; $length in {1}, $area in {2}, even on l
 UNMEASURED = "Measurements: no ellipsoid; $length and $area are in layer CRS units (degrees on a geographic layer)."
 METRIC_FALLBACK = " For metres, transform the geometry to {0} first; EPSG:3857 inflates sizes."
 MAX_CONTEXT_FIELDS = 15
+MAX_FILTER_CHARS = 120
+FILTERED = "every other feature is hidden by the layer's filter {0}"
 
 
 def get_project_context() -> str:
@@ -65,8 +68,13 @@ def project_crs(project: Any) -> str:
 
 def context_line(layer: Any) -> str:
     line = describe_layer_line(layer)
+    shown = subset_filter(layer)
+    if len(shown) > MAX_FILTER_CHARS:
+        shown = shown[:MAX_FILTER_CHARS] + "…"
     fields = field_list(layer)
-    return f"{line[:-1]}; fields: {fields})" if fields and line.endswith(")") else line
+    extra = [FILTERED.format(shown)] if shown else []
+    extra += [f"fields: {fields}"] if fields else []
+    return "; ".join([line[:-1], *extra]) + ")"
 
 
 def field_list(layer: Any) -> str:
