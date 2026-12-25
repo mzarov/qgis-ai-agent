@@ -16,6 +16,7 @@ from ai_agent.core.agent.prompts import (
 )
 from ai_agent.core.agent.request import detect_images_unsupported
 from ai_agent.core.agent.skills import load_skill
+from ai_agent.core.agent.task_layers import TaskLayers
 from ai_agent.core.agent.transcript import QUEUED_STATUS, ToolResult
 from ai_agent.core.llm.turns import ToolCall
 from ai_agent.qgis_tools.base import SAFETY_READ
@@ -50,6 +51,8 @@ class DispatchMixin:
         _overrides: dict[str, Any]
         _loaded_skills: list[str]
         _planning: bool
+        _is_verification: bool
+        _task_layers: TaskLayers
         _staged: bool
         _stage_call: ToolCall | None
         _question: str
@@ -99,6 +102,8 @@ class DispatchMixin:
             return ToolResult.failure(call, PLAN_MODE_REFUSAL.format(tool=tool.name), tool.egress)
         if reads and not tool.has_network_access(call.arguments):
             return self._run_now(call)
+        if self._is_verification:
+            self._task_layers.keep_last(call, self._batch.pending())
         return self._queue_write(call)
 
     def _run_now(self, call: ToolCall) -> ToolResult:
