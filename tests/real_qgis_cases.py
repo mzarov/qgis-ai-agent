@@ -525,6 +525,10 @@ class GisWorkflowsTest(unittest.TestCase):
         zones = QgsVectorLayer(f"{package}|layername=zones", "zones", "ogr")
         self.assertEqual(sorted(feature["name"] for feature in roads.getFeatures()), ["point-0", "point-1"])
         self.assertEqual(zones.featureCount(), 2)
+        _queued, loaded = self._run("add_layer", source=str(package), name="Zones")
+        self.assertEqual((loaded["name"], loaded["geometry"]), ("Zones", "polygon"))
+        with self.assertRaisesRegex(ValueError, "holds 2 layers"):
+            get_tool_by_name("add_layer").prepare({"source": str(package)})
 
     def test_a_file_output_takes_the_name_a_later_step_refers_to(self):
         centres = {"INPUT": self.layer.id(), "OUTPUT": str(self.root / "centres.gpkg")}

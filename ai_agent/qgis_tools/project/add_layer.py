@@ -2,7 +2,7 @@ import os
 import re
 from typing import Any
 
-from qgis.core import QgsRasterLayer, QgsVectorLayer
+from qgis.core import QgsProviderRegistry, QgsRasterLayer, QgsVectorLayer
 
 from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_WRITE, BaseTool
@@ -18,7 +18,13 @@ RASTER_SUFFIXES = (".tif", ".tiff", ".geotiff", ".png", ".jpg", ".jpeg", ".img",
 VECTOR = "vector"
 RASTER = "raster"
 OGR = "ogr"
+GDAL = "gdal"
+# These hold several layers in one file.
+CONTAINER_SUFFIXES = (".gpkg", ".gdb", ".sqlite", ".kml", ".kmz", ".gpx", ".xlsx", ".xls", ".ods")
+# QGIS keeps saved styles in a table of the same file.
+STYLES_TABLE = "layer_styles"
 MAX_GROUP_NAME = 120
+MAX_NAMED = 20
 # GDAL opens these over the network: the source is fetched when the layer is added.
 REMOTE_MARKERS = (
     "http://",
@@ -95,6 +101,10 @@ class AddLayerTool(BaseTool):
         path = source.split("|")[0]
         if _looks_like_path(source) and not os.path.exists(path):
             raise ValueError(f"There is no file '{path}' on disk. list_files shows what its folder holds.")
+        inside = _layer_inside(source, str(params.get("name") or "").strip())
+        if inside is not None:
+            prepared["source"] = inside.uri()
+            prepared["kind"] = RASTER if inside.providerKey() == GDAL else VECTOR
         if prepared["name"] in layer_names():
             raise ValueError(
                 f"A layer named '{prepared['name']}' is already in the project. "
@@ -132,6 +142,28 @@ def check_group_name(name: Any) -> None:
     wanted = str(name or "").strip()
     if len(wanted) > MAX_GROUP_NAME:
         raise ValueError(f"The group name is too long. {describe_groups()}")
+
+
+def sublayers(path: str) -> list[Any]:
+    found = QgsProviderRegistry.instance().querySublayers(path)
+    return [layer for layer in found if layer.providerKey() in (OGR, GDAL)]
+
+
+def _layer_inside(source: str, name: str) -> Any:
+    # Opened by its path alone, such a file gives its first layer, whatever name was asked for.
+    if "|" in source or os.path.splitext(source)[1].lower() not in CONTAINER_SUFFIXES or not _looks_like_path(source):
+        return None
+    layers = [layer for layer in sublayers(source) if layer.name() != STYLES_TABLE]
+    if len(layers) < 2:
+        return None
+    for layer in layers:
+        if layer.name().casefold() == name.casefold():
+            return layer
+    names = ", ".join(f"'{layer.name()}'" for layer in layers[:MAX_NAMED])
+    raise ValueError(
+        f"'{source}' holds {len(layers)} layers: {names}. Add each one with its own call and "
+        f"source '{layers[0].uri()}'; list_files gives the source of each."
+    )
 
 
 def _build(source: str, name: str, kind: str) -> Any:

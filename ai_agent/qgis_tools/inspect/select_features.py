@@ -26,8 +26,8 @@ class SelectFeaturesTool(BaseTool):
     name = "select_features"
     description = (
         "Select features on the map by a condition and zoom to them, so the user "
-        "can see the answer instead of only reading it. Selection is a view "
-        "state — it changes nothing in the data."
+        "can see the answer. The others stay visible: to show only some, filter "
+        "the layer (project skill)."
     )
     skill = "inspect"
     safety = SAFETY_READ

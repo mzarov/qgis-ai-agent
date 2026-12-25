@@ -7,7 +7,7 @@ from unittest import mock
 
 import tests  # noqa: F401
 from ai_agent.qgis_tools.base import SAFETY_READ
-from ai_agent.qgis_tools.project import list_files
+from ai_agent.qgis_tools.project import add_layer, list_files
 
 
 class Sublayer:
@@ -39,8 +39,8 @@ class ListFilesTest(unittest.TestCase):
         registry.instance.return_value.querySublayers = self._sublayers
         wkb = mock.Mock()
         wkb.displayString.return_value = "Polygon"
+        self.enterContext(mock.patch.object(add_layer, "QgsProviderRegistry", registry))
         for name, value in (
-            ("QgsProviderRegistry", registry),
             ("QgsWkbTypes", wkb),
             ("project_home", lambda: self.project),
         ):
@@ -56,6 +56,19 @@ class ListFilesTest(unittest.TestCase):
         for name in names:
             with open(os.path.join(self.folder, name), "w", encoding="utf-8") as handle:
                 handle.write("x")
+
+    def test_a_file_of_several_layers_is_not_added_by_its_path_alone(self):
+        self._touch("green.gpkg", "one.gpkg")
+        self.inside["one.gpkg"] = ["parks", "layer_styles"]
+        green, one = (os.path.join(self.folder, name) for name in ("green.gpkg", "one.gpkg"))
+        tool = add_layer.AddLayerTool()
+        with mock.patch.object(add_layer, "layer_names", return_value=[]):
+            named = tool.prepare({"source": green, "name": "Benches"})
+            self.assertEqual((named["source"], named["name"]), (f"{green}|layername=benches", "Benches"))
+            for params in ({"source": green}, {"source": green, "name": "City"}):
+                with self.assertRaisesRegex(ValueError, "holds 2 layers: 'parks', 'benches'"):
+                    tool.prepare(params)
+            self.assertEqual(tool.prepare({"source": one})["source"], one)
 
     def test_it_reads_without_a_confirmation(self):
         self.assertEqual(self.tool.safety, SAFETY_READ)
