@@ -94,6 +94,10 @@ def _vector(layer: QgsVectorLayer) -> dict[str, Any]:
         "opacity": round(float(layer.opacity()), 3),
         "labels": bool(layer.labelsEnabled()),
     }
+    raised = getattr(layer.renderer3D(), "symbol", None)
+    if raised is not None:
+        driven = raised().dataDefinedProperties()
+        state["height_3d"] = driven.property(type(raised()).PropertyExtrusionHeight).asExpression()
     renderer = layer.renderer()
     if renderer is not None:
         state["renderer"] = renderer.type()
@@ -254,7 +258,20 @@ def _map_view() -> dict[str, Any]:
     if qgis.utils.iface is None:
         return {}
     canvas = qgis.utils.iface.mapCanvas()
-    return {"map_scale": round(canvas.scale()), "map_rotation": round(canvas.rotation())}
+    return {
+        "map_scale": round(canvas.scale()),
+        "map_rotation": round(canvas.rotation()),
+        "views_3d": [_view_3d(view) for view in qgis.utils.iface.mapCanvases3D()],
+    }
+
+
+def _view_3d(view: Any) -> dict[str, Any]:
+    terrain = view.mapSettings().terrainSettings()
+    return {
+        "terrain": terrain.layer().name() if hasattr(terrain, "layer") and terrain.layer() else "flat",
+        "exaggeration": terrain.verticalScale(),
+        "tilted": view.cameraController().pitch() > 0,
+    }
 
 
 def _annotations(project: QgsProject) -> int:

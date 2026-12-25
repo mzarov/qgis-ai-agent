@@ -11,7 +11,7 @@ Changes wait in a plan until you press **Apply**.
 
 ## What it does
 
-Nineteen domains, 100 tools:
+Nineteen domains, 101 tools:
 
 | Domain | Example request |
 | --- | --- |
@@ -28,7 +28,7 @@ Nineteen domains, 100 tools:
 | `python` | runs a PyQGIS snippet you read and approve first |
 | `web` | read this documentation page |
 | `annotations` | add a note to the map |
-| `three_d` | open a 3D view of this project |
+| `three_d` | show the relief in 3D and raise the buildings by floors |
 | `tables` | join this CSV to the districts by code |
 | `sql` | how many schools are in each district? |
 | `charts` | chart population by district |

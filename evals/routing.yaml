@@ -96,6 +96,11 @@
     request: Show the DEM in 3D
     expect: {loads: [three_d]}
 
+- description: Raising the buildings is the three_d skill
+  vars:
+    request: Raise the buildings by their number of floors
+    expect: {loads: [three_d], not_loads: [python]}
+
 - description: A map note is the annotations skill
   vars:
     request: Add a note on the map next to the Kremlin saying "start here"

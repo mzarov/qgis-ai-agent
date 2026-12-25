@@ -8,6 +8,7 @@ from collections.abc import Iterable
 from contextlib import redirect_stdout, suppress
 from typing import Any
 
+from ai_agent.qgis_tools.common.three_d import load_3d
 from ai_agent.qgis_tools.python.hints import SNIPPET_FILE, hint
 
 MAX_LINES = 200000
@@ -147,6 +148,8 @@ def build_globals() -> dict[str, Any]:
 
 def run_snippet(code: str, limit: int = MAX_LINES) -> dict[str, Any]:
     prepared = build_globals()
+    if "3D" in code:
+        load_3d()
     stream = io.StringIO()
     budget = LineBudget(limit)
     try:

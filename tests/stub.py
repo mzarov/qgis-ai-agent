@@ -390,6 +390,8 @@ core = _mod(
         "QgsFeature",
         "QgsGeometry",
         "QgsGeometryParameters",
+        "QgsVector3D",
+        "QgsPropertyCollection",
         "QgsExpression",
         "QgsExpressionContext",
         "QgsExpressionContextUtils",

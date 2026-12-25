@@ -9,6 +9,7 @@ import tempfile
 import threading
 import time
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from osgeo import gdal, osr
@@ -42,10 +43,11 @@ from qgis.core import (
     QgsVectorLayerSimpleLabeling,
     qgsfunction,
 )
-from qgis.gui import QgsGui
+from qgis.gui import QgsGui, QgsMapCanvas
 from qgis.PyQt.QtCore import QCoreApplication, QDate, QDateTime, QEvent, QEventLoop, QMetaType, QSize, QTime, QTimer
 from qgis.PyQt.QtGui import QColor, QImage, QPainter
 from qgis.PyQt.QtWidgets import QMainWindow
+from view3d import give_3d_views
 
 from ai_agent.core.agent.auto_apply import applies_itself
 from ai_agent.core.agent.batch import WriteBatch
@@ -300,10 +302,6 @@ class GisWorkflowsTest(unittest.TestCase):
         self.assertNotIn("note", equal)
 
     def test_a_one_point_layer_is_framed_with_the_area_around_it(self):
-        from types import SimpleNamespace
-
-        from qgis.gui import QgsMapCanvas
-
         point = QgsVectorLayer("Point?crs=EPSG:4326", "Red Square", "memory")
         feature = QgsFeature(point.fields())
         feature.setGeometry(QgsGeometry.fromWkt("POINT (37.6208 55.7539)"))
@@ -2142,6 +2140,45 @@ class GisWorkflowsTest(unittest.TestCase):
         self.assertEqual((payload["merged"], payload["parts"]), (3, 2))
         self.assertEqual([(item["name"], item["people"]) for item in path.getFeatures()], [("small", 12)])
 
+    def test_a_3d_view_gets_terrain_and_a_camera(self):
+        self.project.setCrs(QgsCoordinateReferenceSystem("EPSG:3857"))
+        path = str(self.root / "relief.tif")
+        relief = gdal.GetDriverByName("GTiff").Create(path, 20, 20, 1, gdal.GDT_Float32)
+        relief.SetGeoTransform((0, 10, 0, 200, 0, -10))
+        relief.SetProjection(QgsCoordinateReferenceSystem("EPSG:3857").toWkt())
+        relief.GetRasterBand(1).Fill(50)
+        relief = None
+        self.project.addMapLayer(QgsRasterLayer(path, "relief"))
+        screen = QgsMapCanvas()
+        screen.setDestinationCrs(self.project.crs())
+        screen.setExtent(QgsRectangle(0, 0, 200, 200))
+        iface = SimpleNamespace(mapCanvas=lambda: screen)
+        views = give_3d_views(iface)
+        with patch("qgis.utils.iface", iface):
+            self.assertIn("flat", self._refusal("open_3d_view", exaggeration=2))
+            _, payload = self._run("open_3d_view", terrain_layer="relief", exaggeration=2)
+            self.assertEqual((payload["opened"], payload["terrain"], payload["exaggeration"]), (True, "relief", 2))
+            self.assertEqual((views[0].look[0].z(), payload["tilt"]), (100, 50))
+            _, payload = self._run("open_3d_view", heading=90)
+            self.assertEqual((payload["opened"], payload["heading"], views[0].look[3]), (False, 90, 270))
+            _, payload = self._run("open_3d_view", terrain_layer="flat", name="Plain")
+            self.assertEqual((payload["terrain"], len(views)), ("flat", 2))
+            self.assertIn("tilt", self._refusal("open_3d_view", tilt=120))
+
+    def test_polygons_rise_to_a_height_from_their_fields(self):
+        square = "POLYGON (({0} 0, {1} 0, {1} 9, {0} 9, {0} 0))"
+        rows = [(square.format(at, at + 9), [f"b{at}", floors]) for at, floors in ((0, "2"), (20, "5"), (40, None))]
+        layer = self._memory("Polygon?crs=EPSG:3857&field=name:string&field=levels:string", "blocks", rows)
+        height = 'to_real("levels") * 3'
+        _, payload = self._run("set_3d_height", layer_name="blocks", height=height, color="orange")
+        self.assertEqual((payload["lowest_m"], payload["highest_m"], payload["without_height"]), (6, 15, 1))
+        symbol = layer.renderer3D().symbol()
+        self.assertEqual(symbol.altitudeClamping(), Qgis.AltitudeClamping.Relative)
+        self.assertEqual(symbol.materialSettings().diffuse().name(), "#ffa500")
+        self.assertIn("not a number", self._refusal("set_3d_height", layer_name="blocks", height="name"))
+        self._schools()
+        self.assertIn("polygons or lines", self._refusal("set_3d_height", layer_name="schools", height="5"))
+
     def test_a_map_gets_a_grid_and_a_locator(self):
         self._schools()
         self._run("create_layout", name="Sheet", page="a4")
@@ -2382,8 +2419,6 @@ class GisWorkflowsTest(unittest.TestCase):
         self.assertTrue(get_tool_by_name("export_layer").confirm_applied(queued.arguments, payload))
 
     def test_the_map_is_saved_as_a_picture_and_never_over_a_file(self):
-        from types import SimpleNamespace
-
         from qgis.gui import QgsMapCanvas
 
         canvas = QgsMapCanvas()

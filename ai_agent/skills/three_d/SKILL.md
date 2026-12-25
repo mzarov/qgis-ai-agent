@@ -1,27 +1,28 @@
 ---
 name: three_d
-description: Open a 3D map view. Load this for "show in 3D", "terrain view", "tilt the map". Open the view first; terrain, exaggeration and camera come after it, with run_python from the python skill.
-tools: [open_3d_view]
+description: Show the map in 3D — relief from a DEM, vertical exaggeration, camera, buildings raised to their height. Load this for "show in 3D", "terrain view", "tilt the map", "raise the buildings".
+tools: [open_3d_view, set_3d_height]
 ---
 
 # 3D views
 
-Open the view first with `open_3d_view`, and load `python` only afterwards.
-Everything inside it — terrain source, vertical exaggeration, camera
-position — is adjusted through `run_python` from the `python` skill, because
-the 3D API surface is wide and changes between QGIS releases.
+`open_3d_view` opens a 3D window with the layers the 2D map shows, or changes
+the one that is open. Give everything the request names in one call.
 
-Do not write 3D configuration from memory. The reliable route for terrain
-from a DEM:
-tell the user which DEM layer you would use, open the view, and configure the
-terrain with a short `run_python` snippet built around
-`Qgs3DMapSettings` — read the current QGIS API docs through `fetch_url`
-(`https://qgis.org/pyqgis/master/_3d/Qgs3DMapSettings.html`) when unsure,
-rather than writing from memory. Terrain needs a DEM raster in the project, and
-a project in a geographic CRS gives a flat scene: switch the project to a
-projected CRS with `configure_project` first. The project CRS and the DEM layer
-are in the project context — when the CRS is projected, open the view at once,
-without reading the project or the DEM first.
+- **Relief.** `terrain_layer` is an elevation raster in the project. Without
+  one the scene is flat: say so, and offer to look for a DEM. Low hills look
+  flat at true scale: with a city or a plain, `exaggeration` 2 to 5 helps, and
+  the answer names the factor.
+- **Camera.** `tilt` 0 looks straight down, 60 is a bird's eye view. `heading`
+  is where the camera looks: a view "from the south" looks north, so 0.
+  `zoom_layer` frames a layer; otherwise the view shows what the 2D map does.
+- **Buildings.** `set_3d_height` raises polygons and lines above the terrain.
+  `height` is metres: a number, a field with metres, or floors times 3. OSM
+  keeps text: `to_real("building:levels") * 3`, with `coalesce(..., 6)` for the
+  buildings that have no value, and say how many had none. Queue it together
+  with `open_3d_view`.
 
-A 3D view is presentation, not data: it changes nothing in the layers, so a
-failed attempt costs nothing but the window.
+A geographic project works: QGIS draws the scene in metres by itself. The view
+is a window, not data: Undo takes back the heights but leaves the window open.
+For what these tools do not cover (light, shadows, point symbols), use
+`run_python`.
