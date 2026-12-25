@@ -56,6 +56,7 @@ from ai_agent.qgis_tools.charts import chart_layer
 from ai_agent.qgis_tools.common.background import STOPPED, InTask
 from ai_agent.qgis_tools.common.colors import parse_color
 from ai_agent.qgis_tools.common.editing import edit_session
+from ai_agent.qgis_tools.common.expressions import build_context
 from ai_agent.qgis_tools.common.layers import suggest_metric_crs
 from ai_agent.qgis_tools.draw.draw_features import DrawFeaturesTool
 from ai_agent.qgis_tools.inspect import canvas_extent
@@ -2232,6 +2233,137 @@ class GisWorkflowsTest(unittest.TestCase):
         self.assertEqual(self.layer.blendMode(), QPainter.CompositionMode.CompositionMode_Exclusion)
         described = get_tool_by_name("describe_style").execute({"layer_name": "points"})
         self.assertEqual(described["blend_mode"], "subtract")
+
+    def test_rules_draw_their_own_features_and_the_rest(self):
+        layer = self._schools()
+        rules = [
+            {"filter": '"places" > 300', "label": "large", "properties": {"color": "red", "size": 6}},
+            {
+                "filter": '"places" >= 100 AND "places" <= 300',
+                "properties": {"color": "yellow"},
+                "min_scale": "1:25 000",
+            },
+            {"filter": "else", "label": "rest", "properties": {"color": "gray", "size": 2}},
+        ]
+        _, payload = self._run("set_rules", layer_name="schools", rules=rules)
+        self.assertEqual(payload["features_per_rule"], [1, 3, 1])
+        self.assertNotIn("not_drawn", payload)
+        described = get_tool_by_name("describe_style").execute({"layer_name": "schools"})["renderer"]
+        self.assertEqual(described["type"], "RuleRenderer")
+        self.assertEqual([rule["label"] for rule in described["rules"]][::2], ["large", "rest"])
+        self.assertEqual(described["rules"][0]["symbol"]["size"], 6)
+        self.assertEqual(described["rules"][1]["min_scale"], 25000)
+        made = layer.renderer().rootRule().children()
+        self.assertEqual([rule.isElse() for rule in made], [False, False, True])
+        _, payload = self._run("set_rules", layer_name="schools", rules=rules[:1])
+        self.assertEqual((payload["features_per_rule"], payload["not_drawn"]), ([1], 4))
+
+    def test_rules_that_would_draw_something_else_are_refused(self):
+        self._schools()
+        large = {"filter": '"places" > 300', "properties": {"color": "red"}}
+        for rules, hint in (
+            ([large, {"properties": {"color": "gray"}}], "ELSE"),
+            ([{"filter": '"capacity" > 300'}], "capacity"),
+            ([{**large, "color": "red"}], "properties"),
+            ([{**large, "min_scale": 5000, "max_scale": 25000}], "zoomed-out"),
+            ([{"filter": "ELSE"}, {"filter": "ELSE"}], "Only one"),
+            ([], "rules is a list"),
+        ):
+            self.assertIn(hint, self._refusal("set_rules", layer_name="schools", rules=rules))
+
+    def test_the_symbol_grows_with_a_field(self):
+        layer = self._schools()
+        layer.startEditing()
+        layer.changeAttributeValue(next(layer.getFeatures()).id(), layer.fields().indexOf("places"), None)
+        layer.commitChanges()
+        properties = {"color": "red", "size": 3, "size_field": "Places", "size_min": 2, "size_max": 12}
+        _, payload = self._run("set_symbol", layer_name="schools", properties=properties)
+        self.assertEqual(payload["applied"], ["color", "size_field", "size_max", "size_min"])
+        self.assertEqual(payload["not_drawn"], 1)
+        symbol = layer.renderer().symbol()
+        context = build_context(layer)
+        sizes = []
+        for feature in layer.getFeatures('"places" IS NOT NULL'):
+            context.setFeature(feature)
+            sizes.append(round(symbol.dataDefinedSize().valueAsDouble(context)[0], 1))
+        self.assertEqual((sizes[0], sizes[-1]), (2, 12))
+        described = get_tool_by_name("describe_style").execute({"layer_name": "schools"})
+        self.assertIn("places", described["renderer"]["symbol"]["size_from"])
+        for given, hint in (({"size_min": 2}, "size_field"), ({"size_field": "name"}, "not numeric")):
+            self.assertIn(hint, self._refusal("set_symbol", layer_name="schools", properties=given))
+        roads = QgsVectorLayer(self._numbered("streets", 3, kind="LineString"), "streets", "ogr")
+        self.project.addMapLayer(roads)
+        self._run("set_symbol", layer_name="streets", properties={"size_field": "places"})
+        self.assertTrue(roads.renderer().symbol().dataDefinedWidth().isActive())
+
+    def test_close_points_draw_as_clusters_and_come_back(self):
+        layer = self._schools()
+        self._run("set_symbol", layer_name="schools", properties={"color": "#ff0000"})
+        _, payload = self._run("set_clusters", layer_name="schools", radius=10, color="yellow")
+        self.assertEqual((payload["radius_mm"], payload["lone_points"]), (10, "singleSymbol"))
+        circle = layer.renderer().clusterSymbol()
+        self.assertEqual([circle.symbolLayer(index).color().name() for index in (0, 1)], ["#ffff00", "#000000"])
+        described = get_tool_by_name("describe_style").execute({"layer_name": "schools"})["renderer"]
+        self.assertEqual(described["lone_points"]["symbol"]["color"], "#ff0000")
+        self._run("set_clusters", layer_name="schools", radius=5)
+        self.assertEqual(layer.renderer().embeddedRenderer().type(), "singleSymbol")
+        self._run("set_clusters", layer_name="schools", enabled=False)
+        self.assertEqual(layer.renderer().symbol().color().name(), "#ff0000")
+        self.assertIn("not clustered", self._refusal("set_clusters", layer_name="schools", enabled=False))
+
+    def test_a_layer_and_its_labels_show_only_from_a_scale(self):
+        layer = self._schools()
+        tool = get_tool_by_name("configure_layer")
+        queued, payload = self._run("configure_layer", layer_name="schools", properties={"min_scale": "1:25000"})
+        self.assertEqual((layer.isInScaleRange(24000), layer.isInScaleRange(26000)), (True, False))
+        self.assertTrue(tool.confirm_applied(queued.arguments, payload))
+        described = get_tool_by_name("describe_layer").execute({"layer_name": "schools"})
+        self.assertEqual(described["drawn_at_scales"], {"min_scale": 25000})
+        refusal = self._refusal("configure_layer", layer_name="schools", properties={"max_scale": 50000})
+        self.assertIn("zoomed-out", refusal)
+        self._run("configure_layer", layer_name="schools", properties={"min_scale": 0})
+        self.assertFalse(layer.hasScaleBasedVisibility())
+        self._run("set_labels", layer_name="schools", properties={"field": "name", "min_scale": 25000})
+        settings = layer.labeling().settings()
+        self.assertEqual((settings.scaleVisibility, settings.minimumScale), (True, 25000))
+        self._run("set_labels", layer_name="schools", properties={"bold": True})
+        labels = get_tool_by_name("describe_style").execute({"layer_name": "schools"})["labeling"]
+        self.assertEqual(labels["min_scale"], 25000)
+
+    def test_a_style_goes_to_a_file_and_to_another_layer(self):
+        self._schools()
+        self._run("set_symbol", layer_name="schools", properties={"color": "#ff0000"})
+        self._run("set_labels", layer_name="schools", properties={"field": "name"})
+        path = str(self.root / "schools.qml")
+        queued, payload = self._run("save_style", layer_name="schools", path=path)
+        tool = get_tool_by_name("save_style")
+        self.assertTrue(tool.confirm_applied(queued.arguments, payload))
+        self.assertIn("overwrite", self._refusal("save_style", layer_name="schools", path=path))
+        self.assertEqual(tool.safety_for({"path": path, "overwrite": True}), "destructive")
+        copies = []
+        for name, source in (("from file", {"path": path}), ("from layer", {"from_layer": "schools"})):
+            copy = QgsVectorLayer(self._numbered(name, 3), name, "ogr")
+            self.project.addMapLayer(copy)
+            self._run("apply_style", layer_name=name, **source)
+            copies.append((copy.name(), copy.renderer().symbol().color().name(), copy.labelsEnabled()))
+        self.assertEqual(copies, [("from file", "#ff0000", True), ("from layer", "#ff0000", True)])
+
+    def test_a_style_that_does_not_fit_is_refused(self):
+        self._schools()
+        streets = QgsVectorLayer(self._numbered("streets", 3, kind="LineString"), "streets", "ogr")
+        other = QgsVectorLayer("Point?crs=EPSG:3857&field=kind:string", "other", "memory")
+        self.project.addMapLayers([streets, other])
+        self._run("set_graduated", layer_name="schools", field="places")
+        junk = self.root / "junk.qml"
+        junk.write_text("not a style", encoding="utf-8")
+        for name, source, hint in (
+            ("streets", {"from_layer": "schools"}, "geometry"),
+            ("other", {"from_layer": "schools"}, "places"),
+            ("schools", {"path": str(junk)}, "not a QGIS style"),
+            ("schools", {"path": str(self.root / "none.qml")}, "no file"),
+            ("schools", {}, "either"),
+        ):
+            self.assertIn(hint, self._refusal("apply_style", layer_name=name, **source))
 
 
 class _Interface:

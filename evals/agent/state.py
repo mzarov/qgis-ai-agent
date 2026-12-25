@@ -6,10 +6,12 @@ from qgis.core import (
     QgsCoordinateReferenceSystem,
     QgsCoordinateTransform,
     QgsDistanceArea,
+    QgsFeatureRequest,
     QgsLayoutItemLegend,
     QgsLayoutItemMap,
     QgsProject,
     QgsRasterLayer,
+    QgsRuleBasedRenderer,
     QgsSingleBandPseudoColorRenderer,
     QgsVectorLayer,
 )
@@ -65,6 +67,8 @@ def layer_state(layer: Any, project: QgsProject) -> dict[str, Any]:
     node = project.layerTreeRoot().findLayer(layer.id())
     state["visible"] = bool(node.isVisible()) if node is not None else False
     state["provider"] = str(layer.providerType() or "")
+    if layer.hasScaleBasedVisibility():
+        state["min_scale"] = round(layer.minimumScale())
     state["blend_mode"] = layer.blendMode().name.removeprefix("CompositionMode_")
     if isinstance(layer, QgsVectorLayer):
         state.update(_vector(layer))
@@ -93,6 +97,10 @@ def _vector(layer: QgsVectorLayer) -> dict[str, Any]:
         symbol = renderer.symbol() if hasattr(renderer, "symbol") else None
         if symbol is not None:
             state["symbol_opacity"] = round(float(symbol.opacity()), 3)
+            state["color"] = symbol.color().name()
+            state["size_from"] = _size_from(symbol)
+        if isinstance(renderer, QgsRuleBasedRenderer):
+            state["rules"] = _rules(layer, renderer)
         if hasattr(renderer, "classAttribute"):
             state["class_attribute"] = renderer.classAttribute()
         if hasattr(renderer, "ranges"):
@@ -103,6 +111,8 @@ def _vector(layer: QgsVectorLayer) -> dict[str, Any]:
     settings = getattr(labeling, "settings", None)
     if layer.labelsEnabled() and callable(settings):
         state["label_field"] = settings().fieldName
+        if settings().scaleVisibility:
+            state["label_min_scale"] = round(settings().minimumScale)
     if count <= MAX_SUMMED_FEATURES:
         state["sums"] = _sums(layer)
         if state["geometry"] == "point" and count <= MAX_LISTED_POINTS:
@@ -111,6 +121,32 @@ def _vector(layer: QgsVectorLayer) -> dict[str, Any]:
             state["measured_km2"] = _area_km2(layer)
             state["invalid_geometries"] = _invalid(layer)
     return state
+
+
+def _size_from(symbol: Any) -> list[str]:
+    for getter in ("dataDefinedSize", "dataDefinedWidth"):
+        grown = getattr(symbol, getter, None)
+        if grown is not None and grown().isActive():
+            return sorted(grown().referencedFields())
+    return []
+
+
+def _rules(layer: QgsVectorLayer, renderer: QgsRuleBasedRenderer) -> str:
+    # How many features every rule draws, the largest symbols first; ELSE takes what is left.
+    counts, rest = [], None
+    for rule in renderer.rootRule().children():
+        if rule.isElse():
+            rest = rule
+            continue
+        request = QgsFeatureRequest().setFilterExpression(rule.filterExpression())
+        counts.append([sum(1 for _ in layer.getFeatures(request)), _size(rule)])
+    if rest is not None:
+        counts.append([int(layer.featureCount()) - sum(count for count, _ in counts), _size(rest)])
+    return ", ".join(str(count) for count, _ in sorted(counts, key=lambda item: -item[1]))
+
+
+def _size(rule: Any) -> float:
+    return float(rule.symbol().size()) if hasattr(rule.symbol(), "size") else 0.0
 
 
 def _sums(layer: QgsVectorLayer) -> dict[str, float]:

@@ -5,9 +5,9 @@ from qgis.core import QgsVectorLayer
 from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_WRITE, BaseTool
 from ai_agent.qgis_tools.common import params
-from ai_agent.qgis_tools.common.layer_meta import subset_filter
+from ai_agent.qgis_tools.common.layer_meta import layer_scale_limits, scale_limits, subset_filter
 from ai_agent.qgis_tools.common.layers import bind_layer_reference, pinned_layer, target_reference
-from ai_agent.qgis_tools.common.properties import properties_of, shown
+from ai_agent.qgis_tools.common.properties import MAX_SCALE, MIN_SCALE, SCALE_LIMITS, check_scales, properties_of, shown
 from ai_agent.qgis_tools.project.catalogues import LAYER_PROPERTIES
 from ai_agent.qgis_tools.project.layer_source import (
     apply_filter,
@@ -35,7 +35,8 @@ class ConfigureLayerTool(BaseTool):
     name = "configure_layer"
     description = (
         "Change a layer in the project: name, visibility, group in the layer tree, position "
-        "inside the group, a filter that shows only some of its features, the path of its file. "
+        "inside the group, a filter that shows only some of its features, the map scales it is drawn at, "
+        "the path of its file. "
         "Leaves the data and the styling alone."
     )
     skill = "project"
@@ -61,7 +62,8 @@ class ConfigureLayerTool(BaseTool):
             "description": (
                 "What to change, as key-value pairs: "
                 '{"name": "City roads", "visible": false, "group": "Transport", '
-                '"position": 0, "filter": "\\"places\\" > 1000", "source": "/data/roads.gpkg"}. '
+                '"position": 0, "filter": "\\"places\\" > 1000", "min_scale": 25000, '
+                '"source": "/data/roads.gpkg"}. '
                 "Pass only what actually changes; an empty filter shows everything again."
             ),
             "required": True,
@@ -79,6 +81,7 @@ class ConfigureLayerTool(BaseTool):
         if "filter" in properties:
             read = opened(layer, properties["source"]) if "source" in properties else layer
             properties["filter"] = checked_filter(read, properties["filter"])
+        check_scales(*_wanted_scales(layer, properties))
         prepared = bind_layer_reference(params, layer)
         prepared["properties"] = properties
         return prepared
@@ -101,6 +104,12 @@ class ConfigureLayerTool(BaseTool):
             node.setItemVisibilityCheckedParentRecursive(True)
         elif "visible" in properties:
             node.setItemVisibilityChecked(False)
+        if SCALE_LIMITS & properties.keys():
+            low, high = _wanted_scales(layer, properties)
+            layer.setMinimumScale(low)
+            layer.setMaximumScale(high)
+            layer.setScaleBasedVisibility(bool(low or high))
+            layer.triggerRepaint()
         if "name" in properties:
             layer.setName(properties["name"])
         if "group" in properties or "position" in properties:
@@ -129,6 +138,10 @@ class ConfigureLayerTool(BaseTool):
             return False
         if "filter" in properties and layer.subsetString() != properties["filter"]:
             return False
+        if SCALE_LIMITS & properties.keys() and layer_scale_limits(layer) != scale_limits(
+            *_wanted_scales(layer, properties)
+        ):
+            return False
         if "visible" in properties and _visible(node) != bool(properties["visible"]):
             return False
         if "group" in properties and group_title(node) != (str(properties["group"]).strip() or ROOT_GROUP):
@@ -152,6 +165,13 @@ def _apply_data(layer: Any, properties: dict[str, Any]) -> dict[str, Any]:
     if isinstance(layer, QgsVectorLayer) and ("source" in properties or "filter" in properties):
         data.update(counts(layer))
     return data
+
+
+def _wanted_scales(layer: Any, properties: dict[str, Any]) -> tuple[float, float]:
+    # A layer without limits still holds QGIS's own default numbers.
+    now = layer_scale_limits(layer)
+    low, high = (float(properties.get(key, now.get(key, 0))) for key in (MIN_SCALE, MAX_SCALE))
+    return low, high
 
 
 def _move(node: Any, properties: dict[str, Any]) -> Any:

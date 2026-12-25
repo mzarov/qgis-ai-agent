@@ -77,3 +77,42 @@
     expect:
       call: set_symbol
       args: {layer_name: roads, properties: {color: "re:red|#f00|#ff0000|255,\\s*0,\\s*0"}}
+
+- description: Own number ranges with own sizes are rules
+  vars:
+    request: Schools with a capacity over 1000 large and red, 500 to 1000 medium and yellow, the rest small and grey
+    reads: schools
+    expect:
+      call: set_rules
+      args: {layer_name: schools, rules: "re:capacity"}
+
+- description: A symbol that grows with a number
+  vars:
+    request: Make the school symbols proportional to their capacity
+    reads: schools
+    expect:
+      call: set_symbol
+      args: {layer_name: schools, properties: {size_field: capacity}}
+
+- description: Clusters with a count
+  vars:
+    request: Group the nearby schools into clusters with the number inside
+    reads: schools
+    expect:
+      call: set_clusters
+      args: {layer_name: schools}
+
+- description: Russian — labels only from a scale
+  vars:
+    request: Пусть названия школ видны только крупнее масштаба 1:25000
+    reads: schools
+    expect:
+      call: set_labels
+      args: {layer_name: schools, properties: {field: name, min_scale: "re:^(1:)?25000(\\.0)?$"}}
+
+- description: A style kept in a file
+  vars:
+    request: Save the style of the districts to /maps/districts.qml
+    expect:
+      call: save_style
+      args: {layer_name: districts, path: /maps/districts.qml}

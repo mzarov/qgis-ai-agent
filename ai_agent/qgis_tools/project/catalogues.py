@@ -5,6 +5,7 @@ from ai_agent.qgis_tools.common.properties import (
     PropertySet,
     StyleProperty,
     ignored,
+    scale_properties,
 )
 
 LAYER_SUBJECT = "layer in the project"
@@ -51,6 +52,7 @@ LAYER_PROPERTIES = PropertySet(
             TARGET_LAYER,
             ignored(),
         ),
+        *scale_properties("Draw the layer", TARGET_LAYER, ignored(), ignored()),
     ],
 )
 

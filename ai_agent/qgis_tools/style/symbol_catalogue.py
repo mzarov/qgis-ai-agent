@@ -2,14 +2,18 @@ from ai_agent.qgis_tools.common.properties import (
     KIND_COLOR,
     KIND_ENUM,
     KIND_NUMBER,
+    KIND_TEXT,
     PropertySet,
     StyleProperty,
+    ignored,
     method,
 )
 
 SUBJECT = "layer symbol"
 TARGET_SYMBOL = "symbol"
 TARGET_LAYER = "layer"
+TARGET_SIZE = "size"
+SIZE_FIELD, SIZE_MIN, SIZE_MAX = "size_field", "size_min", "size_max"
 
 SHAPES = {
     "circle": "Circle",
@@ -63,6 +67,33 @@ SYMBOLS = PropertySet(
             "Point size or line width; does not apply to polygons",
             TARGET_SYMBOL,
             method("setSize", "setWidth"),
+            minimum=0.05,
+            maximum=100.0,
+            unit="mm",
+        ),
+        StyleProperty(
+            SIZE_FIELD,
+            KIND_TEXT,
+            "Numeric field the point size or line width grows with, for proportional symbols; used instead of size",
+            TARGET_SIZE,
+            ignored(),
+        ),
+        StyleProperty(
+            SIZE_MIN,
+            KIND_NUMBER,
+            "Size at the smallest value of size_field; default 2 for points, 0.3 for lines",
+            TARGET_SIZE,
+            ignored(),
+            minimum=0.05,
+            maximum=100.0,
+            unit="mm",
+        ),
+        StyleProperty(
+            SIZE_MAX,
+            KIND_NUMBER,
+            "Size at the largest value of size_field; default 10 for points, 3 for lines",
+            TARGET_SIZE,
+            ignored(),
             minimum=0.05,
             maximum=100.0,
             unit="mm",

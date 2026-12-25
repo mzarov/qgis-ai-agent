@@ -8,6 +8,7 @@ from ai_agent.qgis_tools.common.properties import (
     StyleProperty,
     ignored,
     method,
+    scale_properties,
     setter,
 )
 
@@ -151,6 +152,7 @@ LABELS = PropertySet(
             setter("placement"),
             options=tuple(sorted(PLACEMENTS)),
         ),
+        *scale_properties("Draw the labels", TARGET_SETTINGS, setter("minimumScale"), setter("maximumScale")),
         StyleProperty("shadow", KIND_BOOLEAN, "Shadow under the label: false removes it", TARGET_SHADOW, ignored()),
         StyleProperty(
             "shadow_color",

@@ -1,6 +1,8 @@
 from contextlib import suppress
 from typing import Any
 
+from ai_agent.qgis_tools.common.layer_meta import scale_limits
+
 
 def describe_labeling(layer) -> dict[str, Any]:
     info: dict[str, Any] = {"enabled": _labels_enabled(layer)}
@@ -15,6 +17,8 @@ def describe_labeling(layer) -> dict[str, Any]:
     expression = _is_expression(settings)
     if expression:
         info["field_is_expression"] = True
+    if getattr(settings, "scaleVisibility", False) is True:
+        info.update(scale_limits(settings.minimumScale, settings.maximumScale))
     info.update(_text_format(settings))
     return info
 

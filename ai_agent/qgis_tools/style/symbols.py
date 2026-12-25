@@ -18,6 +18,10 @@ def symbol_info(symbol) -> dict[str, Any]:
         value = _number(_call(symbol, getter))
         if value is not None:
             info[key] = value
+    for getter in ("dataDefinedSize", "dataDefinedWidth"):
+        grown = _call(symbol, getter)
+        if grown is not None and _call(grown, "isActive") is True:
+            info["size_from"] = grown.asExpression()
     layers = _describe_layers(symbol)
     if len(layers) > 1:
         info["layers"] = layers

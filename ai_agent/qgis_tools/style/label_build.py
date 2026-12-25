@@ -10,7 +10,7 @@ from qgis.core import (
 )
 
 from ai_agent.qgis_tools.common.colors import parse_color
-from ai_agent.qgis_tools.common.properties import KIND_COLOR, KIND_ENUM, StyleProperty
+from ai_agent.qgis_tools.common.properties import KIND_COLOR, KIND_ENUM, SCALE_LIMITS, StyleProperty, check_scales
 from ai_agent.qgis_tools.style.label_catalogue import (
     LABELS,
     PLACEMENTS,
@@ -60,6 +60,9 @@ def build_settings(properties: dict[str, Any], base: Any = None, geometry: str =
         if DISTANCE_KEYS & properties.keys():
             settings.distUnits = MILLIMETRES
     _apply_group(settings, properties, TARGET_SETTINGS)
+    if SCALE_LIMITS & properties.keys():
+        check_scales(settings.minimumScale, settings.maximumScale)
+        settings.scaleVisibility = bool(settings.minimumScale or settings.maximumScale)
     if _offsets_ignored(settings, properties, geometry):
         settings.placement = Qgis.LabelPlacement.OverPoint
     settings.setFormat(build_format(properties, settings.format() if base is not None else None))

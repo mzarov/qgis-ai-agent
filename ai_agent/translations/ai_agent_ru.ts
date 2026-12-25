@@ -908,12 +908,12 @@
         <translation>Меняю элемент «{0}» макета «{1}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/configure_layer.py" line="91"/>
+        <location filename="ai_agent/qgis_tools/project/configure_layer.py" line="94"/>
         <source>Changing layer '{0}'.</source>
         <translation>Меняю слой «{0}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/configure_layer.py" line="92"/>
+        <location filename="ai_agent/qgis_tools/project/configure_layer.py" line="95"/>
         <source>Changing layer '{0}': {1}.</source>
         <translation>Меняю слой «{0}»: {1}.</translation>
     </message>
@@ -1689,9 +1689,19 @@
         <translation>Немецкий</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/style/set_graduated.py" line="110"/>
+        <location filename="ai_agent/qgis_tools/style/apply_style.py" line="58"/>
+        <source>Giving '{0}' the style of {1}.</source>
+        <translation>Задаю «{0}» стиль из {1}.</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/style/set_graduated.py" line="106"/>
         <source>Graduating '{0}' by '{1}', classes: {2}.</source>
         <translation>Строю градации «{0}» по «{1}», классов: {2}.</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/style/set_clusters.py" line="73"/>
+        <source>Grouping nearby points of '{0}' into clusters.</source>
+        <translation>Собираю близкие точки «{0}» в кластеры.</translation>
     </message>
     <message>
         <location filename="ai_agent/ui/settings_advanced.py" line="55"/>
@@ -2457,6 +2467,11 @@
         <translation>Перезаписываю {0} макетом «{1}».</translation>
     </message>
     <message>
+        <location filename="ai_agent/qgis_tools/style/save_style.py" line="50"/>
+        <source>Overwriting {0} with the style of '{1}'.</source>
+        <translation>Перезаписываю {0} стилем слоя «{1}».</translation>
+    </message>
+    <message>
         <location filename="ai_agent/ui/personalisation_settings.py" line="58"/>
         <source>Panel theme</source>
         <translation>Тема панели</translation>
@@ -3120,6 +3135,11 @@
         <translation>Сохраняю шаги как модель Processing.</translation>
     </message>
     <message>
+        <location filename="ai_agent/qgis_tools/style/save_style.py" line="51"/>
+        <source>Saving the style of '{1}' to {0}.</source>
+        <translation>Сохраняю стиль слоя «{1}» в {0}.</translation>
+    </message>
+    <message>
         <location filename="ai_agent/ui/connector_detail.py" line="27"/>
         <source>Scenes and rasters, read from the cloud</source>
         <translation>Сцены и растры, читаются из облака</translation>
@@ -3306,6 +3326,11 @@
         <translation>Показываю таблицу «{0}».</translation>
     </message>
     <message>
+        <location filename="ai_agent/qgis_tools/style/set_clusters.py" line="72"/>
+        <source>Showing every point of '{0}' again.</source>
+        <translation>Снова показываю каждую точку «{0}».</translation>
+    </message>
+    <message>
         <location filename="ai_agent/qgis_tools/project/zoom_to_layer.py" line="39"/>
         <source>Showing the matching features of layer '{0}'.</source>
         <translation>Показываю подходящие объекты слоя «{0}».</translation>
@@ -3376,12 +3401,17 @@
         <translation>Остановился из-за ошибки — причина выше</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/style/set_symbol.py" line="69"/>
+        <location filename="ai_agent/qgis_tools/style/set_rules.py" line="76"/>
+        <source>Styling '{0}' by rules: {1}.</source>
+        <translation>Оформляю «{0}» по правилам: {1}.</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/style/set_symbol.py" line="71"/>
         <source>Styling '{0}': {1}.</source>
         <translation>Оформляю «{0}»: {1}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/style/set_symbol.py" line="68"/>
+        <location filename="ai_agent/qgis_tools/style/set_symbol.py" line="70"/>
         <source>Styling layer '{0}'.</source>
         <translation>Оформляю слой «{0}».</translation>
     </message>
@@ -4175,7 +4205,7 @@
         <translation>координаты не соответствуют системе координат</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/common/properties.py" line="167"/>
+        <location filename="ai_agent/qgis_tools/common/properties.py" line="211"/>
         <source>defaults</source>
         <translation>по умолчанию</translation>
     </message>
@@ -4315,7 +4345,7 @@
         <translation>{0} МБ</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/common/properties.py" line="171"/>
+        <location filename="ai_agent/qgis_tools/common/properties.py" line="215"/>
         <source>{0} and {1} more</source>
         <translation>{0} и ещё {1}</translation>
     </message>

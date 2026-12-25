@@ -1,3 +1,4 @@
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -11,7 +12,15 @@ KIND_NUMBER = "number"
 KIND_BOOLEAN = "boolean"
 KIND_COLOR = "color"
 KIND_ENUM = "enum"
+KIND_SCALE = "scale"
 FALSE_WORDS = ("false", "0", "no", "off")
+SCALE_TEXT = re.compile(r"^(?:1\s*:\s*)?(\d[\d\s,']*(?:\.\d+)?)$")
+MIN_SCALE, MAX_SCALE = "min_scale", "max_scale"
+SCALE_LIMITS = frozenset({MIN_SCALE, MAX_SCALE})
+SCALES_SWAPPED = (
+    "min_scale {low:g} and max_scale {high:g} leave no scale to draw at: min_scale is the zoomed-out limit, "
+    "the larger number. Between 1:50000 and 1:5000 is min_scale 50000, max_scale 5000."
+)
 
 
 @dataclass(frozen=True)
@@ -76,6 +85,8 @@ class PropertySet:
             return as_option(prop, value)
         if prop.kind == KIND_NUMBER:
             return as_number(prop, value)
+        if prop.kind == KIND_SCALE:
+            return as_scale(prop.name, value)
         return str(value or "").strip()
 
     def targeted(self, properties: dict[str, Any], target: str) -> list[tuple[StyleProperty, Any]]:
@@ -117,6 +128,39 @@ def as_number(prop: StyleProperty, value: Any) -> float:
             f"Property '{prop.name}' must be between {prop.minimum:g} and {prop.maximum:g}{unit}, got {number:g}."
         )
     return number
+
+
+def as_scale(name: str, value: Any) -> float:
+    written = SCALE_TEXT.match(str(value).strip())
+    if not written:
+        raise ValueError(f"'{name}' is a map scale: 25000 or 1:25000, got '{value}'.")
+    return float(re.sub(r"[\s,']", "", written.group(1)))
+
+
+def check_scales(low: float, high: float) -> None:
+    if low and high and low <= high:
+        raise ValueError(SCALES_SWAPPED.format(low=low, high=high))
+
+
+def scale_properties(
+    subject: str, target: str, minimum: Callable[[Any, Any], None], maximum: Callable[[Any, Any], None]
+) -> list[StyleProperty]:
+    return [
+        StyleProperty(
+            MIN_SCALE,
+            KIND_SCALE,
+            f"{subject} only at 1:N and closer: 25000 hides them on a smaller-scale map. 0 removes the limit",
+            target,
+            minimum,
+        ),
+        StyleProperty(
+            MAX_SCALE,
+            KIND_SCALE,
+            f"{subject} only until the map is closer than 1:N. 0 removes the limit",
+            target,
+            maximum,
+        ),
+    ]
 
 
 def setter(attribute: str) -> Callable[[Any, Any], None]:

@@ -419,3 +419,46 @@
     expect:
       files: [schools.xlsx, map.png]
       not_calls: [run_python]
+
+- description: Style, Russian — own ranges with own sizes
+  vars:
+    request: Школы больше 1000 мест сделай большими красными, от 500 до 1000 жёлтыми средними, остальные мелкими серыми
+    expect:
+      layers: {schools: {renderer: RuleRenderer, rules: "5, 10, 9"}}
+      not_calls: [run_python]
+
+- description: Style — symbols proportional to a field
+  vars:
+    request: Make the size of the school symbols proportional to their capacity
+    expect:
+      layers: {schools: {size_from: [capacity]}}
+      not_calls: [run_python]
+
+- description: Style — nearby points in clusters
+  vars:
+    request: Group nearby schools into clusters with the number of schools inside
+    expect:
+      layers: {schools: {renderer: pointCluster, feature_count: 24}}
+      not_calls: [run_python]
+
+- description: Style — labels only from a scale
+  vars:
+    request: Label the schools with their names, but only when the map is closer than 1:25000
+    expect:
+      layers: {schools: {labels: true, label_field: name, label_min_scale: 25000}}
+      not_calls: [run_python]
+
+- description: Style — a layer drawn only from a scale
+  vars:
+    request: Show the roads only at scales larger than 1:50000
+    expect:
+      layers: {roads: {min_scale: 50000, feature_count: 30}}
+      not_calls: [run_python]
+
+- description: Style, Russian — a style kept in a file and given to another layer
+  vars:
+    request: Покрась станции в красный, сохрани их стиль в файл {folder}/stations.qml и оформи школы так же
+    expect:
+      files: [stations.qml]
+      layers: {schools: {color: "re:^#[d-f][0-9a-f][0-3].[0-3].$"}}
+      not_calls: [run_python]
