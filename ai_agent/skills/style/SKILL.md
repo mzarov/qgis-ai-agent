@@ -1,7 +1,7 @@
 ---
 name: style
-description: Change or inspect how a layer looks — single symbol, colours by category or graduated classes, feature labels, opacity, raster colour ramps and hillshade. Load this to recolour, classify, label or explain a layer's appearance.
-tools: [describe_style, describe_style_options, set_symbol, set_categories, set_graduated, set_labels, set_opacity, set_raster_style]
+description: Change or inspect how a layer looks — single symbol, colours by category or graduated classes, feature labels, opacity, blending modes, raster colour ramps and hillshade. Load this to recolour, classify, label or explain a layer's appearance.
+tools: [describe_style, describe_style_options, set_symbol, set_categories, set_graduated, set_labels, set_opacity, set_blend_mode, set_raster_style]
 ---
 
 # Layer appearance
@@ -76,9 +76,10 @@ question rather than stacking calls on the same layer:
 | classes over a numeric field | `set_graduated` |
 | turn labels on or off | `set_labels` |
 | make a layer see-through | `set_opacity` |
+| multiply, screen, overlay with the layers below | `set_blend_mode` |
 
-`set_labels` and `set_opacity` are additive — they leave the renderer alone. The
-other three overwrite it, so applying `set_categories` after `set_symbol` on the
+`set_labels`, `set_opacity` and `set_blend_mode` are additive — they leave the
+renderer alone. The other three overwrite it, so applying `set_categories` after `set_symbol` on the
 same layer makes the first call pointless. Queue only the call you actually mean.
 
 ### Choosing between categories and graduations

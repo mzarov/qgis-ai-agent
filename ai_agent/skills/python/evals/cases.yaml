@@ -1,16 +1,15 @@
 # python: with the escape hatch loaded, does the model still reach for a real
 # tool first, and write a snippet only for what no tool covers?
 
-- description: Blend modes have no tool
-  vars:
-    request: Set the blend mode of the districts layer to multiply
-    expect:
-      call: run_python
-      args: {code: "re:setBlendMode|blendMode"}
-
 - description: Opacity has a tool in style
   vars:
     request: Make the districts half transparent
+    expect:
+      not: [run_python]
+
+- description: A blend mode has a tool in style
+  vars:
+    request: Set the blend mode of the districts layer to multiply
     expect:
       not: [run_python]
 

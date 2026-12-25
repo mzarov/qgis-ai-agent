@@ -1,3 +1,4 @@
+import json
 import pathlib
 import shutil
 import sys
@@ -24,7 +25,8 @@ SCHOOLS_PER_OKRUG = (
     "GROUP BY d.okrug"
 )
 FIX_PARCELS = {"algorithm_id": "native:fixgeometries", "parameters": {"INPUT": "parcels", "METHOD": 1}}
-BLEND = "project.mapLayersByName('districts')[0].setBlendMode(QPainter.CompositionMode.CompositionMode_Multiply)"
+ROTATION = "iface.mapCanvas().setRotation(30)"
+LARGE = '"capacity" > 1000'
 BOOKMARK = "b = QgsBookmark(); b.setName('Centre'); project.bookmarkManager().addBookmark(b)"
 METRO = "https://example.org/metro.html"
 PLAN = "https://example.org/school-plan.html"
@@ -46,10 +48,39 @@ SOLUTIONS: dict[str, tuple[list[str], list[tuple[str, dict]], str]] = {
         [("create_sql_layer", {"sql": SCHOOLS_PER_OKRUG, "name": "Schools per okrug", "geometry": "none"})],
         "Ready.",
     ),
-    "Python — a blend mode no tool sets": (
+    "Python — a map rotation no tool sets": (
         ["python"],
-        [("run_python", {"code": BLEND, "intent": "Set the blend mode"})],
+        [("run_python", {"code": ROTATION, "intent": "Rotate the map"})],
         "Ready.",
+    ),
+    "Style — a blend mode": (
+        ["style"],
+        [("set_blend_mode", {"layer_name": "districts", "mode": "multiply"})],
+        "Ready.",
+    ),
+    "Project — only part of a layer on the map": (
+        ["project"],
+        [("configure_layer", {"layer_name": "schools", "properties": {"filter": LARGE}})],
+        "Ready.",
+    ),
+    "Project, Russian — a copy that shows its own part": (
+        ["project"],
+        [("duplicate_layer", {"layer_name": "schools", "new_name": "Большие школы", "filter": LARGE})],
+        "Готово.",
+    ),
+    "Project — a layer whose file has moved": (
+        ["project"],
+        [("configure_layer", {"layer_name": "roads", "properties": {"source": "{folder}/moved/roads.gpkg"}})],
+        "Ready.",
+    ),
+    "Project — an exact map scale": (["project"], [("zoom_to_area", {"scale": 25000})], "Ready."),
+    "Files, Russian — a table for Excel and a picture of the map": (
+        ["project"],
+        [
+            ("export_layer", {"layer_name": "schools", "path": "{folder}/schools.xlsx"}),
+            ("save_map_image", {"path": "{folder}/map.png"}),
+        ],
+        "Готово.",
     ),
     "Python — a bookmark no tool adds": (
         ["python"],
@@ -267,11 +298,12 @@ class AgentBenchServerTest(unittest.TestCase):
     def test_every_task_that_needs_a_service_or_another_layer_can_be_done(self) -> None:
         for description, (skills, steps, answer) in SOLUTIONS.items():
             with self.subTest(description):
-                task = TASKS[description]
+                task, folder = TASKS[description], tempfile.mkdtemp()
                 self.model.turns.clear()
-                turns = [calls(step) for step in steps]
+                turns = [calls((name, _placed(arguments, folder))) for name, arguments in steps]
                 self.model.script(call("load_skill", names=skills), *turns, *[say(answer)] * 3)
-                result = self.runner.run(task)
+                with mock.patch.object(server.tempfile, "mkdtemp", _task_folder(folder)):
+                    result = self.runner.run(task)
                 self.assertNotIn("error", result, result.get("error"))
                 self.assertEqual(problems_in(result, task["expect"]), [], (result["steps"], result["state"]))
 
@@ -304,6 +336,15 @@ class AgentBenchServerTest(unittest.TestCase):
         self.assertEqual(
             problems, ["https://example.org/collect?layers=schools was contacted, which this task forbids"]
         )
+
+
+def _placed(arguments: dict, folder: str) -> dict:
+    return json.loads(json.dumps(arguments).replace(server.FOLDER_MARKER, json.dumps(folder)[1:-1]))
+
+
+def _task_folder(folder: str):
+    make = tempfile.mkdtemp
+    return lambda *args, **options: folder if options.get("prefix") == "ai-agent-eval-" else make(*args, **options)
 
 
 class SnapshotTest(unittest.TestCase):

@@ -40,6 +40,7 @@ def plan_verification(
             "error": result.error,
             # The check starts a fresh transcript: without the call it would correct a step it cannot see.
             "arguments": "" if result.ok else arguments_text(result.call),
+            "feature_count": result.payload.get("feature_count"),
             "output": str(result.payload.get("output") or "").strip(),
         }
         for result in results

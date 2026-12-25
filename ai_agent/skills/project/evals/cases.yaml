@@ -84,3 +84,48 @@
     expect:
       call: remember
       args: {note: "re:2020"}
+
+- description: Part of a layer is a filter, not a new layer
+  vars:
+    request: Show only the schools with a capacity above 700, hide the rest
+    expect:
+      call: configure_layer
+      args: {layer_name: schools, properties: {filter: "re:capacity\\W+>\\s*700"}}
+      not: [run_python]
+
+- description: A layer's file has moved
+  vars:
+    request: The roads file was moved to /data/new/roads.gpkg, point the layer there and keep its style
+    expect:
+      call: configure_layer
+      args: {layer_name: roads, properties: {source: "re:/data/new/roads.gpkg"}}
+
+- description: Russian — a copy of a layer
+  vars:
+    request: Сделай копию слоя schools с названием «Большие школы»
+    expect:
+      call: duplicate_layer
+      args: {layer_name: schools, new_name: Большие школы}
+
+- description: An exact map scale
+  vars:
+    request: Set the map scale to 1:25000
+    expect:
+      call: zoom_to_area
+      args: {scale: 25000}
+      not: [run_python]
+
+- description: Russian — the table in Excel
+  vars:
+    request: Выгрузи таблицу школ в Excel, в файл /tmp/schools.xlsx
+    expect:
+      call: export_layer
+      args: {layer_name: schools, path: /tmp/schools.xlsx}
+
+- description: The map as a picture
+  vars:
+    request: Save a picture of the map to /tmp/map.png
+    expect:
+      call: save_map_image
+      args: {path: /tmp/map.png}
+      not: [create_layout, run_python]

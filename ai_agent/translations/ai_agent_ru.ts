@@ -908,12 +908,12 @@
         <translation>Меняю элемент «{0}» макета «{1}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/configure_layer.py" line="71"/>
+        <location filename="ai_agent/qgis_tools/project/configure_layer.py" line="91"/>
         <source>Changing layer '{0}'.</source>
         <translation>Меняю слой «{0}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/configure_layer.py" line="72"/>
+        <location filename="ai_agent/qgis_tools/project/configure_layer.py" line="92"/>
         <source>Changing layer '{0}': {1}.</source>
         <translation>Меняю слой «{0}»: {1}.</translation>
     </message>
@@ -1159,6 +1159,16 @@
         <location filename="ai_agent/ui/conversation.py" line="480"/>
         <source>Copy the whole conversation</source>
         <translation>Скопировать весь разговор</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/project/duplicate_layer.py" line="67"/>
+        <source>Copying layer '{0}' as '{1}'.</source>
+        <translation>Копирую слой «{0}» как «{1}».</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/project/duplicate_layer.py" line="65"/>
+        <source>Copying layer '{0}'.</source>
+        <translation>Копирую слой «{0}».</translation>
     </message>
     <message>
         <location filename="ai_agent/core/orchestrator/attaching.py" line="9"/>
@@ -1483,7 +1493,7 @@
         <translation>Эксперт</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/export_layer.py" line="136"/>
+        <location filename="ai_agent/qgis_tools/project/export_layer.py" line="141"/>
         <source>Exporting layer '{0}' to {1}.</source>
         <translation>Экспортирую слой «{0}» в {1}.</translation>
     </message>
@@ -2112,17 +2122,17 @@
         <translation>Двигать карту к изменениям</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/zoom_to_area.py" line="68"/>
+        <location filename="ai_agent/qgis_tools/project/zoom_to_area.py" line="71"/>
         <source>Moving the map to {0}, {1}.</source>
         <translation>Перемещаю карту в точку {0}, {1}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/zoom_to_area.py" line="66"/>
+        <location filename="ai_agent/qgis_tools/project/zoom_to_area.py" line="69"/>
         <source>Moving the map to {0}.</source>
         <translation>Перемещаю карту: {0}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/zoom_to_area.py" line="69"/>
+        <location filename="ai_agent/qgis_tools/project/zoom_to_area.py" line="74"/>
         <source>Moving the map view.</source>
         <translation>Перемещаю вид карты.</translation>
     </message>
@@ -2432,7 +2442,12 @@
         <translation>Перезаписываю «{0}» текущим проектом.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/export_layer.py" line="135"/>
+        <location filename="ai_agent/qgis_tools/project/save_map_image.py" line="70"/>
+        <source>Overwriting {0} with a picture of the map.</source>
+        <translation>Перезаписываю {0} картинкой карты.</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/project/export_layer.py" line="140"/>
         <source>Overwriting {0} with exported layer '{1}'.</source>
         <translation>Перезаписываю {0} экспортированным слоем «{1}».</translation>
     </message>
@@ -2730,7 +2745,7 @@
         <translation>Смотрю связи слоя «{0}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/style/describe_style.py" line="41"/>
+        <location filename="ai_agent/qgis_tools/style/describe_style.py" line="42"/>
         <source>Reading the layer styling.</source>
         <translation>Смотрю оформление слоя.</translation>
     </message>
@@ -2775,7 +2790,7 @@
         <translation>Смотрю сохранённые подключения к базам.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/style/describe_style.py" line="42"/>
+        <location filename="ai_agent/qgis_tools/style/describe_style.py" line="43"/>
         <source>Reading the styling of layer '{0}'.</source>
         <translation>Смотрю оформление слоя «{0}».</translation>
     </message>
@@ -3075,6 +3090,11 @@
         <translation>Всё равно сохранить</translation>
     </message>
     <message>
+        <location filename="ai_agent/qgis_tools/project/save_map_image.py" line="71"/>
+        <source>Saving a picture of the map to {0}.</source>
+        <translation>Сохраняю картинку карты в {0}.</translation>
+    </message>
+    <message>
         <location filename="ai_agent/qgis_tools/project/views.py" line="122"/>
         <source>Saving the current look as map theme '{0}'.</source>
         <translation>Сохраняю текущий вид как тему карты «{0}».</translation>
@@ -3174,6 +3194,16 @@
         <location filename="ai_agent/qgis_tools/style/set_opacity.py" line="57"/>
         <source>Setting opacity of '{0}' to {1}.</source>
         <translation>Ставлю «{0}» непрозрачность {1}.</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/style/set_blend_mode.py" line="68"/>
+        <source>Setting the blending of '{0}' to {1}.</source>
+        <translation>Меняю наложение «{0}» на {1}.</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/project/zoom_to_area.py" line="73"/>
+        <source>Setting the map scale to 1:{0}.</source>
+        <translation>Ставлю масштаб карты 1:{0}.</translation>
     </message>
     <message>
         <location filename="ai_agent/qgis_tools/style/set_labels.py" line="97"/>
@@ -3548,6 +3578,11 @@
         <location filename="ai_agent/core/orchestrator/rewind.py" line="20"/>
         <source>The conversation is back to before this message; the message is in the box.</source>
         <translation>Разговор возвращён к моменту до этого сообщения; само сообщение — в поле ввода.</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/project/duplicate_layer.py" line="69"/>
+        <source>The copy shows only {0}.</source>
+        <translation>В копии видно только {0}.</translation>
     </message>
     <message>
         <location filename="ai_agent/core/agent/run_failure.py" line="34"/>

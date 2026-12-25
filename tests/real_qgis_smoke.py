@@ -15,7 +15,7 @@ from qgis.PyQt.QtNetwork import QNetworkRequest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 MINIMUM_QGIS_VERSION = 40000
-EXPECTED_TOOLS = 90
+EXPECTED_TOOLS = 93
 EXPECTED_SKILLS = 19
 # A test profile opts out of usage statistics, so no test run can reach the public collector.
 USAGE_OPT_OUT = ("ai_agent/usage/consent", "no")

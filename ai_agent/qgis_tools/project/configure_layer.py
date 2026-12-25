@@ -1,11 +1,23 @@
 from typing import Any
 
+from qgis.core import QgsVectorLayer
+
 from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_WRITE, BaseTool
 from ai_agent.qgis_tools.common import params
+from ai_agent.qgis_tools.common.layer_meta import subset_filter
 from ai_agent.qgis_tools.common.layers import bind_layer_reference, pinned_layer, target_reference
 from ai_agent.qgis_tools.common.properties import properties_of, shown
 from ai_agent.qgis_tools.project.catalogues import LAYER_PROPERTIES
+from ai_agent.qgis_tools.project.layer_source import (
+    apply_filter,
+    apply_source,
+    checked_filter,
+    checked_source,
+    counts,
+    opened,
+    reads_from,
+)
 from ai_agent.qgis_tools.project.tree import (
     ROOT_GROUP,
     drawn_like_panel,
@@ -23,7 +35,8 @@ class ConfigureLayerTool(BaseTool):
     name = "configure_layer"
     description = (
         "Change a layer in the project: name, visibility, group in the layer tree, position "
-        "inside the group. Leaves the data and the styling alone."
+        "inside the group, a filter that shows only some of its features, the path of its file. "
+        "Leaves the data and the styling alone."
     )
     skill = "project"
     safety = SAFETY_WRITE
@@ -38,6 +51,7 @@ class ConfigureLayerTool(BaseTool):
         "Hide the roads layer",
         "Rename the layer to 'City roads'",
         "Move the rivers to the top",
+        "Show only the schools with more than 1000 places",
     ]
     params_schema = [
         params.layer_name(),
@@ -47,7 +61,8 @@ class ConfigureLayerTool(BaseTool):
             "description": (
                 "What to change, as key-value pairs: "
                 '{"name": "City roads", "visible": false, "group": "Transport", '
-                '"position": 0}. Pass only what actually changes.'
+                '"position": 0, "filter": "\\"places\\" > 1000", "source": "/data/roads.gpkg"}. '
+                "Pass only what actually changes; an empty filter shows everything again."
             ),
             "required": True,
         },
@@ -59,6 +74,11 @@ class ConfigureLayerTool(BaseTool):
         if not properties:
             raise ValueError("No property was given. Available: " + ", ".join(LAYER_PROPERTIES.names()) + ".")
         _check_name(properties, layer.name())
+        if "source" in properties:
+            properties["source"] = checked_source(layer, properties["source"])
+        if "filter" in properties:
+            read = opened(layer, properties["source"]) if "source" in properties else layer
+            properties["filter"] = checked_filter(read, properties["filter"])
         prepared = bind_layer_reference(params, layer)
         prepared["properties"] = properties
         return prepared
@@ -75,6 +95,7 @@ class ConfigureLayerTool(BaseTool):
         layer = find_layer(target_reference(params))
         properties = LAYER_PROPERTIES.coerce_all(properties_of(params, LAYER_PROPERTIES.subject))
         node = tree_node(layer)
+        data = _apply_data(layer, properties)
         if properties.get("visible"):
             # Checking the layer alone leaves it undrawn inside a hidden group.
             node.setItemVisibilityCheckedParentRecursive(True)
@@ -90,6 +111,7 @@ class ConfigureLayerTool(BaseTool):
             "visible": _visible(node),
             "group": group_title(node),
             "applied": sorted(properties),
+            **data,
         }
 
     def confirm_applied(self, params: dict[str, Any], payload: dict[str, Any]) -> bool | None:
@@ -103,6 +125,10 @@ class ConfigureLayerTool(BaseTool):
             return False
         if "name" in properties and layer.name() != properties["name"]:
             return False
+        if "source" in properties and not reads_from(layer, properties["source"]):
+            return False
+        if "filter" in properties and layer.subsetString() != properties["filter"]:
+            return False
         if "visible" in properties and _visible(node) != bool(properties["visible"]):
             return False
         if "group" in properties and group_title(node) != (str(properties["group"]).strip() or ROOT_GROUP):
@@ -110,6 +136,22 @@ class ConfigureLayerTool(BaseTool):
         if "position" in properties and not _at_position(node, properties["position"]):
             return False
         return drawn_like_panel(node) if "group" in properties or "position" in properties else True
+
+
+def _apply_data(layer: Any, properties: dict[str, Any]) -> dict[str, Any]:
+    data: dict[str, Any] = {}
+    if "source" in properties:
+        kept = subset_filter(layer)
+        lost = apply_source(layer, checked_source(layer, properties["source"]))
+        if kept and "filter" not in properties:
+            apply_filter(layer, kept)
+        if lost:
+            data["missing_fields"] = lost
+    if "filter" in properties:
+        apply_filter(layer, checked_filter(layer, properties["filter"]))
+    if isinstance(layer, QgsVectorLayer) and ("source" in properties or "filter" in properties):
+        data.update(counts(layer))
+    return data
 
 
 def _move(node: Any, properties: dict[str, Any]) -> Any:

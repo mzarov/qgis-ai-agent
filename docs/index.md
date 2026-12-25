@@ -11,7 +11,7 @@ Changes wait in a plan until you press **Apply**.
 
 ## What it does
 
-Nineteen domains, 90 tools:
+Nineteen domains, 93 tools:
 
 | Domain | Example request |
 | --- | --- |
