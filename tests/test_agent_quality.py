@@ -63,6 +63,9 @@ class RunNotesTest(unittest.TestCase):
         self.loop._on_turn(ModelTurn(tool_calls=[ToolCall(id="a", name="load_skill", arguments={"names": ["sql"]})]))
         self.assertTrue(self.asked[-1]["follow_up"])
         self.loop._on_turn(ModelTurn(tool_calls=[ToolCall(id="b", name="nothing", arguments={})]))
+        self.assertTrue(self.asked[-1]["follow_up"])
+        plan = ToolCall(id="c", name="update_plan", arguments={"steps": ["Count", "Answer"]})
+        self.loop._on_turn(ModelTurn(tool_calls=[plan]))
         self.assertFalse(self.asked[-1]["follow_up"])
 
     def test_the_check_keeps_the_language_of_the_request(self):
@@ -120,6 +123,12 @@ class NudgeTest(unittest.TestCase):
         self.assertEqual(self.last_user_text(), notices.CONTINUE_TRUNCATED)
         self.loop._on_turn(ModelTurn(text="rest.", finish_reason="length"))
         self.assertEqual(self.finished, ["rest."])
+
+    def test_a_run_whose_only_call_failed_does_not_end_on_a_promise(self):
+        self.loop._on_turn(ModelTurn(tool_calls=[ToolCall(id="a", name="nothing", arguments={})]))
+        self.loop._on_turn(ModelTurn(text="The field is on another layer. Let me check if"))
+        self.assertEqual(self.finished, [])
+        self.assertEqual(self.last_user_text(), notices.ANNOUNCED_STEP)
 
     def test_a_cut_off_json_protocol_reply_is_sent_again_not_shown_raw(self):
         self.loop._prompt_protocol = PROTOCOL_JSON

@@ -345,7 +345,6 @@ class AgentLoop(BatchApplyMixin, DispatchMixin, QObject):  # type: ignore[misc]
             self._only_skills_loaded = not self._tools_called and all(
                 call.name == LOAD_SKILL_TOOL for call in turn.tool_calls
             )
-            self._tools_called = not self._only_skills_loaded
         elif self._interjected:
             self._continue_for_interjection(turn, generation)
             return
@@ -372,6 +371,8 @@ class AgentLoop(BatchApplyMixin, DispatchMixin, QObject):  # type: ignore[misc]
             results.append(self._failures.note(self._dispatch(call)))
             if not self._is_current(generation):
                 return
+        # A refused call did nothing: a run that stops after it has not begun.
+        self._tools_called |= any(result.ok and result.call.name != LOAD_SKILL_TOOL for result in results)
         self._transcript.add_results(results, turn.protocol, place + 1)
         if self._question:
             self._pause_for_question(generation)
