@@ -1,14 +1,13 @@
 from typing import Any
 
-from qgis.PyQt.QtCore import QEasingCurve, QPoint, QPointF, QSize, Qt, QVariantAnimation, pyqtSignal
-from qgis.PyQt.QtGui import QIcon, QPainter, QPixmap
+from qgis.PyQt.QtCore import QEasingCurve, QPointF, QSize, Qt, QVariantAnimation, pyqtSignal
+from qgis.PyQt.QtGui import QPainter
 from qgis.PyQt.QtWidgets import QHBoxLayout, QLabel, QPushButton, QWidget
 
 from ai_agent.ui import controls, icons, style
 
 CHEVRON = 14
 CHECK = 14
-MENU_GAP = 4
 RADIUS = 6
 PADDING = (10, 6, 8, 6)
 MIN_HEIGHT = 32
@@ -66,7 +65,7 @@ class Dropdown(QPushButton):
         popup = controls.menu(self, self._palette)
         popup.setMinimumWidth(self.width())
         check = icons.drawn("check", style.accent(self._palette), CHECK)
-        blank = _blank_icon()
+        blank = icons.blank(CHECK)
         popup.setStyleSheet(popup.styleSheet() + f"QMenu {{ icon-size: {CHECK}px; }}")
         for index, (text, _data) in enumerate(self._items):
             action = popup.addAction(check if index == self._current and check is not None else blank, text)
@@ -76,24 +75,8 @@ class Dropdown(QPushButton):
         popup.aboutToShow.connect(fade.start)
         popup.aboutToHide.connect(lambda: self.chevron.turn(0.0))
         self.chevron.turn(UP)
-        popup.exec(self._menu_position(popup.sizeHint().height()))
+        popup.exec(controls.beside(self, popup.sizeHint().height()))
         popup.deleteLater()
-
-    def _menu_position(self, menu_height: int) -> QPoint:
-        # Left to itself, Qt slides a menu running off the screen back up over the field.
-        below = self.mapToGlobal(QPoint(0, self.height() + MENU_GAP))
-        above = self.mapToGlobal(QPoint(0, -MENU_GAP - menu_height))
-        screen = self.screen()
-        if screen is None:
-            return below
-        area = screen.availableGeometry()
-        if below.y() + menu_height <= area.bottom():
-            return below
-        if above.y() >= area.top():
-            return above
-        room_below = area.bottom() - below.y()
-        room_above = self.mapToGlobal(QPoint(0, 0)).y() - area.top()
-        return below if room_below >= room_above else QPoint(above.x(), area.top())
 
     def sizeHint(self) -> QSize:
         hint = super().sizeHint()
@@ -139,9 +122,3 @@ def _animation(owner: Any, duration: int, start: float, end: float, apply: Any) 
     animation.setEasingCurve(QEasingCurve.Type.OutCubic)
     animation.valueChanged.connect(apply)
     return animation
-
-
-def _blank_icon() -> QIcon:
-    pixmap = QPixmap(CHECK, CHECK)
-    pixmap.fill(Qt.GlobalColor.transparent)
-    return QIcon(pixmap)

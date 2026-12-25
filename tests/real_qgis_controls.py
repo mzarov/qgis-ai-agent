@@ -24,6 +24,7 @@ from qgis.PyQt.QtGui import (
     QTextDocument,
     QWheelEvent,
 )
+from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QApplication, QLabel, QLineEdit, QMenu, QScrollBar, QTextBrowser, QToolTip, QWidget
 
 from ai_agent.config import personal
@@ -37,6 +38,7 @@ from ai_agent.ui.connection_widgets import STATE_BAD, StatusCard
 from ai_agent.ui.conversation import ConversationView
 from ai_agent.ui.dropdown import Dropdown
 from ai_agent.ui.messages import AssistantMessage, SystemMessage
+from ai_agent.ui.model_popup import ModelPopup
 from ai_agent.ui.plan import RUN_PLAN_QUESTION, PlanOffer
 from ai_agent.ui.question import QuestionCard
 from ai_agent.ui.settings_dialog import SettingsDialog
@@ -121,7 +123,7 @@ def tip_at(widget: QWidget, point: QPointF) -> str:
 
 def close_menus() -> None:
     for widget in QApplication.topLevelWidgets():
-        if isinstance(widget, QMenu) and widget.isVisible():
+        if isinstance(widget, (QMenu, ModelPopup)) and widget.isVisible():
             widget.close()
 
 
@@ -456,7 +458,7 @@ class DropdownPlacementTest(unittest.TestCase):
                 box.show()
                 pump(0.05)
                 top = box.mapToGlobal(QPoint(0, 0)).y()
-                menu = box._menu_position(420)
+                menu = controls.beside(box, 420)
                 self.assertTrue(menu.y() >= top + box.height() or menu.y() + 420 <= top, (y, menu.y()))
         finally:
             box.hide()
@@ -830,6 +832,7 @@ class ModelListTest(PluginCase):
     model_name = "qwen3"
     WAIT_S = 10.0
     NAMES = ["gemma3", "qwen3", "qwen3:14b"]
+    LONG = [f"vendor/model-{index:03d}" for index in range(300)]
 
     def setUp(self) -> None:
         super().setUp()
@@ -861,44 +864,117 @@ class ModelListTest(PluginCase):
             pump(0.05)
         pump(0.05)
 
-    def _open(self) -> list[Any]:
+    def _open(self) -> ModelPopup | None:
         close_menus()
+        pump(0.05)
         self.dialog.model_edit.actions()[0].trigger()
         self._settled()
-        menus = [menu for menu in self.dialog.model_edit.findChildren(QMenu) if menu.isVisible()]
-        return menus[0].actions() if menus else []
+        return next(iter(self.dialog.findChildren(ModelPopup)), None)
 
-    def test_the_field_lists_the_servers_models_and_a_pick_fills_it(self) -> None:
+    def _press(self, *keys: Any) -> None:
+        # Through the window, as the system sends them: Qt gives an open popup's keys to the widget with its focus.
+        for key in keys:
+            QTest.keyClick(self.dialog.windowHandle(), key)
+
+    @staticmethod
+    def _rows(popup: ModelPopup) -> list[str]:
+        return [popup.list.item(row).text() for row in range(popup.list.count())]
+
+    @staticmethod
+    def _shown_whole(popup: ModelPopup) -> bool:
+        return popup.list.viewport().rect().contains(popup.list.visualItemRect(popup.list.currentItem()))
+
+    def test_the_field_lists_the_servers_models_and_a_click_fills_it(self) -> None:
         self.assertEqual(self.asked, [], "the server was asked before the click")
-        rows = self._open()
-        self.assertEqual([row.text() for row in rows], self.NAMES)
+        popup = self._open()
+        self.assertEqual(self._rows(popup), self.NAMES)
         self.assertEqual(self.asked[0]["url_override"], self.api_url)
         self.assertFalse(self.dialog.save_btn.isEnabled())
-        rows[0].trigger()
+        first = popup.list.visualItemRect(popup.list.item(0)).center()
+        QTest.mouseClick(popup.list.viewport(), Qt.MouseButton.LeftButton, pos=first)
         self.assertEqual(self.dialog.model_edit.text(), "gemma3")
         self.assertTrue(self.dialog.save_btn.isEnabled())
 
-    def test_what_is_typed_narrows_the_list_and_a_second_click_asks_nothing(self) -> None:
-        self.dialog.model_edit.setText("14")
-        self.assertEqual([row.text() for row in self._open()], ["qwen3:14b"])
-        self.dialog.model_edit.setText("gem")
-        self.assertEqual([row.text() for row in self._open()], ["gemma3"])
+    def test_typing_narrows_the_open_list_and_enter_takes_the_first(self) -> None:
+        self.listing = (self.LONG, "")
+        popup = self._open()
+        self.assertTrue(popup.search.hasFocus())
+        for letter in "42 VENDOR":
+            QTest.keyClick(self.dialog.windowHandle(), letter)
+        self.assertEqual(self._rows(popup), ["vendor/model-042", "vendor/model-142", "vendor/model-242"])
+        with mock.patch.object(self.dialog, "_save") as save:
+            self._press(Qt.Key.Key_Down, Qt.Key.Key_Return)
+            pump(0.05)
+            save.assert_not_called()
+        self.assertEqual(self.dialog.model_edit.text(), "vendor/model-142")
+        self.assertTrue(self.dialog.isVisible())
+        self.assertEqual(self.dialog.findChildren(ModelPopup), [])
         self.assertEqual(len(self.asked), 1)
 
-    def test_a_long_list_is_capped_with_a_line_saying_how_to_narrow_it(self) -> None:
-        from ai_agent.ui import model_list
+    def test_a_long_list_opens_on_the_current_model_and_scrolls_to_both_ends(self) -> None:
+        self.listing = (self.LONG, "")
+        self.dialog.model_edit.setText("vendor/model-150")
+        popup = self._open()
+        self.assertEqual(self._rows(popup), self.LONG)
+        self.assertEqual(popup.list.currentItem().text(), "vendor/model-150")
+        self.assertTrue(self._shown_whole(popup))
+        self.assertLess(popup.list.height(), popup.list.verticalScrollBar().maximum())
+        self._press(Qt.Key.Key_Down)
+        self.assertEqual(popup.list.currentRow(), 151)
+        self._press(Qt.Key.Key_Up, Qt.Key.Key_Up)
+        self.assertEqual(popup.list.currentRow(), 149)
+        self._press(Qt.Key.Key_PageDown)
+        self.assertGreater(popup.list.currentRow(), 155)
+        for key, row in ((Qt.Key.Key_PageUp, 0), (Qt.Key.Key_PageDown, len(self.LONG) - 1)):
+            self._press(*[key] * 40)
+            self.assertEqual(popup.list.currentRow(), row)
+            self.assertTrue(self._shown_whole(popup))
+        screen = popup.screen().availableGeometry()
+        pump(0.3)
+        self.assertTrue(screen.contains(popup.geometry()), (screen, popup.geometry()))
 
-        self.listing = ([f"vendor/model-{index:03d}" for index in range(300)], "")
-        rows = [row for row in self._open() if not row.isSeparator()]
-        self.assertEqual(len(rows), model_list.MAX_ROWS + 1)
-        self.assertFalse(rows[-1].isEnabled())
-        self.assertIn(str(300 - model_list.MAX_ROWS), rows[-1].text())
+    def test_escape_closes_the_list_and_not_the_window(self) -> None:
+        popup = self._open()
+        popup.search.setText("gem")
+        self._press(Qt.Key.Key_Escape)
+        pump(0.05)
+        self.assertEqual(self.dialog.findChildren(ModelPopup), [])
+        self.assertTrue(self.dialog.isVisible())
+        self.assertEqual(self.dialog.model_edit.text(), "qwen3")
+
+    def test_nothing_found_says_so_and_enter_does_nothing(self) -> None:
+        popup = self._open()
+        popup.search.setText("no such model")
+        self.assertTrue(popup.empty.isVisible())
+        self.assertFalse(popup.list.isVisible())
+        self._press(Qt.Key.Key_Down, Qt.Key.Key_Return)
+        self.assertTrue(popup.isVisible())
+        self.assertEqual(self.dialog.model_edit.text(), "qwen3")
+        popup.search.clear()
+        self.assertFalse(popup.empty.isVisible())
+        self.assertEqual(popup.list.currentItem().text(), "qwen3")
+
+    def test_a_name_begun_in_the_field_narrows_the_list_and_a_second_click_asks_nothing(self) -> None:
+        self.dialog.model_edit.setText("14")
+        self.assertEqual(self._rows(self._open()), ["qwen3:14b"])
+        self.dialog.model_edit.setText("not-on-the-server")
+        popup = self._open()
+        self.assertEqual(self._rows(popup), self.NAMES)
+        self.assertEqual(popup.search.text(), "")
+        self.assertEqual(len(self.asked), 1)
+
+    def test_a_long_name_keeps_its_end_and_is_whole_in_its_tip(self) -> None:
+        long = "vendor/" + "a-very-long-name-" * 8 + "end"
+        self.listing = (["short", long], "")
+        popup = self._open()
+        self.assertEqual(popup.list.textElideMode(), Qt.TextElideMode.ElideMiddle)
+        self.assertEqual([popup.list.item(row).toolTip() for row in (0, 1)], ["", controls.plain_tip(long)])
 
     def test_a_server_that_does_not_answer_says_why_and_typing_still_works(self) -> None:
         from ai_agent.ui import model_list
 
         self.listing = ([], "The server refused the key, so it did not list its models.")
-        self.assertEqual(self._open(), [])
+        self.assertIsNone(self._open())
         hint = self.dialog._model_field.hint
         self.assertTrue(hint.isVisible())
         self.assertEqual(hint.text(), self.listing[1])
@@ -908,7 +984,7 @@ class ModelListTest(PluginCase):
         self.assertEqual(hint.text(), model_list.MODEL_HINT, "the refusal outlived the key it was about")
         self.assertEqual(self.dialog.model_edit.text(), "typed-by-hand")
         self.listing = ([], "")
-        self.assertEqual(self._open(), [])
+        self.assertIsNone(self._open())
         self.assertEqual(hint.text(), model_list.NO_MODELS)
 
     def test_the_window_waits_for_a_list_request_before_it_closes(self) -> None:
@@ -920,7 +996,7 @@ class ModelListTest(PluginCase):
             self.assertTrue(self.dialog.isVisible(), "closed over a running thread")
             self._settled()
         self.assertFalse(self.dialog.isVisible())
-        self.assertEqual(self.dialog.model_edit.findChildren(QMenu), [])
+        self.assertEqual(self.dialog.findChildren(ModelPopup), [])
 
 
 def close_during_a_slow_test(close: str) -> int:

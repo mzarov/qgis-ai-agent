@@ -712,7 +712,7 @@
         <translation>Как в QGIS</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/model_list.py" line="19"/>
+        <location filename="ai_agent/ui/model_list.py" line="16"/>
         <source>As the provider names it.</source>
         <translation>Как её называет провайдер.</translation>
     </message>
@@ -1558,6 +1558,11 @@
         <translation>Найди снимок без облаков на текущий экстент за лето</translation>
     </message>
     <message>
+        <location filename="ai_agent/ui/model_popup.py" line="10"/>
+        <source>Find a model</source>
+        <translation>Найти модель</translation>
+    </message>
+    <message>
         <location filename="ai_agent/ui/settings_search.py" line="11"/>
         <source>Find a setting</source>
         <translation>Найти настройку</translation>
@@ -1995,7 +2000,7 @@
         <translation>Загружаю таблицу {0}.{1} из базы данных.</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/model_list.py" line="16"/>
+        <location filename="ai_agent/ui/model_list.py" line="14"/>
         <source>Loading the model list…</source>
         <translation>Загружается список моделей…</translation>
     </message>
@@ -2300,6 +2305,7 @@
     <message>
         <location filename="ai_agent/qgis_tools/data/find_open_data.py" line="44"/>
         <location filename="ai_agent/qgis_tools/web/geocode.py" line="61"/>
+        <location filename="ai_agent/ui/model_popup.py" line="11"/>
         <location filename="ai_agent/ui/settings_search.py" line="12"/>
         <source>Nothing found</source>
         <translation>Ничего не найдено</translation>
@@ -3225,7 +3231,7 @@
         <translation>Покажи глубины океана вокруг Исландии</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/model_list.py" line="15"/>
+        <location filename="ai_agent/ui/model_list.py" line="13"/>
         <source>Show the server's models</source>
         <translation>Показать модели сервера</translation>
     </message>
@@ -3634,7 +3640,7 @@
         <translation>Сервер не знает такого пути или модели. Проверьте адрес {address} и модель «{model}» в настройках.</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/model_list.py" line="17"/>
+        <location filename="ai_agent/ui/model_list.py" line="15"/>
         <source>The server lists no models.</source>
         <translation>Сервер не перечисляет модели.</translation>
     </message>
@@ -4252,11 +4258,6 @@
         <location filename="ai_agent/ui/durations.py" line="4"/>
         <source>{0} min {1} s</source>
         <translation>{0} мин {1} с</translation>
-    </message>
-    <message>
-        <location filename="ai_agent/ui/model_list.py" line="18"/>
-        <source>{0} more: type part of a name to narrow the list</source>
-        <translation>Ещё {0}: введите часть имени, чтобы сузить список</translation>
     </message>
     <message>
         <location filename="ai_agent/ui/table_card.py" line="20"/>

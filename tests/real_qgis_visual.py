@@ -20,6 +20,7 @@ from ai_agent.core.orchestrator import notices
 from ai_agent.qgis_tools.registry import summarize_tool_call, summarize_tool_result
 from ai_agent.ui import activity, compass, controls, settings_layout, theme, transitions
 from ai_agent.ui.dock_widget import AgentDockWidget
+from ai_agent.ui.model_popup import ModelPopup
 from ai_agent.ui.sessions_popup import Entry
 from ai_agent.ui.settings_dialog import SettingsDialog
 from ai_agent.ui.thinking import ThinkingBlock
@@ -518,6 +519,25 @@ class SettingsScreens(ScreenCase):
         finally:
             dialog.reject()
             dialog.deleteLater()
+
+    def test_the_model_list(self) -> None:
+        names = [f"vendor/model-{index:02d}" for index in range(40)]
+        names[19] = "vendor/a-model-with-a-name-far-too-long-to-fit-the-widest-list-1214-instruct-preview:free"
+        for screen, look in (("model_list", theme.THEME_AUTO), ("model_list_dark", theme.THEME_DARK)):
+            theme.set_override(look)
+            dialog = SettingsDialog(self.dock)
+            dialog.model_edit.setText(names[20])
+            dialog.show()
+            try:
+                dialog._show_models(names)
+                popup = dialog.findChild(ModelPopup)
+                self.check(screen, popup)
+                popup.search.setText("no such model")
+                self.check(f"{screen}_empty", popup, goldens=False)
+            finally:
+                theme.set_override(theme.THEME_AUTO)
+                dialog.reject()
+                dialog.deleteLater()
 
 
 class FaultDetector(unittest.TestCase):
