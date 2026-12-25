@@ -73,6 +73,11 @@ class PromptEdit(QPlainTextEdit):
         super().__init__()
         self.popup_open = False
 
+    def show_hint(self, text: str) -> None:
+        self.setPlaceholderText(text)
+        # Qt repaints when the hint appears or goes, not when its words change.
+        self.viewport().update()
+
     def dragEnterEvent(self, event: Any) -> None:
         if local_files(event.mimeData()):
             event.acceptProposedAction()

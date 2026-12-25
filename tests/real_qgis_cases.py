@@ -1708,6 +1708,13 @@ class GisWorkflowsTest(unittest.TestCase):
         self.assertEqual(len(items), 7)
         image = self._rendered(raster, 20)
         self.assertNotEqual(image.pixelColor(0, 0), image.pixelColor(19, 19), "the ramp left one colour")
+        spectral = {"layer_name": "heights", "mode": "pseudocolor", "ramp": "Spectral"}
+        red, blue = "#d7191c", "#2b83ba"
+        for invert, ends in ((False, (red, blue)), (True, (blue, red))):
+            _, result = self._run("set_raster_style", **spectral, invert=invert)
+            self.assertEqual((result["color_at_min"], result["color_at_max"]), ends)
+            seen = get_tool_by_name("describe_style").execute({"layer_name": "heights"})["renderer"]
+            self.assertEqual((seen["color_at_min"], seen["color_at_max"]), ends)
 
     def test_a_hillshade_over_degrees_scales_the_heights_to_metres(self):
         path = self.root / "dem4326.tif"
@@ -1902,6 +1909,58 @@ class GisWorkflowsTest(unittest.TestCase):
         items = get_tool_by_name("describe_layout").execute({"layout_name": "sheet"})["items"]
         main = next(item for item in items if item["id"] == "main")
         self.assertEqual((main["x"], main["y"], main["width"], main["height"]), (20.0, 20.0, 180.0, 120.0))
+
+    def test_a_legend_cut_down_to_a_layer_leaves_the_project_whole(self):
+        for name in ("rivers", "lakes"):
+            self.project.addMapLayer(QgsVectorLayer("Point?crs=EPSG:4326", name, "memory"))
+        names = {layer.name() for layer in self.project.mapLayers().values()}
+        self._run("create_layout", name="Sheet", page="a4")
+        sheet = {"layout_name": "Sheet", "x": 10, "y": 10}
+        self._run("add_layout_item", **sheet, item_type="map", id="main", width=100, height=100)
+        self._run("add_layout_item", **sheet, item_type="legend", id="key", properties={"layers": ["rivers"]})
+        for shown in (["lakes"], ["rivers", "lakes"], ["rivers"]):
+            _, result = self._run(
+                "configure_layout_item", layout_name="Sheet", item_id="key", properties={"layers": shown}
+            )
+            self.assertEqual(set(result["item"]["layers"]), set(shown))
+        self.assertEqual({layer.name() for layer in self.project.mapLayers().values()}, names)
+        self.assertEqual({node.name() for node in self.project.layerTreeRoot().findLayers()}, names)
+
+    def test_a_placed_map_can_be_framed_on_a_layer(self):
+        self._run("create_layout", name="Sheet", page="a4")
+        frame = {"x": 10, "y": 10, "width": 100, "height": 100}
+        self._run("add_layout_item", layout_name="Sheet", item_type="map", id="main", **frame)
+        extent = {"extent": self.layer.name()}
+        self._run("configure_layout_item", layout_name="Sheet", item_id="main", properties=extent)
+        shown = self.project.layoutManager().layoutByName("Sheet").itemById("main")
+        self.assertTrue(shown.extent().contains(self.layer.extent()), shown.extent().toString())
+
+    def test_a_snippet_that_drops_a_layer_says_so(self):
+        self.project.addMapLayer(QgsVectorLayer("Point?crs=EPSG:4326", "rivers", "memory"))
+        code = "root = project.layerTreeRoot()\nroot.removeLayer(project.mapLayersByName('rivers')[0])\nprint('done')"
+        _, result = self._run("run_python", code=code, intent="Trim the legend")
+        self.assertEqual(result["removed_layers"], ["rivers"])
+        self.assertIn("undo_last_apply", result["removed_layers_note"])
+        _, result = self._run("run_python", code="print(1)", intent="Print")
+        self.assertNotIn("removed_layers", result)
+
+    def test_class_labels_carry_no_needless_digits(self):
+        layer = QgsVectorLayer("Point?crs=EPSG:4326&field=big:double&field=small:double", "values", "memory")
+        rows = [(5104.1, 0.011), (5887.38, 0.034), (8020.3, 0.057), (8526.0, 0.081), (17958.3, 0.092)]
+        features = []
+        for big, small in rows:
+            feature = QgsFeature(layer.fields())
+            feature.setGeometry(QgsGeometry.fromWkt("Point (1 1)"))
+            feature.setAttributes([big, small])
+            features.append(feature)
+        layer.dataProvider().addFeatures(features)
+        self.project.addMapLayer(layer)
+        for field, decimals in (("big", 0), ("small", 3)):
+            self._run("set_graduated", layer_name="values", field=field, classes=3)
+            labels = [item.label() for item in layer.renderer().ranges()]
+            self.assertEqual(len(set(labels)), 3, labels)
+            longest = max(len(part.partition(".")[2]) for label in labels for part in label.split(" - "))
+            self.assertLessEqual(longest, decimals, labels)
 
     def test_two_unnamed_labels_in_one_batch_both_land_on_the_layout(self):
         self._run("create_layout", name="Sheet", page="a4", orientation="landscape")

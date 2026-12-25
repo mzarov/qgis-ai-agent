@@ -3,6 +3,7 @@ from contextlib import suppress
 from typing import Any
 
 from qgis.core import (
+    Qgis,
     QgsApplication,
     QgsLayoutItemLabel,
     QgsLayoutItemLegend,
@@ -14,6 +15,7 @@ from qgis.core import (
     QgsTextFormat,
 )
 
+from ai_agent.qgis_tools.common.layers import find_layer_by_name
 from ai_agent.qgis_tools.layout.pages import MM, MM_DECIMALS, current_page_mm, in_mm
 
 ITEM_MAP = "map"
@@ -152,7 +154,33 @@ def describe_item(item: Any) -> dict[str, Any]:
     if item_kind(item) == ITEM_LABEL:
         with suppress(Exception):
             described["text"] = str(item.text() or "")
+    if item_kind(item) == ITEM_LEGEND:
+        with suppress(Exception):
+            described["layers"] = [str(node.name()) for node in item.model().rootGroup().findLayers()]
     return described
+
+
+def legend_layers(properties: dict[str, Any]) -> list[str]:
+    names = properties.get("layers")
+    if names is None:
+        return []
+    if not isinstance(names, list) or not names:
+        raise ValueError("A legend's layers is a list of layer names to show, such as ['districts'].")
+    return [find_layer_by_name(str(name)).id() for name in names]
+
+
+def limit_legend(item: Any, layer_ids: list[str]) -> None:
+    if not layer_ids:
+        return
+    # A synced legend shows the project's own layer tree: only the manual copy may lose a node.
+    item.setSyncMode(Qgis.LegendSyncMode.AllProjectLayers)
+    item.setSyncMode(Qgis.LegendSyncMode.Manual)
+    root = item.model().rootGroup()
+    for node in list(root.findLayers()):
+        if node.layerId() not in layer_ids:
+            node.parent().removeChildNode(node)
+    root.removeChildrenGroupWithoutLayers()
+    item.adjustBoxSize()
 
 
 def check_bounds(layout: Any, x: float, y: float, width: float, height: float) -> None:

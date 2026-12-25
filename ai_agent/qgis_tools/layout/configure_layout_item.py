@@ -6,25 +6,29 @@ from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_WRITE, BaseTool
 from ai_agent.qgis_tools.layout.items import (
     ITEM_LABEL,
     ITEM_LEGEND,
+    ITEM_MAP,
     apply_label_text,
     check_bounds,
     describe_item,
     find_item,
     item_kind,
+    legend_layers,
+    limit_legend,
     place,
 )
+from ai_agent.qgis_tools.layout.map_view import map_view, zoom_map
 from ai_agent.qgis_tools.layout.pages import find_layout
 
 MOVABLE_KEYS = ("x", "y", "width", "height")
-PROPERTY_KEYS = {ITEM_LABEL: ("text", "font_size"), ITEM_LEGEND: ("title",)}
+PROPERTY_KEYS = {ITEM_LABEL: ("text", "font_size"), ITEM_LEGEND: ("title", "layers"), ITEM_MAP: ("extent",)}
 
 
 class ConfigureLayoutItemTool(BaseTool):
     name = "configure_layout_item"
     description = (
         "Move, resize or retitle an existing layout item found by its id: new "
-        "position and size in millimetres, new text for a label, new title for "
-        "a legend. Use it to fix what the verification found."
+        "position and size in millimetres, new text for a label, a legend's title "
+        "and which layers it shows, what a map shows. Use it to fix what the verification found."
     )
     skill = "layout"
     safety = SAFETY_WRITE
@@ -35,7 +39,7 @@ class ConfigureLayoutItemTool(BaseTool):
         "The item id must exist (see describe_layout)",
         "The new frame must stay inside the page",
     ]
-    examples = ["Move the legend so it does not cover the map", "Make the title bigger"]
+    examples = ["Move the legend so it does not cover the map", "Keep only the districts in the legend"]
     params_schema = [
         {
             "name": "layout_name",
@@ -56,7 +60,10 @@ class ConfigureLayoutItemTool(BaseTool):
         {
             "name": "properties",
             "type": "object",
-            "description": "label: {text, font_size}; legend: {title}",
+            "description": (
+                "label: {text, font_size}; legend: {title, layers: [layer names to show]}; "
+                "map: {extent: 'canvas' or a layer name}"
+            ),
             "required": False,
         },
     ]
@@ -118,7 +125,7 @@ def _check_properties(kind: str, properties: dict[str, Any]) -> None:
         target = f"a {kind} item" if kind else "this item"
         raise ValueError(
             f"Properties {', '.join(unknown)} do not apply to {target}; it accepts {accepted}. "
-            "A label takes text and font_size, a legend takes title."
+            "A label takes text and font_size, a legend takes title and layers, a map takes extent."
         )
     if "font_size" in properties:
         try:
@@ -127,6 +134,10 @@ def _check_properties(kind: str, properties: dict[str, Any]) -> None:
             size = 0.0
         if size <= 0:
             raise ValueError("font_size must be a positive number of points.")
+    if kind == ITEM_LEGEND:
+        legend_layers(properties)
+    if kind == ITEM_MAP:
+        map_view(properties)
 
 
 def _apply_properties(item: Any, properties: dict[str, Any]) -> None:
@@ -138,3 +149,10 @@ def _apply_properties(item: Any, properties: dict[str, Any]) -> None:
         apply_label_text(item, str(properties.get("text", current) or current), properties.get("font_size"))
     if kind == ITEM_LEGEND and str(properties.get("title") or "").strip():
         item.setTitle(str(properties["title"]).strip())
+    if kind == ITEM_LEGEND:
+        limit_legend(item, legend_layers(properties))
+    if kind == ITEM_MAP:
+        extent, crs = map_view(properties)
+        if crs is not None:
+            item.setCrs(crs)
+        zoom_map(item, extent)

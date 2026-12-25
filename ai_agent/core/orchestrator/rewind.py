@@ -111,6 +111,12 @@ class RewindMixin(OrchestratorHost):
         self.dock_widget.add_system_message(note)
         self.conversation.add("assistant", UNDONE_PROJECT)
 
+    def _retire_old_undos(self) -> None:
+        for plan_id, path in list(self._plan_snapshots.items()):
+            if not snapshot_exists(path):
+                del self._plan_snapshots[plan_id]
+                self.dock_widget.forget_plan_undo(plan_id)
+
     def _rewind_project(self, checkpoint: Checkpoint, headline: str = "", later: list[Checkpoint] | None = None) -> str:
         if later is None:
             later = [

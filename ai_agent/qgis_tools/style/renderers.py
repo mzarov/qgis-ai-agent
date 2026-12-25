@@ -70,4 +70,7 @@ def describe_raster_renderer(layer: QgsRasterLayer) -> dict[str, Any]:
     info: dict[str, Any] = {"type": renderer_type(layer)}
     with suppress(Exception):
         info["bands"] = [int(band) for band in renderer.usesBands()]
+    with suppress(Exception):
+        stops = renderer.shader().rasterShaderFunction().colorRampItemList()
+        info["color_at_min"], info["color_at_max"] = stops[0].color.name(), stops[-1].color.name()
     return info

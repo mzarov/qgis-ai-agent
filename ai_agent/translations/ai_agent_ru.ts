@@ -477,7 +477,7 @@
         <translation>Добавляю подложку.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/layout/add_layout_item.py" line="122"/>
+        <location filename="ai_agent/qgis_tools/layout/add_layout_item.py" line="118"/>
         <source>Adding a {0} to layout '{1}'.</source>
         <translation>Добавляю {0} в макет «{1}».</translation>
     </message>
@@ -893,7 +893,7 @@
         </translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/layout/configure_layout_item.py" line="82"/>
+        <location filename="ai_agent/qgis_tools/layout/configure_layout_item.py" line="89"/>
         <source>Changing item '{0}' of layout '{1}'.</source>
         <translation>Меняю элемент «{0}» макета «{1}».</translation>
     </message>
@@ -1146,7 +1146,7 @@
         <translation>Копировать строки как CSV</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/conversation.py" line="475"/>
+        <location filename="ai_agent/ui/conversation.py" line="480"/>
         <source>Copy the whole conversation</source>
         <translation>Скопировать весь разговор</translation>
     </message>
@@ -1669,7 +1669,7 @@
         <translation>Немецкий</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/style/set_graduated.py" line="109"/>
+        <location filename="ai_agent/qgis_tools/style/set_graduated.py" line="110"/>
         <source>Graduating '{0}' by '{1}', classes: {2}.</source>
         <translation>Строю градации «{0}» по «{1}», классов: {2}.</translation>
     </message>
@@ -2985,7 +2985,7 @@
         <translation>Запустить {0} ({1}{2}){3}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/python/run_python.py" line="76"/>
+        <location filename="ai_agent/qgis_tools/python/run_python.py" line="93"/>
         <source>Running Python: {0}</source>
         <translation>Выполняю Python: {0}</translation>
     </message>
@@ -3331,7 +3331,7 @@
         <translation>Оформляю слой «{0}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/style/set_raster_style.py" line="131"/>
+        <location filename="ai_agent/qgis_tools/style/set_raster_style.py" line="137"/>
         <source>Styling raster '{0}': {1}.</source>
         <translation>Оформляю растр «{0}»: {1}.</translation>
     </message>
@@ -3705,7 +3705,7 @@
         <translation>Эти шаги изменяют или удаляют данные, и их нельзя отменить:&#10;&#10;{0}</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/orchestrator/rewind.py" line="138"/>
+        <location filename="ai_agent/core/orchestrator/rewind.py" line="144"/>
         <source>These temporary layers came back empty: {0}.</source>
         <translation>Эти временные слои вернулись пустыми: {0}.</translation>
     </message>
@@ -3840,7 +3840,7 @@
         <translation>Превращает названия мест в координаты — например, когда вы пишете «школы в Казани».</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/orchestrator/orchestrator.py" line="158"/>
+        <location filename="ai_agent/core/orchestrator/orchestrator.py" line="159"/>
         <source>Type a request.</source>
         <translation>Введите запрос.</translation>
     </message>
@@ -4238,6 +4238,11 @@
         <location filename="ai_agent/core/orchestrator/planning.py" line="9"/>
         <source>writes outside the project; Undo does not restore it</source>
         <translation>записывает данные вне проекта; отмена не восстановит их</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/core/orchestrator/go_ahead.py" line="7"/>
+        <source>yes yeah yep ok okay sure go ahead do it apply run proceed confirm confirmed please</source>
+        <translation>да ага угу ок окей хорошо давай давайте делай делайте сделай применяй применяйте примени применить выполняй запускай поехали подтверждаю согласен согласна пожалуйста</translation>
     </message>
     <message>
         <location filename="ai_agent/ui/sizes.py" line="8"/>

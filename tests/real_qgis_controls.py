@@ -1059,9 +1059,32 @@ class ClosingDuringATestTest(unittest.TestCase):
         self.assertEqual(child.returncode, 0, child.stderr[-2000:])
 
 
+class _PaintedAreas(QObject):
+    def __init__(self) -> None:
+        super().__init__()
+        self.areas: list[Any] = []
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.Paint:
+            self.areas.append(event.rect())
+        return False
+
+
 class ComposerBehaviourTest(PluginCase):
     api_url = "http://localhost:11434/v1"
     model_name = "qwen3"
+
+    def test_a_changed_hint_repaints_the_whole_box(self) -> None:
+        composer = self.dock.composer
+        pump(0.1)
+        viewport = composer._edit.viewport()
+        painted = _PaintedAreas()
+        viewport.installEventFilter(painted)
+        composer.set_busy(True)
+        pump(0.1)
+        composer.set_busy(False)
+        viewport.removeEventFilter(painted)
+        self.assertIn(viewport.rect(), painted.areas, "the caret alone was repainted over the old hint")
 
     def test_a_menu_drops_in_and_settles_where_it_opened(self) -> None:
         toolbar = self.dock.composer.toolbar

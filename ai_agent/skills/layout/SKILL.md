@@ -17,12 +17,13 @@ the result.
    default and fits most single-map sheets. Landscape sizes in mm: A5 210×148,
    A4 297×210, A3 420×297, A2 594×420, Letter 279.4×215.9; portrait swaps them.
    Scale every position below to the page you chose.
-2. `add_layout_item` for each piece, all queued in the same turn. Give every
+2. `apply_now`: an item is refused until its layout exists. Then
+   `add_layout_item` for each piece, all queued in the same turn. Give every
    item a readable `id` (`map-1`, `title`) — you will address them later.
 3. After the user applies, the verification pass runs. If `render_layout` is
    in your tool list, call it and **look at the image**; otherwise judge the
    page from the `describe_layout` geometry. Fix what you find with
-   `configure_layout_item` (move, resize, retext) or `remove_layout_item` —
+   `configure_layout_item` (move, resize, retext, legend layers, map extent) or `remove_layout_item` —
    those fixes queue into a new plan.
 4. `export_layout` to PDF or PNG when the user wants a file.
 
@@ -54,7 +55,10 @@ On an A4 landscape page (297×210) a sane single-map start is: title at
 - `map`: `extent` — `canvas` (default, what the user sees) or a layer name
   to frame that layer
 - `label`: `text` (required), `font_size`
-- `legend`: `title`, `map_id` (defaults to the first map)
+- `legend`: `title`, `map_id` (defaults to the first map), `layers` — the names
+  of the layers to show. Name them when the project holds tables or layers the
+  sheet is not about. Never trim a legend with `run_python`: its tree is the
+  project's own, and removing a node there removes the layer
 - `scale_bar`: `style` — `single_box` (default), `double_box`, `ticks`,
   `numeric`; `map_id`
 - `north_arrow`: `style` — `simple` (default), `compass`, `triangle`; about

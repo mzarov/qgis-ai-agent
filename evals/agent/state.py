@@ -5,8 +5,10 @@ from qgis.core import (
     QgsCoordinateReferenceSystem,
     QgsCoordinateTransform,
     QgsDistanceArea,
+    QgsLayoutItemLegend,
     QgsProject,
     QgsRasterLayer,
+    QgsSingleBandPseudoColorRenderer,
     QgsVectorLayer,
 )
 
@@ -32,6 +34,7 @@ def snapshot(folder: str, before: set[str], layers_before: dict[str, str]) -> di
             "crs": project.crs().authid(),
             "layouts": [layout.name() for layout in project.layoutManager().layouts()],
             "layout_items": _layout_items(project),
+            "legend_layers": _legend_layers(project),
             "annotations": _annotations(project),
             "annotation_texts": _annotation_texts(project),
             "bookmarks": [bookmark.name() for bookmark in project.bookmarkManager().bookmarks()],
@@ -62,6 +65,8 @@ def layer_state(layer: Any, project: QgsProject) -> dict[str, Any]:
         renderer = layer.renderer()
         state["renderer"] = renderer.type() if renderer is not None else ""
         state["opacity"] = round(float(renderer.opacity()), 3) if renderer is not None else 1.0
+        if isinstance(renderer, QgsSingleBandPseudoColorRenderer):
+            state["color_at_max"] = renderer.shader().rasterShaderFunction().colorRampItemList()[-1].color.name()
     return state
 
 
@@ -152,6 +157,16 @@ def _layout_items(project: QgsProject) -> list[str]:
             if name.startswith(LAYOUT_ITEM_PREFIX) and len(name) > len(LAYOUT_ITEM_PREFIX):
                 kinds.add(name[len(LAYOUT_ITEM_PREFIX) :].lower())
     return sorted(kinds)
+
+
+def _legend_layers(project: QgsProject) -> list[str]:
+    legends = [
+        item
+        for layout in project.layoutManager().layouts()
+        for item in layout.items()
+        if isinstance(item, QgsLayoutItemLegend)
+    ]
+    return sorted({node.name() for legend in legends for node in legend.model().rootGroup().findLayers()})
 
 
 def _annotations(project: QgsProject) -> int:

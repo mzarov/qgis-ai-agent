@@ -128,7 +128,8 @@ LANGUAGE_POLICY = (
     "that language by default. If the user writes to you in a different language, "
     "switch to theirs and stay there — match the person, not the setting. Messages "
     "marked as coming from the plugin are not the user's language. This applies to "
-    "everything the user reads; tool names and their arguments stay as they are documented."
+    "everything the user reads, the short remarks beside tool calls too; tool names and "
+    "their arguments stay as they are documented."
 )
 DEFAULT_LANGUAGE = "English"
 LANGUAGE_NAMES = {"en": "English", "ru": "Russian"}

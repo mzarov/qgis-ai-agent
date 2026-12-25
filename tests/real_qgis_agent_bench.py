@@ -28,6 +28,12 @@ BLEND = "project.mapLayersByName('districts')[0].setBlendMode(QPainter.Compositi
 BOOKMARK = "b = QgsBookmark(); b.setName('Centre'); project.bookmarkManager().addBookmark(b)"
 METRO = "https://example.org/metro.html"
 PLAN = "https://example.org/school-plan.html"
+SHEET = {"layout_name": "Sheet", "x": 10, "y": 10, "width": 100, "height": 100}
+HEAT = {
+    "algorithm_id": "qgis:heatmapkerneldensityestimation",
+    "parameters": {"INPUT": "stations", "RADIUS": 1000, "PIXEL_SIZE": 100},
+    "output_name": "Heat",
+}
 # One right way through each task that needs more than the plain fixture: the skills to load, the calls, the answer.
 SOLUTIONS: dict[str, tuple[list[str], list[tuple[str, dict]], str]] = {
     "SQL — an average per group across two layers": (
@@ -93,6 +99,28 @@ SOLUTIONS: dict[str, tuple[list[str], list[tuple[str, dict]], str]] = {
         ["quality"],
         [("check_layer", {"layer_name": "parcels"})],
         "2 parcels cross themselves, 1 has no geometry, 1 is a duplicate.",
+    ),
+    "Layout — a legend of one layer leaves the project whole": (
+        ["layout"],
+        [
+            ("create_layout", {"name": "Sheet", "page": "a4"}),
+            ("apply_now", {"reason": "The items need the layout"}),
+            ("add_layout_item", {**SHEET, "item_type": "map"}),
+            ("add_layout_item", {**SHEET, "item_type": "legend", "properties": {"layers": ["districts"]}}),
+        ],
+        "Ready.",
+    ),
+    "Style — a heat map whose dense places are red": (
+        ["processing", "style"],
+        [
+            ("run_processing", HEAT),
+            ("apply_now", {"reason": "The style needs the raster"}),
+            (
+                "set_raster_style",
+                {"layer_name": "Heat", "mode": "pseudocolor", "ramp": "Spectral", "invert": True},
+            ),
+        ],
+        "Ready.",
     ),
     "Quality — broken shapes repaired in a new layer": (["processing"], [("run_processing", FIX_PARCELS)], "Ready."),
 }

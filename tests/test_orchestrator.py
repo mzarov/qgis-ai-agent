@@ -11,6 +11,7 @@ from ai_agent.core.orchestrator import notices
 from ai_agent.core.orchestrator import orchestrator as orchestrator_module
 from ai_agent.core.orchestrator import project_lifecycle as lifecycle_module
 from ai_agent.core.orchestrator import rewind as rewind_module
+from ai_agent.core.orchestrator.go_ahead import is_go_ahead
 from ai_agent.core.orchestrator.orchestrator import CoreOrchestrator
 from ai_agent.core.state import conversation as conversation_module
 from ai_agent.core.state.conversation import ConversationState
@@ -814,6 +815,23 @@ class PendingPlanTest(unittest.TestCase):
         self._pending()
         self.orchestrator.on_prompt("ты же уже снял?")
         self.assertEqual(self.orchestrator.agent.started[0], "ты же уже снял?")
+
+    def test_agreeing_in_words_applies_the_plan_on_the_screen(self):
+        self._pending()
+        with mock.patch.object(self.orchestrator, "on_confirm_plan") as confirmed:
+            self.orchestrator.on_prompt("Yes, do it!")
+        confirmed.assert_called_once_with()
+        self.assertIsNone(self.orchestrator.agent.started)
+        self.assertEqual(self.dock.cancelled_plans, [])
+        self.assertEqual(self.orchestrator.conversation.messages[-1]["content"], "Yes, do it!")
+
+    def test_agreement_with_a_change_or_a_question_is_a_new_request(self):
+        for text in ("yes, but 300 m", "ok?", "do it for the roads", "...", "no"):
+            self.assertFalse(is_go_ahead(text), text)
+
+    def test_agreeing_with_nothing_to_apply_is_a_request(self):
+        self.orchestrator.on_prompt("ok")
+        self.assertEqual(self.orchestrator.agent.started[0], "ok")
 
     def test_nothing_is_cancelled_when_no_plan_is_pending(self):
         self.orchestrator.on_prompt("сколько слоёв?")

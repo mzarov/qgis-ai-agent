@@ -109,16 +109,26 @@ def checked_interpolation(raw: Any) -> str:
     return name
 
 
-def build_pseudocolor(layer: Any, band: int, ramp_name: str, classes: int, interpolation: str) -> Any:
+def build_pseudocolor(
+    layer: Any, band: int, ramp_name: str, classes: int, interpolation: str, invert: bool = False
+) -> Any:
     minimum, maximum = band_range(layer, band)
     ramp = resolve_ramp(ramp_name, DEFAULT_RAMPS)
+    if invert:
+        ramp.invert()
     shader_function = QgsColorRampShader(minimum, maximum, ramp, INTERPOLATION[interpolation])
     shader_function.setClassificationMode(QgsColorRampShader.ClassificationMode.EqualInterval)
     shader_function.classifyColorRamp(classes)
     shader = QgsRasterShader()
     shader.setRasterShaderFunction(shader_function)
     renderer = QgsSingleBandPseudoColorRenderer(layer.dataProvider(), band, shader)
-    return renderer, {"min": round(minimum, 4), "max": round(maximum, 4), "classes": classes}
+    return renderer, {
+        "min": round(minimum, 4),
+        "max": round(maximum, 4),
+        "classes": classes,
+        "color_at_min": ramp.color(0).name(),
+        "color_at_max": ramp.color(1).name(),
+    }
 
 
 def build_gray(layer: Any, band: int) -> Any:

@@ -122,7 +122,7 @@ class Composer(QWidget):
 
     def _build_edit(self) -> QPlainTextEdit:
         self._edit = PromptEdit()
-        self._edit.setPlaceholderText(PLACEHOLDER)
+        self._edit.show_hint(PLACEHOLDER)
         self._edit.setAccessibleName(tr("Request"))
         self._edit.setFrameShape(QFrame.Shape.NoFrame)
         # In the editor's own sheet: a QGIS UI theme's rule for editors outranks a palette.
@@ -159,9 +159,9 @@ class Composer(QWidget):
         has_text = bool(self._edit.toPlainText().strip())
         self._send.setVisible(self._configured)
         if not self._configured:
-            self._edit.setPlaceholderText(PLACEHOLDER_OFFLINE)
+            self._edit.show_hint(PLACEHOLDER_OFFLINE)
             return
-        self._edit.setPlaceholderText(PLACEHOLDER_BUSY if self._busy else PLACEHOLDER)
+        self._edit.show_hint(PLACEHOLDER_BUSY if self._busy else PLACEHOLDER)
         self._paint_send(has_text)
 
     def _paint_send(self, has_text: bool) -> None:

@@ -11,6 +11,7 @@ from ai_agent.core.local_skills import register_local_skills
 from ai_agent.core.orchestrator import attaching
 from ai_agent.core.orchestrator.compacting import SessionCompaction
 from ai_agent.core.orchestrator.contracts import DockWidgetContract, RetryArgs
+from ai_agent.core.orchestrator.go_ahead import is_go_ahead
 from ai_agent.core.orchestrator.naming import SessionNaming
 from ai_agent.core.orchestrator.notices import (
     DATA_SHARING_DECLINED,
@@ -169,6 +170,9 @@ class CoreOrchestrator(SessionsMixin, PlanMixin, RunEventsMixin, ProjectLifecycl
         if self.agent.is_awaiting_answer:
             self._answer(text)
             return
+        if self.agent.has_pending_writes and is_go_ahead(text):
+            self._approve_in_words(text)
+            return
         skill, rest = parse_slash(text)
         if skill and not is_known_skill(skill):
             self.dock_widget.add_system_message(UNKNOWN_SKILL.format(skill, available_names()))
@@ -189,6 +193,13 @@ class CoreOrchestrator(SessionsMixin, PlanMixin, RunEventsMixin, ProjectLifecycl
             skills=[skill] if skill else None,
             images=pictures.encoded,
         )
+
+    def _approve_in_words(self, text: str) -> None:
+        self.dock_widget.clear_prompt()
+        entry = self._show_user_bubble(text)
+        self.dock_widget.mark_rewind_point(entry, self.conversation.next_place)
+        self.conversation.add("user", text)
+        self.on_confirm_plan()
 
     def _start_run(
         self,
