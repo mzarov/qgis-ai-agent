@@ -43,6 +43,15 @@ def apply_filter(layer: Any, text: str) -> None:
         raise ValueError(_not_understood(layer, text))
 
 
+def counts(layer: Any) -> dict[str, int]:
+    shown = {"feature_count": int(layer.featureCount())}
+    if layer.subsetString() and layer.providerType() != MEMORY:
+        whole = opened(layer, layer.source())
+        whole.setSubsetString("")
+        shown["feature_count_without_filter"] = int(whole.featureCount())
+    return shown
+
+
 def checked_source(layer: Any, raw: str) -> str:
     registry = QgsProviderRegistry.instance()
     provider = layer.providerType()

@@ -4,6 +4,7 @@ from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_WRITE, BaseTool
 from ai_agent.qgis_tools.common import params
 from ai_agent.qgis_tools.common.layers import bind_layer_reference, layer_reference, target_reference
+from ai_agent.qgis_tools.project.layer_source import MEMORY, apply_filter, checked_filter, counts
 from ai_agent.qgis_tools.project.tree import (
     find_layer,
     follow_in_drawing_order,
@@ -13,7 +14,6 @@ from ai_agent.qgis_tools.project.tree import (
     tree_node,
 )
 
-MEMORY = "memory"
 SHARED_NOTE = (
     "Both layers read the same data: an edit in one shows in the other. "
     "For separate data use export_layer to a new file."
@@ -32,7 +32,7 @@ class DuplicateLayerTool(BaseTool):
     external_effect = False
     network_access = False
     constraints = ["A layer with this name must exist in the project"]
-    examples = ["Make a copy of the roads layer", "Duplicate the schools as 'Large schools'"]
+    examples = ["Make a copy of the roads layer", "Duplicate the schools as 'Large schools' with only the large ones"]
     params_schema = [
         params.layer_name(),
         {
@@ -41,39 +41,58 @@ class DuplicateLayerTool(BaseTool):
             "description": "Name of the copy. Made from the original's name when omitted.",
             "required": False,
         },
+        {
+            "name": "filter",
+            "type": "string",
+            "description": 'Show only the matching features in the copy, e.g. "places" > 1000. '
+            "The original keeps its own filter.",
+            "required": False,
+        },
     ]
 
     def prepare(self, params: dict[str, Any]) -> dict[str, Any]:
         layer = find_layer(target_reference(params))
         tree_node(layer)
         _copy_name(params, layer)
-        return bind_layer_reference(params, layer)
+        prepared = bind_layer_reference(params, layer)
+        if params.get("filter"):
+            prepared["filter"] = checked_filter(layer, str(params["filter"]).strip())
+        return prepared
 
     def summarize_call(self, params: dict[str, Any]) -> str:
         layer_name = (params.get("layer_name") or "").strip()
         new_name = (params.get("new_name") or "").strip()
-        if not new_name:
-            return tr("Copying layer '{0}'.").format(layer_name)
-        return tr("Copying layer '{0}' as '{1}'.").format(layer_name, new_name)
+        summary = tr("Copying layer '{0}'.").format(layer_name)
+        if new_name:
+            summary = tr("Copying layer '{0}' as '{1}'.").format(layer_name, new_name)
+        if params.get("filter"):
+            summary += " " + tr("The copy shows only {0}.").format(params["filter"])
+        return summary
 
     def execute(self, params: dict[str, Any]) -> dict[str, Any]:
         layer = find_layer(target_reference(params))
         node = tree_node(layer)
         copy = layer.clone()
         copy.setName(_copy_name(params, layer))
+        if params.get("filter"):
+            apply_filter(copy, checked_filter(layer, str(params["filter"]).strip()))
         project().addMapLayer(copy, False)
         parent = parent_of(node)
         placed = parent.insertLayer(list(parent.children()).index(node), copy)
         placed.setItemVisibilityChecked(node.itemVisibilityChecked())
         follow_in_drawing_order(placed)
         result = {**layer_reference(copy), "copy_of": layer.name()}
+        if params.get("filter"):
+            result.update(counts(copy))
         if layer.providerType() != MEMORY:
             result["note"] = SHARED_NOTE
         return result
 
     def confirm_applied(self, params: dict[str, Any], payload: dict[str, Any]) -> bool | None:
         copy = project().mapLayer(str(payload.get("layer_id") or ""))
-        return copy is not None and copy.isValid() and copy.name() == payload.get("layer_name")
+        if copy is None or not copy.isValid() or copy.name() != payload.get("layer_name"):
+            return False
+        return not params.get("filter") or copy.subsetString() == params["filter"]
 
 
 def _copy_name(params: dict[str, Any], layer: Any) -> str:

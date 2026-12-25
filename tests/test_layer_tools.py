@@ -93,6 +93,7 @@ class CopyTest(unittest.TestCase):
         self.assertEqual(tool.summarize_call({"layer_name": "schools"}), "Copying layer 'schools'.")
         named = tool.summarize_call({"layer_name": "schools", "new_name": "Large"})
         self.assertEqual(named, "Copying layer 'schools' as 'Large'.")
+        self.assertIn("shows only a > 1", tool.summarize_call({"layer_name": "schools", "filter": "a > 1"}))
 
 
 class MapImageTest(unittest.TestCase):

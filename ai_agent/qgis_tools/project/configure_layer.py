@@ -14,6 +14,7 @@ from ai_agent.qgis_tools.project.layer_source import (
     apply_source,
     checked_filter,
     checked_source,
+    counts,
     opened,
     reads_from,
 )
@@ -149,7 +150,7 @@ def _apply_data(layer: Any, properties: dict[str, Any]) -> dict[str, Any]:
     if "filter" in properties:
         apply_filter(layer, checked_filter(layer, properties["filter"]))
     if isinstance(layer, QgsVectorLayer) and ("source" in properties or "filter" in properties):
-        data["feature_count"] = int(layer.featureCount())
+        data.update(counts(layer))
     return data
 
 

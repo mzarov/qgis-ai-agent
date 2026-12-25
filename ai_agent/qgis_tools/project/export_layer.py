@@ -170,6 +170,9 @@ class ExportLayerTool(BaseTool):
             "format": options.driverName,
             "selected_only": options.onlySelectedFeatures,
         }
+        exported = _written_count(layer, options.onlySelectedFeatures)
+        if exported is not None:
+            result["feature_count"] = exported
         if options.driverName == GPKG:
             result["table"] = str(error[3]) if isinstance(error, tuple) and len(error) > 3 else layer.name()
         if spatial_csv:

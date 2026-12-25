@@ -76,6 +76,8 @@ class SaveMapImageTool(BaseTool):
         width = clamp_limit(params.get("width"), DEFAULT_WIDTH, MAX_WIDTH, MIN_WIDTH)
         height = height_for(settings, width)
         # Sizes are in millimetres: without the matching resolution a larger picture gets smaller labels.
+        # A high-density screen would double the picture asked for.
+        settings.setDevicePixelRatio(1)
         settings.setOutputDpi(settings.outputDpi() * width / max(1, settings.outputSize().width()))
         settings.setOutputSize(QSize(width, height))
         if not rendered(settings).save(path):

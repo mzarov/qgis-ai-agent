@@ -908,12 +908,12 @@
         <translation>Меняю элемент «{0}» макета «{1}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/configure_layer.py" line="88"/>
+        <location filename="ai_agent/qgis_tools/project/configure_layer.py" line="91"/>
         <source>Changing layer '{0}'.</source>
         <translation>Меняю слой «{0}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/configure_layer.py" line="89"/>
+        <location filename="ai_agent/qgis_tools/project/configure_layer.py" line="92"/>
         <source>Changing layer '{0}': {1}.</source>
         <translation>Меняю слой «{0}»: {1}.</translation>
     </message>
@@ -1161,12 +1161,12 @@
         <translation>Скопировать весь разговор</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/duplicate_layer.py" line="57"/>
+        <location filename="ai_agent/qgis_tools/project/duplicate_layer.py" line="67"/>
         <source>Copying layer '{0}' as '{1}'.</source>
         <translation>Копирую слой «{0}» как «{1}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/duplicate_layer.py" line="56"/>
+        <location filename="ai_agent/qgis_tools/project/duplicate_layer.py" line="65"/>
         <source>Copying layer '{0}'.</source>
         <translation>Копирую слой «{0}».</translation>
     </message>
@@ -3578,6 +3578,11 @@
         <location filename="ai_agent/core/orchestrator/rewind.py" line="20"/>
         <source>The conversation is back to before this message; the message is in the box.</source>
         <translation>Разговор возвращён к моменту до этого сообщения; само сообщение — в поле ввода.</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/project/duplicate_layer.py" line="69"/>
+        <source>The copy shows only {0}.</source>
+        <translation>В копии видно только {0}.</translation>
     </message>
     <message>
         <location filename="ai_agent/core/agent/run_failure.py" line="34"/>

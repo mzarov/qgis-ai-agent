@@ -2074,6 +2074,7 @@ class GisWorkflowsTest(unittest.TestCase):
         layer = self._schools()
         queued, payload = self._run("configure_layer", layer_name="schools", properties={"filter": '"places" > 200'})
         self.assertEqual((payload["feature_count"], layer.featureCount()), (2, 2))
+        self.assertEqual(payload["feature_count_without_filter"], 5)
         tool = get_tool_by_name("configure_layer")
         self.assertTrue(tool.confirm_applied(queued.arguments, payload))
         _, payload = self._run("configure_layer", layer_name="schools", properties={"filter": ""})
@@ -2159,8 +2160,12 @@ class GisWorkflowsTest(unittest.TestCase):
         self.assertEqual(order.index(copy.id()) + 1, order.index(layer.id()))
         self.assertFalse(self.project.layerTreeRoot().findLayer(copy.id()).itemVisibilityChecked())
         self.assertTrue(get_tool_by_name("duplicate_layer").confirm_applied(queued.arguments, payload))
-        self._run("configure_layer", layer_name="schools 2", properties={"filter": '"places" > 200'})
-        self.assertEqual((copy.featureCount(), layer.featureCount()), (2, 5))
+        layer.setSubsetString('"places" > 100')
+        queued, payload = self._run("duplicate_layer", layer_name="schools", new_name="low", filter='"places" < 100')
+        copy = self.project.mapLayer(payload["layer_id"])
+        self.assertEqual((copy.featureCount(), layer.featureCount()), (1, 3))
+        self.assertEqual((payload["feature_count"], payload["feature_count_without_filter"]), (1, 5))
+        self.assertTrue(get_tool_by_name("duplicate_layer").confirm_applied(queued.arguments, payload))
         self.assertIn(
             "already in the project", self._refusal("duplicate_layer", layer_name="schools", new_name="points")
         )
@@ -2170,6 +2175,7 @@ class GisWorkflowsTest(unittest.TestCase):
         path = str(self.root / "schools.xlsx")
         queued, payload = self._run("export_layer", layer_name="schools", path=path)
         self.assertIn("without the geometry", payload["note"])
+        self.assertEqual(payload["feature_count"], 5)
         self.assertTrue(get_tool_by_name("export_layer").confirm_applied(queued.arguments, payload))
 
     def test_the_map_is_saved_as_a_picture_and_never_over_a_file(self):
@@ -2184,7 +2190,10 @@ class GisWorkflowsTest(unittest.TestCase):
         canvas.setLayers([self.layer])
         canvas.zoomToFullExtent()
         path = str(self.root / "map.png")
-        with patch("qgis.utils.iface", SimpleNamespace(mapCanvas=lambda: canvas)):
+        dense = canvas.mapSettings()
+        dense.setDevicePixelRatio(2)
+        screen = SimpleNamespace(mapSettings=lambda: dense)
+        with patch("qgis.utils.iface", SimpleNamespace(mapCanvas=lambda: screen)):
             queued, payload = self._run("save_map_image", path=path, width=800)
             self.assertIn("already exists", self._refusal("save_map_image", path=path))
         self.assertEqual(payload["width"], 800)

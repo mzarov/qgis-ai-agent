@@ -65,11 +65,7 @@ SOLUTIONS: dict[str, tuple[list[str], list[tuple[str, dict]], str]] = {
     ),
     "Project, Russian — a copy that shows its own part": (
         ["project"],
-        [
-            ("duplicate_layer", {"layer_name": "schools", "new_name": "Большие школы"}),
-            ("apply_now", {"reason": "The filter needs the copy"}),
-            ("configure_layer", {"layer_name": "Большие школы", "properties": {"filter": LARGE}}),
-        ],
+        [("duplicate_layer", {"layer_name": "schools", "new_name": "Большие школы", "filter": LARGE})],
         "Готово.",
     ),
     "Project — a layer whose file has moved": (
