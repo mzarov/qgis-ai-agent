@@ -54,6 +54,9 @@
         - tool: describe_layout
           args: {layout_name: City map}
           result: {name: City map, page_mm: [297, 210], items: [{id: map1, type: map, x: 10, y: 10, width: 220, height: 190}], item_count: 1}
+        - tool: query_layer
+          args: {layer_name: districts, filter: "name = 'Arbat'"}
+          result: {layer_name: districts, matched: 1, shown: 1, features: [{name: Arbat}]}
     expect:
       call: configure_layout_item
       args: {layout_name: City map, item_id: map1, properties: {extent: districts, filter: "re:Arbat"}}

@@ -12,10 +12,10 @@ API, which is exactly why it is the **last** thing to reach for.
 ## Try a real tool first
 
 Before loading this skill, check that the job truly has no tool. The other
-domains cover reading the project, styling, processing, OSM, layouts, editing
-data and managing layers. A snippet that re-implements `set_symbol` or
-`query_layer` is a worse version of it: no validation, no readable plan step,
-and the user has to read code instead of a sentence.
+domains cover reading the project, styling and blend modes, processing, OSM,
+layouts, editing data and managing layers. A snippet that re-implements
+`set_symbol` or `query_layer` is a worse version of it: no validation, no
+readable plan step, and the user has to read code instead of a sentence.
 
 Reach for `run_python` when:
 

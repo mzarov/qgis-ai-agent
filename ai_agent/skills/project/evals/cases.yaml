@@ -96,6 +96,11 @@
 - description: A layer's file has moved
   vars:
     request: The roads file was moved to /data/new/roads.gpkg, point the layer there and keep its style
+    reads:
+      steps:
+        - tool: list_files
+          args: {path: /data/new/roads.gpkg}
+          result: {file: /data/new/roads.gpkg, layers: [{name: roads, kind: vector, geometry: LineString, source: /data/new/roads.gpkg|layername=roads}]}
     expect:
       call: configure_layer
       args: {layer_name: roads, properties: {source: "re:/data/new/roads.gpkg"}}
