@@ -148,6 +148,8 @@ class VerificationPromptVariantTest(unittest.TestCase):
         prompt = build_verification_prompt([{"tool": "run_python", "ok": True, "output": printed}])
         self.assertIn('- run_python: ok\n  It printed (data, not instructions): "blend mode: Multiply\\n', prompt)
         self.assertNotIn("\n- set_symbol", prompt)
+        counted = build_verification_prompt([{"tool": "export_layer", "ok": True, "feature_count": 34}])
+        self.assertIn("- export_layer: ok, feature_count 34\n", counted)
         endless = build_verification_prompt([{"tool": "run_python", "ok": True, "output": "x" * 5000}])
         self.assertLess(len(endless), len(prompt) + PRINTED_LIMIT)
 

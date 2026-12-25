@@ -1604,9 +1604,7 @@ class GisWorkflowsTest(unittest.TestCase):
         arguments = queued.arguments
         tool = get_tool_by_name("export_layer")
         self.assertTrue(tool.confirm_applied(arguments, payload))
-        self.layer.selectByIds([next(self.layer.getFeatures()).id()])
-        selected_only = {**payload, "selected_only": True}
-        self.assertFalse(tool.confirm_applied(arguments, selected_only), "one selected, two in the file")
+        self.assertFalse(tool.confirm_applied(arguments, {**payload, "feature_count": 1}), "two in the file")
         path.write_bytes(b"")
         self.assertFalse(tool.confirm_applied(arguments, payload), "an empty file is no export")
 
@@ -2190,7 +2188,9 @@ class GisWorkflowsTest(unittest.TestCase):
         batch.add(ToolCall("back", "configure_layer", back))
         results = self._applied(batch)
         self.assertTrue(all(result.ok for result in results), [result.payload for result in results])
-        self.assertEqual(results[1].payload["feature_count"], 5)
+        exported = results[1]
+        self.assertEqual(exported.payload["feature_count"], 5)
+        self.assertTrue(get_tool_by_name("export_layer").confirm_applied(exported.call.arguments, exported.payload))
         self.assertEqual((layer.subsetString(), layer.featureCount()), ('"places" > 200', 2))
 
     def test_an_excel_table_reads_back_with_every_record(self):

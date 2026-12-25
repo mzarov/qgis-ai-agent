@@ -194,6 +194,7 @@ CALLED_LIMIT = 3000
 REQUEST_LINE = "The user's request was: {request}\n"
 REQUEST_LIMIT = 600
 OUTCOME_OK = "ok"
+OUTCOME_COUNTED = "ok, feature_count {count}"
 OUTCOME_FAILED = "FAILED — {error}"
 
 
@@ -205,6 +206,8 @@ def build_verification_prompt(outcomes: list[dict[str, Any]], request: str = "",
     lines = []
     for outcome in outcomes:
         status = OUTCOME_OK if outcome.get("ok") else OUTCOME_FAILED.format(error=outcome.get("error", ""))
+        if outcome.get("ok") and isinstance(outcome.get("feature_count"), int):
+            status = OUTCOME_COUNTED.format(count=outcome["feature_count"])
         lines.append(OUTCOME_LINE.format(tool=outcome.get("tool", ""), status=status))
         if outcome.get("arguments"):
             lines.append(CALLED_LINE.format(arguments=_shortened(outcome["arguments"], CALLED_LIMIT)))

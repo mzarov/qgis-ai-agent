@@ -188,7 +188,10 @@ class ExportLayerTool(BaseTool):
         if not path or not os.path.isfile(path) or os.path.getsize(path) == 0:
             return False
         source = pinned_layer(params)
-        expected = _written_count(source, bool(payload.get("selected_only"))) if source is not None else None
+        # The count of that moment: a later step of the batch may have put a filter back.
+        expected = payload.get("feature_count")
+        if expected is None and source is not None:
+            expected = _written_count(source, bool(payload.get("selected_only")))
         if expected is None or payload.get("renamed_fields") or payload.get("retyped_fields"):
             return None
         table = str(payload.get("table") or "")
