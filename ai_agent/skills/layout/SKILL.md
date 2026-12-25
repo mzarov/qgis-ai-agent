@@ -59,9 +59,9 @@ On an A4 landscape page (297×210) a sane single-map start is: title at
   neighbours or blank paper beside the object are normal: do not chase them.
   `grid: true` draws a coordinate grid with labels in degrees and picks the
   spacing; `{interval: 1000, crs: "EPSG:32637"}` sets metres. The labels stand
-  outside the frame: leave 5 mm around the map. `overview_of: map-1` makes a
-  small locator map: it marks the area of `map-1` and needs `extent`, a layer
-  that covers the wider area
+  outside the frame: leave 5 mm around the map. A small locator map is a
+  second map with `extent`, a layer that covers the wider area, and
+  `overview_of: map-1`: without it the place of `map-1` is not marked
 - `label`: `text` (required), `font_size`
 - `legend`: `title`, `map_id` (defaults to the first map), `layers` — the names
   of the layers to show. Name them when the project holds tables or layers the

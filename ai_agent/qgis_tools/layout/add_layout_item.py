@@ -28,7 +28,7 @@ from ai_agent.qgis_tools.layout.items import (
     place,
     unique_item_id,
 )
-from ai_agent.qgis_tools.layout.map_extras import OVERVIEW, apply_extras, check_extras
+from ai_agent.qgis_tools.layout.map_extras import OVERVIEW, apply_extras, check_extras, unmarked_map
 from ai_agent.qgis_tools.layout.map_view import map_view, zoom_map
 from ai_agent.qgis_tools.layout.pages import find_layout
 from ai_agent.qgis_tools.layout.table import add_table, remove_table, table_size, table_spec
@@ -87,7 +87,8 @@ class AddLayoutItemTool(BaseTool):
             "description": (
                 "Type-specific settings. label: {text, font_size}. "
                 "map: {extent: 'canvas' or a layer name, filter: expression — frame only its matching features, "
-                "grid: true or {interval, crs, labels}, overview_of: id of the map whose area this small map marks}. "
+                "grid: true or {interval, crs, labels}, overview_of: id of the main map "
+                "whose place this small map marks, required for an overview map}. "
                 "legend: {title, map_id, layers: [layer names to show, all when omitted]}. "
                 f"scale_bar: {{style: {'/'.join(sorted(SCALE_BAR_STYLES))}, map_id}}. "
                 f"north_arrow: {{style: {'/'.join(sorted(NORTH_ARROWS))}}}. "
@@ -151,7 +152,8 @@ class AddLayoutItemTool(BaseTool):
         except Exception:
             layout.removeLayoutItem(item)
             raise
-        return {"layout": layout.name(), "id": str(item.id()), "type": kind}
+        added = {"layout": layout.name(), "id": str(item.id()), "type": kind}
+        return {**added, **unmarked_map(item)} if kind == ITEM_MAP else added
 
 
 def _check_map(properties: dict[str, Any]) -> None:

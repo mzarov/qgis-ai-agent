@@ -2242,6 +2242,13 @@ class GisWorkflowsTest(unittest.TestCase):
         self._run("add_layout_item", **at, x=200, id="locator", width=50, height=50, properties=extra)
         layout = self.project.layoutManager().layoutByName("Sheet")
         self.assertIs(layout.itemById("locator").overview().linkedMap(), layout.itemById("main"))
+        for item_id, extra, marked in (("plain", {}, False), ("linked", {"overview_of": "main"}, True)):
+            wide = {"extent": "schools", **extra}
+            _, payload = self._run("add_layout_item", **at, x=200, id=item_id, width=50, height=50, properties=wide)
+            self.assertEqual("note" in payload, not marked, payload)
+        described = get_tool_by_name("describe_layout").execute({"layout_name": "Sheet"})
+        notes = [item["id"] for item in described["items"] if "note" in item]
+        self.assertEqual(notes, ["plain"])
         extent = layout.itemById("main").extent()
         change = {"layout_name": "Sheet", "item_id": "main"}
         for given, labels, interval in (
