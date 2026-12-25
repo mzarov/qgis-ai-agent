@@ -5,6 +5,7 @@ from unittest.mock import Mock, patch
 
 from qgis.core import QgsVectorLayer
 
+from ai_agent.qgis_tools.common import extents as extents_module
 from ai_agent.qgis_tools.common import paths as paths_module
 from ai_agent.qgis_tools.layout import add_layout_item as add_module
 from ai_agent.qgis_tools.layout import configure_layout_item as configure_module
@@ -521,6 +522,9 @@ class MapExtentTest(unittest.TestCase):
             replacement = patch.object(map_view_module, target, value)
             replacement.start()
             self.addCleanup(replacement.stop)
+        padded = patch.object(extents_module, "QgsRectangle", Bounds)
+        padded.start()
+        self.addCleanup(padded.stop)
 
     def test_horizontal_features_receive_nonzero_height(self):
         extent, crs = map_view_module.map_view({"extent": "points"})
@@ -546,6 +550,11 @@ class MapExtentTest(unittest.TestCase):
                 self.layer.spatial = invalid != "nonspatial"
                 with self.assertRaisesRegex(ValueError, "no spatial features"):
                     map_view_module.map_view({"extent": "points"})
+
+    def test_a_filter_needs_a_layer_to_pick_from(self):
+        for properties in ({"filter": "\"name\" = 'A'"}, {"extent": "canvas", "filter": "1"}):
+            with self.assertRaisesRegex(ValueError, "filter needs extent"):
+                map_view_module.map_view(properties)
 
     def test_source_extent_is_transformed_to_the_project_crs(self):
         target = Mock()

@@ -1935,6 +1935,76 @@ class GisWorkflowsTest(unittest.TestCase):
         shown = self.project.layoutManager().layoutByName("Sheet").itemById("main")
         self.assertTrue(shown.extent().contains(self.layer.extent()), shown.extent().toString())
 
+    def _two_squares(self):
+        layer = QgsVectorLayer("Polygon?crs=EPSG:4326&field=name:string", "blocks", "memory")
+        for name, x in (("near", 0), ("far", 10)):
+            feature = QgsFeature(layer.fields())
+            feature.setAttributes([name])
+            feature.setGeometry(QgsGeometry.fromRect(QgsRectangle(x, 0, x + 1, 1)))
+            layer.dataProvider().addFeatures([feature])
+        layer.updateExtents()
+        self.project.addMapLayer(layer)
+        return layer
+
+    def test_a_placed_map_can_be_framed_on_one_feature(self):
+        self._two_squares()
+        self.project.setCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
+        self._run("create_layout", name="Sheet", page="a4")
+        frame = {"x": 10, "y": 10, "width": 100, "height": 100}
+        self._run("add_layout_item", layout_name="Sheet", item_type="map", id="main", **frame)
+        framed = {"extent": "blocks", "filter": "\"name\" = 'far'"}
+        self._run("configure_layout_item", layout_name="Sheet", item_id="main", properties=framed)
+        shown = self.project.layoutManager().layoutByName("Sheet").itemById("main").extent()
+        self.assertTrue(shown.contains(QgsRectangle(10, 0, 11, 1)), shown.toString())
+        self.assertLess(shown.width(), 1.5)
+        tool = get_tool_by_name("configure_layout_item")
+        missing = {"extent": "blocks", "filter": "\"name\" = 'nowhere'"}
+        with self.assertRaisesRegex(ValueError, "No feature of layer 'blocks'"):
+            tool.prepare({"layout_name": "Sheet", "item_id": "main", "properties": missing})
+
+    def test_one_point_picked_by_a_filter_gets_the_area_around_it(self):
+        from ai_agent.qgis_tools.common.extents import layer_extent
+
+        layer = QgsVectorLayer("Point?crs=EPSG:32637&field=name:string", "stops", "memory")
+        feature = QgsFeature(layer.fields())
+        feature.setAttributes(["A"])
+        feature.setGeometry(QgsGeometry.fromWkt("Point (400000 6180000)"))
+        layer.dataProvider().addFeatures([feature])
+        shown = layer_extent(layer, "name = 'A'")
+        self.assertAlmostEqual(shown.width(), 1100, delta=1)
+        self.assertAlmostEqual(shown.center().x(), 400000, delta=1)
+
+    def test_the_layers_inside_a_file_load_from_the_listed_sources(self):
+        from osgeo import gdal
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            self.addCleanup(self.project.clear)
+            path = str(pathlib.Path(folder) / "city.gpkg")
+            options = QgsVectorFileWriter.SaveVectorOptions()
+            options.driverName = "GPKG"
+            for name in ("north", "south"):
+                options.layerName = name
+                context = self.project.transformContext()
+                QgsVectorFileWriter.writeAsVectorFormatV3(self._two_squares(), path, context, options)
+                options.actionOnExistingFile = QgsVectorFileWriter.ActionOnExistingFile.CreateOrOverwriteLayer
+            grid = gdal.GetDriverByName("MEM").Create("", 4, 4, 1)
+            grid.SetGeoTransform([0, 1, 0, 4, 0, -1])
+            relief = str(pathlib.Path(folder) / "relief.gpkg")
+            gdal.Translate(relief, grid, format="GPKG", creationOptions=["RASTER_TABLE=hills"])
+            tool = get_tool_by_name("list_files")
+            files = tool.execute({"path": folder})["files"]
+            self.assertEqual(
+                [(entry["name"], entry["layers"]) for entry in files],
+                [("city.gpkg", ["north", "south"]), ("relief.gpkg", ["hills"])],
+            )
+            for file, kinds in ((path, ["vector", "vector"]), (relief, ["raster"])):
+                layers = tool.execute({"path": file})["layers"]
+                self.assertEqual([layer["kind"] for layer in layers], kinds)
+                for layer in layers:
+                    _, added = self._run("add_layer", **{key: layer[key] for key in ("source", "name", "kind")})
+                    self.assertEqual(added["kind"], layer["kind"])
+            self.project.clear()
+
     def test_a_snippet_that_drops_a_layer_says_so(self):
         self.project.addMapLayer(QgsVectorLayer("Point?crs=EPSG:4326", "rivers", "memory"))
         code = "root = project.layerTreeRoot()\nroot.removeLayer(project.mapLayersByName('rivers')[0])\nprint('done')"

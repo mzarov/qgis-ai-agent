@@ -32,7 +32,7 @@ DEVICE_NAME = re.compile(r"^(con|prn|aux|nul|com\d|lpt\d)$", re.IGNORECASE)
 
 
 def download_folder(subfolder: str, temporary_prefix: str) -> tuple[str, bool]:
-    home = _project_home()
+    home = project_home()
     if home:
         folder = os.path.join(home, subfolder)
         # A project on a read-only share keeps its download in a temporary folder instead.
@@ -56,10 +56,10 @@ def output_path(raw: str) -> str:
     if os.path.isabs(path):
         return os.path.normpath(path)
     # A bare file name would land in the folder QGIS runs from, which the user can neither write nor find.
-    return os.path.normpath(os.path.join(_project_home() or os.path.expanduser("~"), path))
+    return os.path.normpath(os.path.join(project_home() or os.path.expanduser("~"), path))
 
 
-def _project_home() -> str:
+def project_home() -> str:
     try:
         home = QgsProject.instance().homePath()
     except Exception:

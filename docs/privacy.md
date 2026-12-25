@@ -13,6 +13,7 @@ the result goes to the model as well. Results can include:
 - feature attribute values, unique values and value ranges;
 - exact map and layer extents;
 - layer filters and data sources;
+- names of the data files, layers and subfolders in a folder it looks at;
 - style categories;
 - Processing and Python results, including paths and error text;
 - a PNG image of the map or a print layout, on a model that accepts images;

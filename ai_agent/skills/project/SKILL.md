@@ -1,7 +1,7 @@
 ---
 name: project
-description: The workspace — add layers from files, basemaps, WMS/WFS or PostGIS; remove, rename, hide, group, reorder; project CRS; export a layer to a file; save; undo the last apply; remember notes about the project; bookmarks and map themes.
-tools: [zoom_to_layer, zoom_to_area, add_layer, add_basemap, add_service_layer, list_db_connections, list_db_tables, add_db_layer, remove_layer, reorder_layers, configure_layer, configure_project, save_project, export_layer, undo_last_apply, list_views, remember, list_notes, forget, save_bookmark, save_map_theme]
+description: The workspace — see what a folder or a file holds, add layers from files, basemaps, WMS/WFS or PostGIS; remove, rename, hide, group, reorder; project CRS; export a layer to a file; save; undo the last apply; remember notes about the project; bookmarks and map themes.
+tools: [zoom_to_layer, zoom_to_area, list_files, add_layer, add_basemap, add_service_layer, list_db_connections, list_db_tables, add_db_layer, remove_layer, reorder_layers, configure_layer, configure_project, save_project, export_layer, undo_last_apply, list_views, remember, list_notes, forget, save_bookmark, save_map_theme]
 ---
 
 # The project as a workspace
@@ -12,6 +12,7 @@ saved.
 
 | Ask | Tool |
 |---|---|
+| "what is in this folder", "load the data from /data/city" | `list_files`, then `add_layer` per layer; never `run_python` to look at files |
 | "load a file", "add a layer" | `add_layer` |
 | "add a basemap", "OSM background", "satellite under my layers" | `add_basemap` |
 | "add a WMS/WFS layer", "from this service url" | `add_service_layer` |
@@ -21,7 +22,7 @@ saved.
 | "drop a layer", "remove the spare one" | `remove_layer` |
 | "rename", "hide", "into a group", "move to the top" | `configure_layer` |
 | "change the project CRS", "name the project" | `configure_project` |
-| "show me the layer", "zoom to the roads" | `zoom_to_layer` |
+| "show me the layer", "zoom to the roads", "show the Sokol district" from a layer | `zoom_to_layer`, with `filter` for some of its features |
 | "zoom to Rotterdam", "show the Netherlands", coordinates | `zoom_to_area` — a `bbox` from geocode, well-known bounds for a country, or `lon`/`lat` with a `scale`; never `run_python` to move the map |
 | "save the project" | `save_project` |
 | "save this layer to a file", "export to GeoJSON" | `export_layer` |
@@ -121,6 +122,12 @@ In that case finish without saving and say plainly that the project is unsaved.
 
 `add_layer` takes a path and works out vector or raster from the extension. Pass
 `kind` only when the extension lies or there is none.
+
+`list_files` on a folder names its data files and the layers inside each
+GeoPackage; on one file it gives the `source` and `kind` of every layer, to pass
+to `add_layer` as they are. A file with one vector layer loads by its plain path.
+CSV, TSV and TXT tables go through `load_table` from the `tables` skill, which
+reads their types and coordinates. Look only where the user pointed.
 
 A layer that QGIS cannot open comes back as an error naming the reason — a missing
 file, an unreadable format, a broken source. Do not add the same file twice hoping

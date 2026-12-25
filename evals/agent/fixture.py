@@ -56,6 +56,12 @@ PARCELS = [("Иванов", "сад", 10.5), ("Петров", "поле", 20.0),
            ("", "поле", 18.0), ("Орлова", "сад", None), ("Иванов", "лес", 40.0), ("Белов", "сад", 11.75),
            (None, "поле", 22.0), ("Котова", "лес", 35.5), ("Петров", "поле", 19.0),
            ("Зайцев", "лес", 38.0)]  # fmt: skip
+INCOMING = "incoming"
+INCOMING_LAYERS = [
+    ("parks", "Polygon", ["Polygon ((37.5 55.7, 37.51 55.7, 37.51 55.71, 37.5 55.7))",
+                          "Polygon ((37.6 55.7, 37.61 55.7, 37.61 55.71, 37.6 55.7))"]),
+    ("benches", "Point", ["Point (37.505 55.703)", "Point (37.606 55.702)", "Point (37.607 55.704)"]),
+]  # fmt: skip
 COMMENTS = [
     ("open", "The street lamp by the school is broken"),
     ("open", "No light on the footpath, the lamps are off"),
@@ -74,12 +80,31 @@ def build(folder: str, extras: Sequence[str] = ()) -> None:
         ("roads", _roads()),
         ("schools", _schools()),
         ("stations", _stations()),
-        *[(name, EXTRAS[name]()) for name in extras],
+        *[(name, EXTRAS[name]()) for name in extras if name != INCOMING],
     ):
         project.addMapLayer(QgsVectorLayer(_write(layer, folder, name), name, "ogr"))
     project.addMapLayer(QgsRasterLayer(_dem(folder), "dem", "gdal"))
     _csv(folder)
+    if INCOMING in extras:
+        _incoming(folder)
     project.write(os.path.join(folder, "evals.qgz"))
+
+
+def _incoming(folder: str) -> None:
+    inside = os.path.join(folder, INCOMING)
+    os.makedirs(inside)
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName = "GPKG"
+    for name, kind, shapes in INCOMING_LAYERS:
+        layer = QgsVectorLayer(f"{kind}?crs=EPSG:4326&field=name:string", name, "memory")
+        features = [_feature(layer, [f"{name} {i}"], QgsGeometry.fromWkt(wkt)) for i, wkt in enumerate(shapes)]
+        layer.dataProvider().addFeatures(features)
+        options.layerName = name
+        path = os.path.join(inside, "green.gpkg")
+        QgsVectorFileWriter.writeAsVectorFormatV3(layer, path, QgsCoordinateTransformContext(), options)
+        options.actionOnExistingFile = QgsVectorFileWriter.ActionOnExistingFile.CreateOrOverwriteLayer
+    with open(os.path.join(inside, "notes.pdf"), "w", encoding="utf-8") as handle:
+        handle.write("not map data")
 
 
 def _cell(index: int) -> tuple[float, float]:

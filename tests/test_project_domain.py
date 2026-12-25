@@ -432,25 +432,25 @@ class ZoomToLayerTest(ProjectCase):
             self.tool.execute({"layer_name": "Нет такого"})
 
     def test_headless_canvas_is_reported_not_swallowed(self):
-        saved = (zoom_to_layer.safe_extent, zoom_to_layer._apply_extent)
-        zoom_to_layer.safe_extent = lambda layer: object()
+        saved = (zoom_to_layer.layer_extent, zoom_to_layer._apply_extent)
+        zoom_to_layer.layer_extent = lambda layer, filter_text: object()
         zoom_to_layer._apply_extent = lambda layer, extent: False
         try:
             with self.assertRaises(ValueError) as caught:
                 self.tool.execute({"layer_name": "Дороги"})
             self.assertIn("map is not available", str(caught.exception))
         finally:
-            zoom_to_layer.safe_extent, zoom_to_layer._apply_extent = saved
+            zoom_to_layer.layer_extent, zoom_to_layer._apply_extent = saved
 
     def test_empty_layer_without_extent_is_reported(self):
-        saved = zoom_to_layer.safe_extent
-        zoom_to_layer.safe_extent = lambda layer: None
+        saved = zoom_to_layer.layer_extent
+        zoom_to_layer.layer_extent = lambda layer, filter_text: None
         try:
             with self.assertRaises(ValueError) as caught:
                 self.tool.execute({"layer_name": "Дороги"})
             self.assertIn("no extent", str(caught.exception))
         finally:
-            zoom_to_layer.safe_extent = saved
+            zoom_to_layer.layer_extent = saved
 
 
 class _Made:

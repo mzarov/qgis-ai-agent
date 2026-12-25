@@ -471,6 +471,7 @@ core = _mod(
         "QgsProcessingParameterString",
         "QgsProcessingParameterVectorLayer",
         "QgsVirtualLayerDefinition",
+        "QgsWkbTypes",
     ],
 )
 pyqt = _mod("qgis.PyQt")

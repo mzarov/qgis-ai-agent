@@ -6,6 +6,7 @@ from qgis.core import (
     QgsCoordinateTransform,
     QgsDistanceArea,
     QgsLayoutItemLegend,
+    QgsLayoutItemMap,
     QgsProject,
     QgsRasterLayer,
     QgsSingleBandPseudoColorRenderer,
@@ -21,6 +22,9 @@ AREA_DECIMALS = 3
 SQUARE_METRES_PER_KM2 = 1_000_000
 MEASURING_ELLIPSOID = "EPSG:7030"
 LAYOUT_ITEM_PREFIX = "QgsLayoutItem"
+FRAMED_LAYER = "districts"
+MIN_FILL = 0.6
+MAX_FILL = 1.02
 
 
 def snapshot(folder: str, before: set[str], layers_before: dict[str, str]) -> dict[str, Any]:
@@ -35,6 +39,7 @@ def snapshot(folder: str, before: set[str], layers_before: dict[str, str]) -> di
             "layouts": [layout.name() for layout in project.layoutManager().layouts()],
             "layout_items": _layout_items(project),
             "legend_layers": _legend_layers(project),
+            "layout_map_on": _layout_map_on(project),
             "annotations": _annotations(project),
             "annotation_texts": _annotation_texts(project),
             "bookmarks": [bookmark.name() for bookmark in project.bookmarkManager().bookmarks()],
@@ -167,6 +172,24 @@ def _legend_layers(project: QgsProject) -> list[str]:
         if isinstance(item, QgsLayoutItemLegend)
     ]
     return sorted({node.name() for legend in legends for node in legend.model().rootGroup().findLayers()})
+
+
+def _layout_map_on(project: QgsProject) -> list[str]:
+    # The districts a layout map is framed on: whole and filling most of it.
+    framed = set()
+    maps = [item for layout in project.layoutManager().layouts() for item in layout.items()]
+    for layer in project.mapLayersByName(FRAMED_LAYER):
+        for item in maps:
+            if not isinstance(item, QgsLayoutItemMap):
+                continue
+            shown = item.extent()
+            transform = QgsCoordinateTransform(layer.crs(), item.crs(), project)
+            for feature in layer.getFeatures():
+                box = transform.transformBoundingBox(feature.geometry().boundingBox())
+                fill = max(box.width() / shown.width(), box.height() / shown.height())
+                if MIN_FILL <= fill <= MAX_FILL and shown.contains(box.center()):
+                    framed.add(str(feature["name"]))
+    return sorted(framed)
 
 
 def _annotations(project: QgsProject) -> int:

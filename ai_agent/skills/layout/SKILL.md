@@ -53,7 +53,10 @@ On an A4 landscape page (297×210) a sane single-map start is: title at
 ## Item properties
 
 - `map`: `extent` — `canvas` (default, what the user sees) or a layer name
-  to frame that layer
+  to frame that layer; add `filter`, an expression, to frame only its matching
+  features ("zoom the map to Sokol" is `extent: districts`,
+  `filter: "name" = 'Sokol'`). The frame keeps its shape and a small margin, so
+  neighbours or blank paper beside the object are normal: do not chase them
 - `label`: `text` (required), `font_size`
 - `legend`: `title`, `map_id` (defaults to the first map), `layers` — the names
   of the layers to show. Name them when the project holds tables or layers the
