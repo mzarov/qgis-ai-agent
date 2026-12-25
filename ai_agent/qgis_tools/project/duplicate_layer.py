@@ -45,7 +45,7 @@ class DuplicateLayerTool(BaseTool):
             "name": "filter",
             "type": "string",
             "description": 'Show only the matching features in the copy, e.g. "places" > 1000. '
-            "The original keeps its own filter.",
+            "An empty string shows the whole layer; without it the copy keeps the original's filter.",
             "required": False,
         },
     ]
@@ -55,7 +55,7 @@ class DuplicateLayerTool(BaseTool):
         tree_node(layer)
         _copy_name(params, layer)
         prepared = bind_layer_reference(params, layer)
-        if params.get("filter"):
+        if params.get("filter") is not None:
             prepared["filter"] = checked_filter(layer, str(params["filter"]).strip())
         return prepared
 
@@ -74,7 +74,7 @@ class DuplicateLayerTool(BaseTool):
         node = tree_node(layer)
         copy = layer.clone()
         copy.setName(_copy_name(params, layer))
-        if params.get("filter"):
+        if params.get("filter") is not None:
             apply_filter(copy, checked_filter(layer, str(params["filter"]).strip()))
         project().addMapLayer(copy, False)
         parent = parent_of(node)
@@ -82,7 +82,7 @@ class DuplicateLayerTool(BaseTool):
         placed.setItemVisibilityChecked(node.itemVisibilityChecked())
         follow_in_drawing_order(placed)
         result = {**layer_reference(copy), "copy_of": layer.name()}
-        if params.get("filter"):
+        if params.get("filter") is not None:
             result.update(counts(copy))
         if layer.providerType() != MEMORY:
             result["note"] = SHARED_NOTE
@@ -92,7 +92,7 @@ class DuplicateLayerTool(BaseTool):
         copy = project().mapLayer(str(payload.get("layer_id") or ""))
         if copy is None or not copy.isValid() or copy.name() != payload.get("layer_name"):
             return False
-        return not params.get("filter") or copy.subsetString() == params["filter"]
+        return params.get("filter") is None or copy.subsetString() == params["filter"]
 
 
 def _copy_name(params: dict[str, Any], layer: Any) -> str:

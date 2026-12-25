@@ -300,6 +300,13 @@ class LayerIdentityTest(unittest.TestCase):
             with self.subTest(written=written):
                 self.assertIs(find_layer_by_name(written), cities)
 
+    def test_an_ending_with_a_meaning_is_part_of_the_name(self):
+        project = LayerProject([NamedLayer("cities_1", "Cities")])
+        layers_module.QgsProject = type("ProjectHolder", (), {"instance": staticmethod(lambda: project)})
+        for written in ("Cities (all)", "Cities (2020)", "Cities.2020"):
+            with self.subTest(written=written), self.assertRaisesRegex(ValueError, "Layer not found"):
+                find_layer_by_name(written)
+
     def test_a_name_retyped_from_memory_still_finds_the_layer(self):
         towns = NamedLayer("towns_1", "Населённые пункты")
         roads = NamedLayer("roads_1", "main_roads")

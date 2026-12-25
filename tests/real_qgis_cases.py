@@ -2165,10 +2165,33 @@ class GisWorkflowsTest(unittest.TestCase):
         copy = self.project.mapLayer(payload["layer_id"])
         self.assertEqual((copy.featureCount(), layer.featureCount()), (1, 3))
         self.assertEqual((payload["feature_count"], payload["feature_count_without_filter"]), (1, 5))
+        _, whole = self._run("duplicate_layer", layer_name="schools", new_name="whole", filter="")
+        self.assertEqual((whole["feature_count"], layer.featureCount()), (5, 3))
         self.assertTrue(get_tool_by_name("duplicate_layer").confirm_applied(queued.arguments, payload))
         self.assertIn(
             "already in the project", self._refusal("duplicate_layer", layer_name="schools", new_name="points")
         )
+
+    def test_a_step_for_a_layer_still_in_the_queue_never_lands_on_one_with_a_similar_name(self):
+        self._schools()
+        for tool, more in (("remove_layer", {}), ("export_layer", {"path": str(self.root / "all.csv")})):
+            refused = self._refusal(tool, layer_name="schools (all)", **more)
+            self.assertIn("Layer not found: 'schools (all)'", refused)
+            self.assertIn("only after apply_now", refused)
+
+    def test_a_filtered_layer_is_exported_whole_in_one_batch(self):
+        layer = self._schools()
+        layer.setSubsetString('"places" > 200')
+        path = self.root / "all.csv"
+        batch = WriteBatch(ToolExecutor())
+        batch.add(ToolCall("off", "configure_layer", {"layer_name": "schools", "properties": {"filter": ""}}))
+        batch.add(ToolCall("save", "export_layer", {"layer_name": "schools", "path": str(path)}))
+        back = {"layer_name": "schools", "properties": {"filter": '"places" > 200'}}
+        batch.add(ToolCall("back", "configure_layer", back))
+        results = self._applied(batch)
+        self.assertTrue(all(result.ok for result in results), [result.payload for result in results])
+        self.assertEqual(results[1].payload["feature_count"], 5)
+        self.assertEqual((layer.subsetString(), layer.featureCount()), ('"places" > 200', 2))
 
     def test_an_excel_table_reads_back_with_every_record(self):
         self._schools()

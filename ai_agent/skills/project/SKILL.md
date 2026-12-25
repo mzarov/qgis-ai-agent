@@ -63,7 +63,9 @@ Saving the project and exporting a layer are different requests: the first
 keeps the workspace, the second hands someone a file. Do not substitute one
 for the other.
 
-A filtered layer exports only the features it shows.
+A filtered layer exports only the features it shows. For all of them queue three
+steps at once: `configure_layer` with an empty `filter`, `export_layer`,
+`configure_layer` with the old filter back.
 
 `save_map_image` writes the map as it is on screen, without a title or a legend.
 A sheet with those is the `layout` skill.

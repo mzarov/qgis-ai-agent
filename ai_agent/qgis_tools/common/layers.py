@@ -26,7 +26,12 @@ LAYER_PINS_KEY = "_ai_agent_layer_pins"
 # Remote featureCount() may run COUNT(*) on the main thread, or answer -1.
 COUNTABLE_PROVIDERS = frozenset({"ogr", "memory", "delimitedtext", "spatialite", "virtual"})
 # A model copies the file name or the type beside the name: "roads.shp", "Roads (line)".
-DECORATION = re.compile(r"\s*\([^()]*\)$|\.[A-Za-z0-9]{2,7}$")
+# Any other ending is a name of its own: "Schools (all)" read as "Schools" let a queued step remove the wrong layer.
+DECORATION = re.compile(
+    r"\s*\((?:point|line|polygon|vector|raster|table|EPSG:\d+)\b[^()]*\)$"
+    r"|\.(?:gpkg|shp|geojson|json|kml|gml|gpx|fgb|sqlite|csv|tsv|txt|xlsx?|dbf|tiff?|vrt|asc)$",
+    re.IGNORECASE,
+)
 YO, YE = chr(0x451), chr(0x435)
 # How a name is retyped from memory: "@roads", "main roads" for main_roads, Russian yo as ye.
 RETYPED = str.maketrans({YO: YE, "_": " ", "-": " "})
