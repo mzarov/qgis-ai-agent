@@ -5,6 +5,8 @@ from ai_agent.core.agent import notices
 from ai_agent.core.agent.announcements import announces_a_step
 from ai_agent.core.agent.batch import MODEL_LINE_LIMIT, _model_line
 from ai_agent.core.agent.loop import AgentLoop
+from ai_agent.core.agent.prompts import FOLLOW_UP_NOTE, build_system_parts
+from ai_agent.core.agent.request_language import written_in
 from ai_agent.core.agent.transcript import ToolResult
 from ai_agent.core.llm.turns import PROTOCOL_JSON, ModelTurn, ToolCall, parse_json_turn
 from ai_agent.skills.registry import SKILL_REGISTRY
@@ -41,6 +43,54 @@ class DuplicateCallTest(unittest.TestCase):
         self.assertEqual(second.payload["status"], "queued")
         self.assertEqual(len(queued), 1)
         self.assertEqual(len(loop.pending_writes()), 1)
+
+
+class RunNotesTest(unittest.TestCase):
+    def setUp(self):
+        self.saved = loop_module.build_step_request
+        self.asked = []
+        loop_module.build_step_request = lambda *args, **kwargs: self.asked.append(kwargs) or _Request()
+        self.loop = AgentLoop()
+        self.loop._turn.start = lambda *args: None
+
+    def tearDown(self):
+        loop_module.build_step_request = self.saved
+        self.loop.abort()
+
+    def test_a_follow_up_is_told_to_read_again_until_a_tool_ran(self):
+        self.loop.start("And in Khamovniki?", [{"role": "assistant", "content": "4 schools."}])
+        self.assertTrue(self.asked[-1]["follow_up"])
+        self.loop._on_turn(ModelTurn(tool_calls=[ToolCall(id="a", name="load_skill", arguments={"names": ["sql"]})]))
+        self.assertTrue(self.asked[-1]["follow_up"])
+        self.loop._on_turn(ModelTurn(tool_calls=[ToolCall(id="b", name="nothing", arguments={})]))
+        self.assertFalse(self.asked[-1]["follow_up"])
+
+    def test_the_check_keeps_the_language_of_the_request(self):
+        self.loop.start("Покрась школы по типу", [])
+        self.assertEqual((self.asked[-1]["language"], self.asked[-1]["follow_up"]), ("Russian", False))
+        self.loop.abort()
+        history = [{"role": "user", "content": "x"}]
+        self.loop.start("[Message from the plugin]", history, verification=True, verification_round=1)
+        self.assertEqual((self.asked[-1]["language"], self.asked[-1]["follow_up"]), ("Russian", False))
+
+    def test_the_language_is_read_from_the_letters(self):
+        for text, language in (
+            ("Выгрузи все слои в /home/user/data/out/schools.gpkg", "Russian"),
+            ("Удали слой roads", "a language in Cyrillic script"),
+            ("Зроби дороги червоними, її колір", "a language in Cyrillic script"),
+            ("把学校涂成红色", "a language in Cjk script"),
+            ("Rename the layer to Большие школы", ""),
+            ("Färbe die Schulen rot", ""),
+            ("1:25000", ""),
+            ("", ""),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(written_in(text), language)
+
+    def test_the_language_is_the_last_line_the_model_reads(self):
+        live = build_system_parts("Layers: roads.", [], language="Russian", follow_up=True)[1]
+        self.assertIn(FOLLOW_UP_NOTE, live)
+        self.assertTrue(live.splitlines()[-1].startswith("The user writes in Russian, not in English."))
 
 
 class NudgeTest(unittest.TestCase):

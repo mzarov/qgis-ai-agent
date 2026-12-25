@@ -17,6 +17,7 @@ from ai_agent.core.agent.failures import failure_text
 from ai_agent.core.agent.prompts import LOAD_SKILL_TOOL, render_queued_steps, render_task_plan
 from ai_agent.core.agent.repeats import FailureMemory
 from ai_agent.core.agent.request import build_overrides, build_step_request
+from ai_agent.core.agent.request_language import written_in
 from ai_agent.core.agent.run_journal import RunJournal
 from ai_agent.core.agent.skills import extend_loaded
 from ai_agent.core.agent.transcript import ToolResult, Transcript
@@ -74,6 +75,7 @@ class AgentLoop(BatchApplyMixin, DispatchMixin, QObject):  # type: ignore[misc]
         self._protocol_retried = False
         self._nudged = False
         self._tools_called = False
+        self._language = ""
         self._only_skills_loaded = False
         self._aborted = False
         self._is_verification = False
@@ -164,6 +166,9 @@ class AgentLoop(BatchApplyMixin, DispatchMixin, QObject):  # type: ignore[misc]
         self._failures.reset()
         self._history = list(history or [])
         self._is_verification = verification
+        if not verification:
+            # The check of this request is prompted by the plugin, in English.
+            self._language = written_in(prompt)
         self._verification_round = verification_round
         self._budget.reset(get_token_budget())
         self._max_steps = limits.max_steps()
@@ -268,6 +273,8 @@ class AgentLoop(BatchApplyMixin, DispatchMixin, QObject):  # type: ignore[misc]
                 self._queued_summaries(),
                 invoked_skills=self._invoked_skills,
                 planning=self._planning,
+                language=self._language,
+                follow_up=bool(self._history) and not self._is_verification and not self._tools_called,
             )
         except Exception as err:
             self._fail(turn_failure(err), generation)

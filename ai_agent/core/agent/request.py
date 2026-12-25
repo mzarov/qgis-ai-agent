@@ -53,6 +53,8 @@ def build_step_request(
     queued_steps: str = "",
     invoked_skills: list[str] | tuple[str, ...] = (),
     planning: bool = False,
+    language: str = "",
+    follow_up: bool = False,
 ) -> StepRequest:
     effective_overrides = dict(overrides) if overrides is not None else build_overrides()
     images = not detect_images_unsupported(effective_overrides)
@@ -70,6 +72,8 @@ def build_step_request(
         planning=planning,
         custom_instructions=get_custom_instructions(),
         profile=render_profile(load_profile()),
+        language=language,
+        follow_up=follow_up,
     )
     system_prompt = static_prompt
     if json_protocol:

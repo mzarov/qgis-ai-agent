@@ -1,7 +1,6 @@
 import json
 from typing import Any
 
-from ai_agent.core.agent.request_language import written_in
 from ai_agent.skills.registry import SKILL_REGISTRY
 
 LOAD_SKILL_TOOL = "load_skill"
@@ -136,6 +135,16 @@ DEFAULT_LANGUAGE = "English"
 LANGUAGE_NAMES = {"en": "English", "ru": "Russian"}
 PROJECT_CONTEXT_HEADER = "Project context — read live at the start of this turn (field values still need a tool):"
 LIVE_STATE_HEADER = "[Current state from the plugin, refreshed every turn — not a message from the user]"
+# Last of all the model reads: a rule in front of a long English prompt is lost by the time it answers.
+ANSWER_LANGUAGE = (
+    "The user writes in {language}, not in English. Everything you write for them is in the same language from "
+    "the first word: no English notes to yourself, no English version first."
+)
+# Earlier answers come without their tool calls, and a model repeats the shape: an answer, and an invented number.
+FOLLOW_UP_NOTE = (
+    "Your earlier answers above were read with tools, though the calls are not shown. A number or a fact they do "
+    "not state needs its own tool call now, even when the question looks the same."
+)
 PLAN_MODE_NOTE = (
     "Plan mode is on: you can only read. Use read tools for what you need to know, then reply with "
     "a short numbered plan of the changes you would make — exact layer, field and file names, the "
@@ -173,10 +182,6 @@ VERIFICATION_PROMPT = (
     "Queue the tidy-up in the same batch as the corrections, and only what is "
     "actually wrong: every queued call means another apply and another check. "
     "If everything is right, queue nothing."
-)
-# Last in the check: beside an English prompt an early rule about the language is lost.
-ANSWER_LANGUAGE = (
-    "\nThe user wrote in {language}, not in English: write the verdict and every remark in the same language."
 )
 VISUAL_CHECK_BY_IMAGE = (
     ", and if the change is visual, call render_map and look at the "
@@ -221,13 +226,11 @@ def build_verification_prompt(outcomes: list[dict[str, Any]], request: str = "",
             printed = json.dumps(_shortened(outcome["output"], PRINTED_LIMIT), ensure_ascii=False)
             lines.append(PRINTED_LINE.format(output=printed))
     asked = _shortened(" ".join((request or "").split()), REQUEST_LIMIT)
-    language = written_in(request or "")
-    prompt = VERIFICATION_PROMPT.format(
+    return VERIFICATION_PROMPT.format(
         outcomes="\n".join(lines) or "- (nothing ran)",
         request=REQUEST_LINE.format(request=asked) if asked else "",
         visual_check=VISUAL_CHECK_BY_IMAGE if images else VISUAL_CHECK_BY_READING,
     )
-    return prompt + ANSWER_LANGUAGE.format(language=language) if language else prompt
 
 
 def build_apply_now_schema() -> dict[str, Any]:
@@ -390,6 +393,8 @@ def build_system_parts(
     planning: bool = False,
     custom_instructions: str = "",
     profile: str = "",
+    language: str = "",
+    follow_up: bool = False,
 ) -> tuple[str, str]:
     static = [CORE_PROMPT, language_policy(locale)]
     if profile:
@@ -407,6 +412,8 @@ def build_system_parts(
     live = [PLAN_MODE_NOTE if planning else "", project_notes, task_plan, queued_steps]
     if project_context:
         live.append(PROJECT_CONTEXT_HEADER + "\n" + project_context)
+    live.append(FOLLOW_UP_NOTE if follow_up else "")
+    live.append(ANSWER_LANGUAGE.format(language=language) if language else "")
     state = _joined(live)
     return _joined(static), (LIVE_STATE_HEADER + "\n" + state) if state else ""
 
