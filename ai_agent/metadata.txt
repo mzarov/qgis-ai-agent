@@ -22,8 +22,8 @@ tracker=https://github.com/mzarov/qgis-ai-agent/issues
 changelog=0.4.10
     - Opening a 3D view no longer crashes QGIS; tools set its camera and relief
     - A change no longer lands on another layer with a similar name
-    - Styling by rules, point clusters, proportional symbols and scale limits
-    - Layouts get tables, grids, locator maps and an atlas
+    - The check after Apply no longer removes a layer the result needs
+    - Styling by rules, clusters and scale limits; layout tables, grids, atlas
     - Layer filters, moving and merging features work without Python code
     0.4.9
     - A failed Python step tells the agent the right name or signature
