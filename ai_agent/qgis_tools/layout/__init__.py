@@ -1,4 +1,5 @@
 from ai_agent.qgis_tools.layout.add_layout_item import AddLayoutItemTool
+from ai_agent.qgis_tools.layout.configure_atlas import ConfigureAtlasTool
 from ai_agent.qgis_tools.layout.configure_layout_item import ConfigureLayoutItemTool
 from ai_agent.qgis_tools.layout.create_layout import CreateLayoutTool
 from ai_agent.qgis_tools.layout.describe_layout import DescribeLayoutTool
@@ -15,5 +16,6 @@ LAYOUT_TOOLS = [
     AddLayoutItemTool(),
     ConfigureLayoutItemTool(),
     RemoveLayoutItemTool(),
+    ConfigureAtlasTool(),
     ExportLayoutTool(),
 ]

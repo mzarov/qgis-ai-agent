@@ -2,8 +2,9 @@ from typing import Any
 
 from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_WRITE, BaseTool
-from ai_agent.qgis_tools.layout.items import find_item, item_kind
+from ai_agent.qgis_tools.layout.items import ITEM_TABLE, find_item, item_kind
 from ai_agent.qgis_tools.layout.pages import find_layout
+from ai_agent.qgis_tools.layout.table import remove_table
 
 
 class RemoveLayoutItemTool(BaseTool):
@@ -47,5 +48,8 @@ class RemoveLayoutItemTool(BaseTool):
         layout = find_layout(params.get("layout_name") or "")
         item = find_item(layout, params.get("item_id") or "")
         kind = item_kind(item)
-        layout.removeLayoutItem(item)
+        if kind == ITEM_TABLE:
+            remove_table(layout, item)
+        else:
+            layout.removeLayoutItem(item)
         return {"layout": layout.name(), "removed": params.get("item_id"), "type": kind}

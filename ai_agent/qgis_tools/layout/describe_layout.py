@@ -2,7 +2,9 @@ from typing import Any
 
 from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_READ, BaseTool
-from ai_agent.qgis_tools.layout.items import describe_item, layout_items
+from ai_agent.qgis_tools.layout.atlas import describe_atlas
+from ai_agent.qgis_tools.layout.describe import describe_item
+from ai_agent.qgis_tools.layout.items import layout_items
 from ai_agent.qgis_tools.layout.pages import current_page_mm, find_layout
 
 OVERLAP_NOTE = (
@@ -16,7 +18,7 @@ class DescribeLayoutTool(BaseTool):
     name = "describe_layout"
     description = (
         "Show the contents of a print layout: page size and every item with its "
-        "id, type, position and size in millimetres. Call it before moving or "
+        "id, type, position and size in millimetres, and its atlas. Call it before moving or "
         "changing items."
     )
     skill = "layout"
@@ -48,5 +50,6 @@ class DescribeLayoutTool(BaseTool):
             "page_mm": [width, height],
             "items": items,
             "item_count": len(items),
+            **describe_atlas(layout),
             "note": OVERLAP_NOTE,
         }

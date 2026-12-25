@@ -163,6 +163,11 @@
     request: Set the blend mode of the districts layer to multiply
     expect: {loads: [style], not_loads: [python]}
 
+- description: Russian — an atlas is the layout skill
+  vars:
+    request: Сделай атлас, отдельный лист на каждый район, и сохрани в PDF
+    expect: {loads: [layout], not_loads: [python]}
+
 - description: Own number ranges with own symbols are the style skill
   vars:
     request: Schools over 1000 places large and red, the rest small and grey
