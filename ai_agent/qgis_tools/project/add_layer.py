@@ -1,4 +1,5 @@
 import os
+import re
 from typing import Any
 
 from qgis.core import QgsRasterLayer, QgsVectorLayer
@@ -33,6 +34,10 @@ REMOTE_MARKERS = (
     "/vsiwebhdfs",
     "/vsihdfs",
 )
+
+
+# GPKG:/data/dem.gpkg:relief is a raster inside a file, not a path.
+RASTER_IN_FILE = re.compile(r"^(GPKG|NETCDF|HDF5):", re.IGNORECASE)
 
 
 class AddLayerTool(BaseTool):
@@ -89,7 +94,7 @@ class AddLayerTool(BaseTool):
         prepared["kind"] = _wanted_kind(params, source)
         path = source.split("|")[0]
         if _looks_like_path(source) and not os.path.exists(path):
-            raise ValueError(f"There is no file '{path}' on disk. Check the path.")
+            raise ValueError(f"There is no file '{path}' on disk. list_files shows what its folder holds.")
         if prepared["name"] in layer_names():
             raise ValueError(
                 f"A layer named '{prepared['name']}' is already in the project. "
@@ -160,11 +165,11 @@ def _wanted_kind(params: dict[str, Any], source: str) -> str:
     if given:
         raise ValueError(f"Unknown layer kind '{given}'. Available: {VECTOR}, {RASTER}.")
     suffix = os.path.splitext(source.split("|")[0].split("?")[0])[1].lower()
-    return RASTER if suffix in RASTER_SUFFIXES else VECTOR
+    return RASTER if suffix in RASTER_SUFFIXES or RASTER_IN_FILE.match(source) else VECTOR
 
 
 def _looks_like_path(source: str) -> bool:
-    return "=" not in source.split("|")[0] and "://" not in source
+    return "=" not in source.split("|")[0] and "://" not in source and not RASTER_IN_FILE.match(source)
 
 
 def _reason(layer: Any) -> str:

@@ -81,7 +81,7 @@ class AddLayoutItemTool(BaseTool):
             "type": "object",
             "description": (
                 "Type-specific settings. label: {text, font_size}. "
-                "map: {extent: 'canvas' or a layer name}. "
+                "map: {extent: 'canvas' or a layer name, filter: expression — frame only its matching features}. "
                 "legend: {title, map_id, layers: [layer names to show, all when omitted]}. "
                 f"scale_bar: {{style: {'/'.join(sorted(SCALE_BAR_STYLES))}, map_id}}. "
                 f"north_arrow: {{style: {'/'.join(sorted(NORTH_ARROWS))}}}. "

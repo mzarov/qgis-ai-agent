@@ -56,6 +56,11 @@
     request: Save the project
     expect: {loads: [project]}
 
+- description: Data in a folder is a project task
+  vars:
+    request: Загрузи данные из папки /data/city
+    expect: {loads: [project], not_loads: [python]}
+
 - description: Exporting a layer is a project task
   vars:
     request: Export the roads to a GeoPackage in my home folder

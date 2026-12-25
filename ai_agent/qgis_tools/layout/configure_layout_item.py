@@ -20,7 +20,7 @@ from ai_agent.qgis_tools.layout.map_view import map_view, zoom_map
 from ai_agent.qgis_tools.layout.pages import find_layout
 
 MOVABLE_KEYS = ("x", "y", "width", "height")
-PROPERTY_KEYS = {ITEM_LABEL: ("text", "font_size"), ITEM_LEGEND: ("title", "layers"), ITEM_MAP: ("extent",)}
+PROPERTY_KEYS = {ITEM_LABEL: ("text", "font_size"), ITEM_LEGEND: ("title", "layers"), ITEM_MAP: ("extent", "filter")}
 
 
 class ConfigureLayoutItemTool(BaseTool):
@@ -62,7 +62,7 @@ class ConfigureLayoutItemTool(BaseTool):
             "type": "object",
             "description": (
                 "label: {text, font_size}; legend: {title, layers: [layer names to show]}; "
-                "map: {extent: 'canvas' or a layer name}"
+                "map: {extent: 'canvas' or a layer name, filter: expression — frame only its matching features}"
             ),
             "required": False,
         },
@@ -125,7 +125,7 @@ def _check_properties(kind: str, properties: dict[str, Any]) -> None:
         target = f"a {kind} item" if kind else "this item"
         raise ValueError(
             f"Properties {', '.join(unknown)} do not apply to {target}; it accepts {accepted}. "
-            "A label takes text and font_size, a legend takes title and layers, a map takes extent."
+            "A label takes text and font_size, a legend takes title and layers, a map takes extent and filter."
         )
     if "font_size" in properties:
         try:

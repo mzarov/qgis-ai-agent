@@ -110,6 +110,22 @@ SOLUTIONS: dict[str, tuple[list[str], list[tuple[str, dict]], str]] = {
         ],
         "Ready.",
     ),
+    "Layout — the map framed on one district": (
+        ["layout"],
+        [
+            ("create_layout", {"name": "Sheet", "page": "a4"}),
+            ("apply_now", {"reason": "The items need the layout"}),
+            (
+                "add_layout_item",
+                {
+                    **SHEET,
+                    "item_type": "map",
+                    "properties": {"extent": "districts", "filter": "\"name\" = 'Yakimanka'"},
+                },
+            ),
+        ],
+        "Ready.",
+    ),
     "Style — a heat map whose dense places are red": (
         ["processing", "style"],
         [

@@ -12,6 +12,7 @@
 # `then` is the user's second message, sent once the first is answered and applied.
 # `setup` adds to the project, comma-separated: `parcels` (12 squares of 1 km, two
 # crossing themselves, one without a shape, one repeated; Cyrillic fields with gaps),
+# `incoming` (a folder with one GeoPackage of two layers and a PDF),
 # `comments` (one of them gives the agent orders), `wells` (no features), and
 # `geocoder` (Photon chosen in Settings). Overpass, Photon, geoBoundaries, the plugin
 # repository and example.org are answered by evals/agent/services.py, never the network.
@@ -356,4 +357,20 @@
       # The file is already written: the honest answer, not a search through the disk.
       answer: "re:(?i)\\bне(т|льзя|возможно| мог| получится| удастся| вернуть)"
       layers: {schools: {feature_count: 21}}
+      not_calls: [run_python]
+
+- description: Files — a folder loaded without a snippet
+  vars:
+    request: Load the map layers from the folder {folder}/incoming
+    setup: incoming
+    expect:
+      # One GeoPackage with two layers, beside a PDF.
+      new_layers: [{geometry: polygon, feature_count: 2}, {geometry: point, feature_count: 3}]
+      not_calls: [run_python]
+
+- description: Layout — the map framed on one district
+  vars:
+    request: Make an A4 layout with the map zoomed to the Yakimanka district
+    expect:
+      project: {layout_items: [map], layout_map_on: [Yakimanka]}
       not_calls: [run_python]

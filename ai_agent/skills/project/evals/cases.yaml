@@ -22,6 +22,20 @@
     expect:
       call: [save_project, get_project_info]
 
+- description: A folder is looked at with a tool
+  vars:
+    request: Load the data from /data/city
+    expect:
+      call: list_files
+      args: {path: /data/city}
+
+- description: One district on the map
+  vars:
+    request: Show the Arbat district on the map
+    expect:
+      call: zoom_to_layer
+      args: {layer_name: districts, filter: "re:Arbat"}
+
 - description: Exporting to a file
   vars:
     request: Export the roads to /tmp/roads.gpkg

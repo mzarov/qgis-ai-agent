@@ -16,7 +16,7 @@
         <translation>&#10;&#10;Точный код, который будет выполнен:&#10;&#10;{0}</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/add_layer.py" line="109"/>
+        <location filename="ai_agent/qgis_tools/project/add_layer.py" line="114"/>
         <source> into group '{0}'</source>
         <translation> в группу «{0}»</translation>
     </message>
@@ -145,6 +145,15 @@
         </translation>
     </message>
     <message numerus="yes">
+        <location filename="ai_agent/qgis_tools/project/list_files.py" line="82"/>
+        <source>%n file(s)</source>
+        <translation>
+            <numerusform>%n файл</numerusform>
+            <numerusform>%n файла</numerusform>
+            <numerusform>%n файлов</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <location filename="ai_agent/qgis_tools/quality/check_layer.py" line="34"/>
         <source>%n geometry duplicate(s)</source>
         <translation>
@@ -165,6 +174,7 @@
     <message numerus="yes">
         <location filename="ai_agent/core/orchestrator/presentation.py" line="97"/>
         <location filename="ai_agent/qgis_tools/inspect/list_layers.py" line="28"/>
+        <location filename="ai_agent/qgis_tools/project/list_files.py" line="81"/>
         <source>%n layer(s)</source>
         <translation>
             <numerusform>%n слой</numerusform>
@@ -497,7 +507,7 @@
         <translation>Добавляю слой «{0}» из SQL: {1}</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/add_layer.py" line="110"/>
+        <location filename="ai_agent/qgis_tools/project/add_layer.py" line="115"/>
         <source>Adding layer '{0}'{1}.</source>
         <translation>Добавляю слой «{0}»{1}.</translation>
     </message>
@@ -1573,7 +1583,7 @@
         <translation>Найти навык</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/zoom_to_layer.py" line="30"/>
+        <location filename="ai_agent/qgis_tools/project/zoom_to_layer.py" line="37"/>
         <source>Fitting the map view.</source>
         <translation>Подгоняю вид карты.</translation>
     </message>
@@ -2008,6 +2018,16 @@
         <location filename="ai_agent/ui/connection_widgets.py" line="19"/>
         <source>Local</source>
         <translation>Локально</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/project/list_files.py" line="77"/>
+        <source>Looking at the files in {0}.</source>
+        <translation>Смотрю файлы в {0}.</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/project/list_files.py" line="77"/>
+        <source>Looking at the project's folder.</source>
+        <translation>Смотрю папку проекта.</translation>
     </message>
     <message>
         <location filename="ai_agent/ui/activity.py" line="22"/>
@@ -3256,7 +3276,12 @@
         <translation>Показываю таблицу «{0}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/zoom_to_layer.py" line="31"/>
+        <location filename="ai_agent/qgis_tools/project/zoom_to_layer.py" line="39"/>
+        <source>Showing the matching features of layer '{0}'.</source>
+        <translation>Показываю подходящие объекты слоя «{0}».</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/project/zoom_to_layer.py" line="40"/>
         <source>Showing the whole of layer '{0}'.</source>
         <translation>Показываю слой «{0}» целиком.</translation>
     </message>
