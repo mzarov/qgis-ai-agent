@@ -181,7 +181,7 @@
 
 - description: Clusters with a count are the style skill
   vars:
-    request: Group nearby schools into clusters with the number of schools inside
+    request: Join nearby schools into one circle on the map with the number of schools inside
     expect: {loads: [style], not_loads: [processing]}
 
 - description: Russian — an atlas is the layout skill

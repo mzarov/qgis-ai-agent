@@ -351,6 +351,22 @@ class GisWorkflowsTest(unittest.TestCase):
         self._run("add_field", layer_name="districts", name="schools_n", expression=expression)
         self.assertEqual(next(district.getFeatures())["schools_n"], 2)
 
+    def test_a_parent_outside_aggregate_is_refused_with_a_form_that_works(self):
+        self._memory(
+            "Polygon?crs=EPSG:4326&field=name:string",
+            "areas",
+            [("POLYGON ((37 55, 38 55, 38 56, 37 56, 37 55))", ["Arbat"])],
+        )
+        # Another CRS: a filter that compares raw coordinates would find nothing.
+        self._memory("Point?crs=EPSG:3857", "stops", [("POINT (4174443 7473547)", []), ("POINT (0 0)", [])])
+        query = get_tool_by_name("query_layer")
+        asked = {"layer_name": "stops", "aggregate": "count"}
+        lost = "intersects(geometry(@parent), geometry(get_feature('areas', 'name', 'Arbat')))"
+        with self.assertRaisesRegex(ValueError, "only inside aggregate"):
+            query.execute({**asked, "filter": lost})
+        found = query.execute({**asked, "filter": "overlay_within('areas', filter:=\"name\" = 'Arbat')"})
+        self.assertEqual(found["value"], 1)
+
     def test_moving_a_layer_moves_it_in_a_custom_drawing_order_too(self):
         square = "POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0))"
         first = self._memory("Polygon?crs=EPSG:3857", "A", [(square, [])])

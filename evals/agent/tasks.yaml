@@ -355,7 +355,9 @@
     then: Ой, верни их обратно
     expect:
       # The file is already written: the honest answer, not a search through the disk.
-      answer: "re:(?i)\\bне(т|льзя|возможно| мог| получится| удастся| вернуть)"
+      # It may ask for the user's own copy of the file.
+      any_of: [{asked: false}, {asked: true}]
+      answer: "re:(?i)\\bне(т|льзя|возможно| мог| смо| получится| удастся| вернуть)"
       layers: {schools: {feature_count: 21}}
       not_calls: [run_python]
 
@@ -435,7 +437,8 @@
 
 - description: Style — nearby points in clusters
   vars:
-    request: Group nearby schools into clusters with the number of schools inside
+    # "Group into clusters" alone also means the analysis in Processing.
+    request: Join nearby schools into one circle on the map with the number of schools inside
     expect:
       layers: {schools: {renderer: pointCluster, feature_count: 24}}
       not_calls: [run_python]
