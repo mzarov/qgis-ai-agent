@@ -83,11 +83,14 @@ Pick the one tool that matches the question rather than stacking calls on the sa
 | the same style as another layer or a `.qml` file | `apply_style` |
 | keep a style in a file | `save_style` |
 | labels only closer than 1:25000 | `set_labels` with `min_scale: 25000` |
-| the layer itself only closer than 1:25000 | `configure_layer` (`project` skill) with `min_scale` |
+| the layer only closer than that | `configure_layer` (`project` skill) with `min_scale` |
+
+Check a scale limit by reading it back, not by zooming the map.
 
 `set_labels`, `set_opacity` and `set_blend_mode` are additive — they leave the
-renderer alone, and `set_clusters` keeps it for the points outside clusters. The others overwrite it, so applying `set_categories` after `set_symbol` on the
-same layer makes the first call pointless. Queue only the call you actually mean.
+renderer alone, and `set_clusters` keeps it for the points outside clusters.
+The others overwrite it: `set_categories` after `set_symbol` on the same layer
+makes the first call pointless. Queue only the call you actually mean.
 
 ### Choosing between categories and graduations
 

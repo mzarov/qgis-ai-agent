@@ -87,8 +87,9 @@ def frame(view: Any, layer: Any, tilt: float, heading: float) -> None:
     else:
         extent, crs = layer.extent(), layer.crs()
     box = _transformed(extent, crs, settings.crs())
-    middle, origin = box.center(), settings.origin()
-    target = QgsVector3D(middle.x() - origin.x(), middle.y() - origin.y(), _ground(view, middle))
+    middle = box.center()
+    # QGIS moves the scene's origin along with the camera, height included.
+    target = settings.mapToWorldCoordinates(QgsVector3D(middle.x(), middle.y(), _ground(view, middle)))
     # QGIS counts the yaw against the compass.
     view.cameraController().setLookingAtPoint(target, max(box.width(), box.height()) * FRAMING, tilt, -heading % 360)
 

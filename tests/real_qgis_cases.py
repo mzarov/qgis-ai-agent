@@ -22,6 +22,7 @@ from qgis.core import (
     QgsCoordinateTransformContext,
     QgsDistanceArea,
     QgsExpression,
+    QgsExpressionContext,
     QgsFeature,
     QgsField,
     QgsGeometry,
@@ -38,6 +39,7 @@ from qgis.core import (
     QgsRectangle,
     QgsRenderContext,
     QgsSettings,
+    QgsVector3D,
     QgsVectorFileWriter,
     QgsVectorLayer,
     QgsVectorLayerSimpleLabeling,
@@ -2032,6 +2034,24 @@ class GisWorkflowsTest(unittest.TestCase):
             longest = max(len(part.partition(".")[2]) for label in labels for part in label.split(" - "))
             self.assertLessEqual(longest, decimals, labels)
 
+    def test_a_scale_bar_follows_its_map_to_another_scale(self):
+        self._schools()
+        self._run("create_layout", name="Sheet", page="a4")
+        at = {"layout_name": "Sheet", "x": 10}
+        self._run("add_layout_item", **at, item_type="map", y=10, id="main", width=150, height=150)
+        near = {"extent": "schools", "filter": "places = 0"}
+        self._run("configure_layout_item", layout_name="Sheet", item_id="main", properties=near)
+        _, payload = self._run("add_layout_item", **at, item_type="scale_bar", y=180, id="bar")
+        layout = self.project.layoutManager().layoutByName("Sheet")
+        before = layout.itemById("bar").unitsPerSegment()
+        layout.itemById("main").setScale(layout.itemById("main").scale() * 0.01)
+        layout.itemById("bar").applyDefaultSize()
+        small = layout.itemById("bar").unitsPerSegment()
+        self.assertLess(small, before)
+        _, payload = self._run("configure_layout_item", layout_name="Sheet", item_id="main", properties=near)
+        self.assertEqual(layout.itemById("bar").unitsPerSegment(), before)
+        self.assertGreater(payload["item"]["scale"], 0)
+
     def test_a_table_takes_the_size_its_rows_need(self):
         self._schools()
         self._run("create_layout", name="Sheet", page="a4")
@@ -2076,7 +2096,9 @@ class GisWorkflowsTest(unittest.TestCase):
                 name = f"stops {crs[5:]}"
                 layer = self._memory(f"Point?crs={crs}&field=name:string", name, [(wkt, ["a"]), (wkt, ["b"])])
                 before = next(layer.getFeatures()).geometry().asPoint()
-                _, payload = self._run("update_geometry", layer_name=name, filter="name = 'a'", north_m=100, east_m=-50)
+                call, payload = self._run(
+                    "update_geometry", layer_name=name, filter="name = 'a'", north_m=100, east_m=-50
+                )
                 moved = {feature["name"]: feature.geometry().asPoint() for feature in layer.getFeatures()}
                 measure = QgsDistanceArea()
                 measure.setSourceCrs(layer.crs(), self.project.transformContext())
@@ -2084,9 +2106,13 @@ class GisWorkflowsTest(unittest.TestCase):
                 self.assertAlmostEqual(measure.measureLine(before, moved["a"]), 111.803, places=1)
                 self.assertTrue(moved["a"].y() > before.y() and moved["a"].x() < before.x(), payload)
                 self.assertEqual((payload["changed"], moved["b"]), (1, before))
+                self.assertTrue(get_tool_by_name("update_geometry").confirm_applied(call.arguments, payload))
                 self._run("update_geometry", layer_name=name, filter="name = 'b'", move_to=[37.5, 55.7])
                 _, read = self._run("update_geometry", layer_name=name, filter="name = 'b'", north_m=0.001)
-                self.assertEqual(read["center_was"], [37.5, 55.7])
+                self.assertEqual(read["first_center_was"], [37.5, 55.7])
+                query = {"layer_name": name, "filter": "name = 'a'", "fields": ["name", "$x"]}
+                row = get_tool_by_name("query_layer").execute(query)["features"][0]
+                self.assertAlmostEqual(row["$x"], moved["a"].x(), places=5)
 
     def test_neighbours_moved_together_keep_their_border(self):
         squares = [("POLYGON ((0 0, 9 0, 9 9, 0 9, 0 0))", ["a"]), ("POLYGON ((9 0, 18 0, 18 9, 9 9, 9 0))", ["b"])]
@@ -2128,7 +2154,10 @@ class GisWorkflowsTest(unittest.TestCase):
             ({"filter": "name = 'small'"}, "at least two"),
         ):
             self.assertIn(hint, self._refusal("merge_features", **{**near, **extra}))
-        _, payload = self._run("merge_features", **near, values={"NAME": "both"}, sum_fields=["people"])
+        call, payload = self._run("merge_features", **near, values={"NAME": "both"}, sum_fields=["people"])
+        confirm = get_tool_by_name("merge_features").confirm_applied
+        self.assertTrue(confirm(call.arguments, payload))
+        self.assertFalse(confirm(call.arguments, {**payload, "set": {"people": 7}}))
         self.assertEqual((payload["merged"], payload["set"]), (2, {"name": "both", "people": 12}))
         self.assertEqual(
             sorted((item["name"], item["people"], item["code"]) for item in single.getFeatures())[0], ("both", 12, "y")
@@ -2159,7 +2188,10 @@ class GisWorkflowsTest(unittest.TestCase):
             _, payload = self._run("open_3d_view", terrain_layer="relief", exaggeration=2)
             self.assertEqual((payload["opened"], payload["terrain"], payload["exaggeration"]), (True, "relief", 2))
             self.assertEqual((views[0].look[0].z(), payload["tilt"]), (100, 50))
+            # The scene's origin follows the camera: the next look still has to land on the ground.
+            views[0].mapSettings().setOrigin(QgsVector3D(100, 100, 700))
             _, payload = self._run("open_3d_view", heading=90)
+            self.assertEqual((views[0].look[0].x(), views[0].look[0].z()), (0, -600))
             self.assertEqual((payload["opened"], payload["heading"], views[0].look[3]), (False, 90, 270))
             _, payload = self._run("open_3d_view", terrain_layer="flat", name="Plain")
             self.assertEqual((payload["terrain"], len(views)), ("flat", 2))
@@ -2503,6 +2535,8 @@ class GisWorkflowsTest(unittest.TestCase):
         self.assertEqual((sizes[0], sizes[-1]), (2, 12))
         described = get_tool_by_name("describe_style").execute({"layer_name": "schools"})
         self.assertIn("places", described["renderer"]["symbol"]["size_from"])
+        # The legend draws the symbol without a feature.
+        self.assertEqual(symbol.dataDefinedSize().valueAsDouble(QgsExpressionContext())[0], 7)
         for given, hint in (({"size_min": 2}, "size_field"), ({"size_field": "name"}, "not numeric")):
             self.assertIn(hint, self._refusal("set_symbol", layer_name="schools", properties=given))
         roads = QgsVectorLayer(self._numbered("streets", 3, kind="LineString"), "streets", "ogr")

@@ -44,6 +44,10 @@ TASKS: "queue.Queue[Task]" = queue.Queue()
 READY = threading.Event()
 
 
+def _ignore(*_args: Any) -> None:
+    return None
+
+
 class Task:
     def __init__(self, body: dict[str, Any]):
         self.body = body
@@ -221,6 +225,9 @@ class Runner:
     def _add_canvas(interface: Any) -> None:
         project = QgsProject.instance()
         canvas = QgsMapCanvas()
+        # Made in Python, it can lock against the model's thread when Qt drops one of its connections.
+        canvas.destroyed.connect(_ignore)
+        canvas.destroyed.disconnect(_ignore)
         # A window that settles late resizes the map, and with it the scale a task has just set.
         canvas.setFixedSize(*CANVAS_SIZE)
         canvas.setDestinationCrs(project.crs())
