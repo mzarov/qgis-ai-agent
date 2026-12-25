@@ -1,6 +1,6 @@
 ---
 name: python
-description: Run a PyQGIS snippet — the escape hatch to the whole QGIS API for what no tool covers (map rotation, 3D scene settings, exotic properties). Load this only after checking that a real tool cannot do the job.
+description: Run a PyQGIS snippet — the escape hatch to the whole QGIS API for what no tool covers (map rotation, exotic properties). Load this last: most jobs have a tool.
 tools: [run_python]
 ---
 
@@ -11,11 +11,20 @@ API, which is exactly why it is the **last** thing to reach for.
 
 ## Try a real tool first
 
-Before loading this skill, check that the job truly has no tool. The other
-domains cover reading the project, styling and blend modes, processing, OSM,
-layouts, editing data and managing layers. A snippet that re-implements
-`set_symbol` or `query_layer` is a worse version of it: no validation, no
-readable plan step, and the user has to read code instead of a sentence.
+These have a tool, however easy the snippet looks. Do not call `run_python`
+for them: call `load_skill` and use the tool.
+
+| Job | Skill |
+|---|---|
+| opacity, blend mode, colours, symbol size, labels, rules, point clusters | `style` |
+| filter, visibility, scale limits, order, copy or export of a layer, map scale, picture of the map | `project` |
+| move, reshape, merge, delete features, change values | `edit` |
+| a page, its items, an atlas | `layout` |
+| 3D view, relief, heights | `three_d` |
+| anything Processing computes | `processing` |
+
+A snippet in place of a tool has no validation and no readable plan step, and
+the user has to read code instead of a sentence.
 
 Reach for `run_python` when:
 

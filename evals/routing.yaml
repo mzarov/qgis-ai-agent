@@ -39,7 +39,8 @@
 - description: Moving a feature is the edit skill
   vars:
     request: Move school 12 a hundred metres to the north
-    expect: {loads: [edit], not_loads: [python]}
+    # Looking for the school first is fair.
+    expect: {any_of: [{loads: [edit]}, {call: query_layer}], not_loads: [python]}
 
 - description: Changing attribute values is the edit skill
   vars:

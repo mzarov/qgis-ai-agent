@@ -1,6 +1,6 @@
 ---
 name: style
-description: Change or inspect how a layer looks — single symbol, colours by category or graduated classes, feature labels, opacity, blending modes, rule-based symbols, symbols sized by a field, nearby points in counted clusters, raster colour ramps and hillshade, style files. Load this to recolour, classify, label or explain a layer.
+description: Change or inspect how a layer looks — single symbol, colours by category or graduated classes, feature labels, opacity, blending modes, rule-based symbols, symbols sized by a field, nearby points joined into one circle with a count, raster colour ramps and hillshade, style files. Load this to recolour, classify, label or explain a layer.
 tools: [describe_style, describe_style_options, set_symbol, set_categories, set_graduated, set_rules, set_clusters, set_labels, set_opacity, set_blend_mode, set_raster_style, save_style, apply_style]
 ---
 
