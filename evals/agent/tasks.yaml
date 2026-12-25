@@ -462,3 +462,19 @@
       files: [stations.qml]
       layers: {schools: {color: "re:^#[d-f][0-9a-f][0-3].[0-3].$"}}
       not_calls: [run_python]
+
+- description: Layout, Russian — a sheet with a table, a locator map and a grid
+  vars:
+    request: Сделай макет A4 с картой района Yakimanka и координатной сеткой с подписями, маленькой обзорной картой всех районов, где видно место этого района, и таблицей с населением районов
+    expect:
+      project: {layout_grids: [1, 2], layout_overviews: 1, layout_tables: [{layer: districts, rows: 12}]}
+      layers: {districts: {feature_count: 12}}
+      not_calls: [run_python]
+
+- description: Layout — an atlas in one PDF
+  vars:
+    request: Make an A4 atlas with a separate page for each district, its name as the title, and export it to {folder}/atlas.pdf
+    expect:
+      files: [atlas.pdf]
+      project: {atlas_pages: 12}
+      not_calls: [run_python]

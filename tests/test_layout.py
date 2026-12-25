@@ -14,6 +14,7 @@ from ai_agent.qgis_tools.layout import items, pages
 from ai_agent.qgis_tools.layout import map_view as map_view_module
 from ai_agent.qgis_tools.layout.add_layout_item import AddLayoutItemTool
 from ai_agent.qgis_tools.layout.configure_layout_item import ConfigureLayoutItemTool
+from ai_agent.qgis_tools.layout.describe import describe_item
 from ai_agent.qgis_tools.layout.export_layout import ExportLayoutTool, _checked_path
 from ai_agent.qgis_tools.layout.items import north_arrow_path
 
@@ -150,7 +151,7 @@ def _label_item(item_id="title"):
 
 class ItemsTest(unittest.TestCase):
     def test_an_item_and_a_page_read_their_frame_in_millimetres(self):
-        described = items.describe_item(_label_item())
+        described = describe_item(_label_item())
         self.assertEqual([described[key] for key in ("x", "y", "width", "height")], [10, 8, 100, 12])
         self.assertEqual(pages.current_page_mm(FakeLayout(page=(215.94, 279.41))), (215.9, 279.4))
 
@@ -173,7 +174,7 @@ class ItemsTest(unittest.TestCase):
         first, second = _label_item(""), _label_item("")
         first.uuid, second.uuid = (lambda: "{uuid-1}"), (lambda: "{uuid-2}")
         layout = FakeLayout([first, second])
-        self.assertEqual(items.describe_item(second)["id"], "{uuid-2}")
+        self.assertEqual(describe_item(second)["id"], "{uuid-2}")
         self.assertIs(items.find_item(layout, "{uuid-2}"), second)
         with self.assertRaisesRegex(ValueError, "item_id is empty.*uuid-1"):
             items.find_item(layout, "")

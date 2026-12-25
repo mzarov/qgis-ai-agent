@@ -7,6 +7,8 @@ from qgis.core import (
     QgsCoordinateTransform,
     QgsDistanceArea,
     QgsFeatureRequest,
+    QgsLayoutFrame,
+    QgsLayoutItemAttributeTable,
     QgsLayoutItemLegend,
     QgsLayoutItemMap,
     QgsProject,
@@ -43,6 +45,7 @@ def snapshot(folder: str, before: set[str], layers_before: dict[str, str]) -> di
             "layout_items": _layout_items(project),
             "legend_layers": _legend_layers(project),
             "layout_map_on": _layout_map_on(project),
+            **_layout_details(project),
             **_map_view(),
             "annotations": _annotations(project),
             "annotation_texts": _annotation_texts(project),
@@ -228,6 +231,23 @@ def _layout_map_on(project: QgsProject) -> list[str]:
                 if MIN_FILL <= fill <= MAX_FILL and shown.contains(box.center()):
                     framed.add(str(feature["name"]))
     return sorted(framed)
+
+
+def _layout_details(project: QgsProject) -> dict[str, Any]:
+    items = [item for layout in project.layoutManager().layouts() for item in layout.items()]
+    maps = [item for item in items if isinstance(item, QgsLayoutItemMap)]
+    tables = [item.multiFrame() for item in items if isinstance(item, QgsLayoutFrame)]
+    atlases = [layout.atlas() for layout in project.layoutManager().printLayouts()]
+    return {
+        "layout_grids": sum(1 for item in maps if item.grids().size() and item.grid().enabled()),
+        "layout_overviews": sum(1 for item in maps if item.overviews().size() and item.overview().linkedMap()),
+        "layout_tables": [
+            {"layer": table.vectorLayer().name(), "rows": len(table.contents())}
+            for table in tables
+            if isinstance(table, QgsLayoutItemAttributeTable) and table.vectorLayer() is not None
+        ],
+        "atlas_pages": sum(atlas.updateFeatures() for atlas in atlases if atlas.enabled()),
+    }
 
 
 def _map_view() -> dict[str, Any]:

@@ -3,24 +3,35 @@ from typing import Any
 
 from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_WRITE, BaseTool
+from ai_agent.qgis_tools.layout.describe import describe_item
 from ai_agent.qgis_tools.layout.items import (
     ITEM_LABEL,
     ITEM_LEGEND,
     ITEM_MAP,
+    ITEM_TABLE,
     apply_label_text,
     check_bounds,
-    describe_item,
     find_item,
+    item_handle,
     item_kind,
     legend_layers,
     limit_legend,
     place,
 )
+from ai_agent.qgis_tools.layout.map_extras import GRID, OVERVIEW, apply_extras, check_extras
 from ai_agent.qgis_tools.layout.map_view import map_view, zoom_map
 from ai_agent.qgis_tools.layout.pages import find_layout
 
 MOVABLE_KEYS = ("x", "y", "width", "height")
-PROPERTY_KEYS = {ITEM_LABEL: ("text", "font_size"), ITEM_LEGEND: ("title", "layers"), ITEM_MAP: ("extent", "filter")}
+TABLE_IS_REBUILT = (
+    "A table on a page only moves. To change what it shows, remove it with remove_layout_item and add it again."
+)
+VIEW_KEYS = ("extent", "filter")
+PROPERTY_KEYS = {
+    ITEM_LABEL: ("text", "font_size"),
+    ITEM_LEGEND: ("title", "layers"),
+    ITEM_MAP: (*VIEW_KEYS, OVERVIEW, GRID),
+}
 
 
 class ConfigureLayoutItemTool(BaseTool):
@@ -28,7 +39,7 @@ class ConfigureLayoutItemTool(BaseTool):
     description = (
         "Move, resize or retitle an existing layout item found by its id: new "
         "position and size in millimetres, new text for a label, a legend's title "
-        "and which layers it shows, what a map shows. Use it to fix what the verification found."
+        "and which layers it shows, what a map shows, its coordinate grid. Use it to fix what the verification found."
     )
     skill = "layout"
     safety = SAFETY_WRITE
@@ -62,7 +73,8 @@ class ConfigureLayoutItemTool(BaseTool):
             "type": "object",
             "description": (
                 "label: {text, font_size}; legend: {title, layers: [layer names to show]}; "
-                "map: {extent: 'canvas' or a layer name, filter: expression — frame only its matching features}"
+                "map: {extent: 'canvas' or a layer name, filter: expression — frame only its matching features, "
+                "grid, overview_of: as in add_layout_item; grid: false removes it}"
             ),
             "required": False,
         },
@@ -76,7 +88,7 @@ class ConfigureLayoutItemTool(BaseTool):
             check_bounds(layout, *frame)
         properties = params.get("properties")
         if isinstance(properties, dict) and properties:
-            _check_properties(item_kind(item), properties)
+            _check_properties(item, properties)
         elif frame is None:
             raise ValueError("Nothing to change: give a new position, size or properties.")
         prepared = dict(params)
@@ -94,8 +106,8 @@ class ConfigureLayoutItemTool(BaseTool):
         frame = _merged_frame(item, params)
         properties = params.get("properties")
         if isinstance(properties, dict) and properties:
-            _check_properties(item_kind(item), properties)
-            _apply_properties(item, properties)
+            _check_properties(item, properties)
+            _apply_properties(layout, item, properties)
         if frame is not None:
             place(item, *frame)
         return {"layout": layout.name(), "item": describe_item(item)}
@@ -117,7 +129,10 @@ def _merged_frame(item: Any, params: dict[str, Any]) -> tuple[float, float, floa
     return values[0], values[1], values[2], values[3]
 
 
-def _check_properties(kind: str, properties: dict[str, Any]) -> None:
+def _check_properties(item: Any, properties: dict[str, Any]) -> None:
+    kind = item_kind(item)
+    if kind == ITEM_TABLE:
+        raise ValueError(TABLE_IS_REBUILT)
     allowed = PROPERTY_KEYS.get(kind, ())
     unknown = sorted(str(key) for key in properties if key not in allowed)
     if unknown:
@@ -125,7 +140,7 @@ def _check_properties(kind: str, properties: dict[str, Any]) -> None:
         target = f"a {kind} item" if kind else "this item"
         raise ValueError(
             f"Properties {', '.join(unknown)} do not apply to {target}; it accepts {accepted}. "
-            "A label takes text and font_size, a legend takes title and layers, a map takes extent and filter."
+            "A label takes text and font_size, a legend title and layers, a map extent, filter, grid and overview_of."
         )
     if "font_size" in properties:
         try:
@@ -137,10 +152,16 @@ def _check_properties(kind: str, properties: dict[str, Any]) -> None:
     if kind == ITEM_LEGEND:
         legend_layers(properties)
     if kind == ITEM_MAP:
-        map_view(properties)
+        check_extras(properties, item_handle(item))
+        if _reframes(properties):
+            map_view(properties)
 
 
-def _apply_properties(item: Any, properties: dict[str, Any]) -> None:
+def _reframes(properties: dict[str, Any]) -> bool:
+    return any(key in properties for key in VIEW_KEYS)
+
+
+def _apply_properties(layout: Any, item: Any, properties: dict[str, Any]) -> None:
     kind = item_kind(item)
     if kind == ITEM_LABEL and ("text" in properties or "font_size" in properties):
         current = ""
@@ -152,7 +173,9 @@ def _apply_properties(item: Any, properties: dict[str, Any]) -> None:
     if kind == ITEM_LEGEND:
         limit_legend(item, legend_layers(properties))
     if kind == ITEM_MAP:
-        extent, crs = map_view(properties)
-        if crs is not None:
-            item.setCrs(crs)
-        zoom_map(item, extent)
+        if _reframes(properties):
+            extent, crs = map_view(properties)
+            if crs is not None:
+                item.setCrs(crs)
+            zoom_map(item, extent)
+        apply_extras(layout, item, properties)

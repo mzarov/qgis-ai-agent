@@ -57,3 +57,42 @@
     expect:
       call: configure_layout_item
       args: {layout_name: City map, item_id: map1, properties: {extent: districts, filter: "re:Arbat"}}
+
+- description: A table of attributes is a layout item
+  vars:
+    request: Add a table with the districts' names and population to the City map layout, right of the map
+    reads:
+      steps:
+        - tool: describe_layout
+          args: {layout_name: City map}
+          result: {name: City map, page_mm: [297, 210], items: [{id: map1, type: map, x: 10, y: 10, width: 180, height: 190}], item_count: 1}
+        - tool: describe_layer
+          args: {layer_name: districts}
+          result: {name: districts, geometry: polygon, feature_count: 12, fields: [{name: name, type: String}, {name: pop2020, type: Integer}]}
+    expect:
+      call: add_layout_item
+      args: {layout_name: City map, item_type: table, properties: {layer: districts}}
+
+- description: A coordinate grid on a map
+  vars:
+    request: Add a coordinate grid with labels to the map in the City map layout
+    reads:
+      steps:
+        - tool: describe_layout
+          args: {layout_name: City map}
+          result: {name: City map, page_mm: [297, 210], items: [{id: map1, type: map, x: 10, y: 10, width: 220, height: 190}], item_count: 1}
+    expect:
+      call: configure_layout_item
+      args: {layout_name: City map, item_id: map1, properties: {grid: "*"}}
+
+- description: Russian — a page per feature is an atlas
+  vars:
+    request: "Сделай из макета City map атлас: отдельный лист на каждый район (слой districts)"
+    reads:
+      steps:
+        - tool: describe_layout
+          args: {layout_name: City map}
+          result: {name: City map, page_mm: [297, 210], items: [{id: map1, type: map, x: 10, y: 10, width: 220, height: 190}], item_count: 1}
+    expect:
+      call: configure_atlas
+      args: {layout_name: City map, layer_name: districts}

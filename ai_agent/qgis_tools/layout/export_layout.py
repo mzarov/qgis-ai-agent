@@ -11,18 +11,21 @@ from ai_agent.qgis_tools.common.paths import (
     output_path,
     outputs_safety,
 )
+from ai_agent.qgis_tools.layout.atlas import atlas_pages, has_atlas, page_count, show_page
 from ai_agent.qgis_tools.layout.pages import find_layout
 
 PDF = ".pdf"
 PNG = ".png"
 SUPPORTED = (PDF, PNG)
+EXPORT_FAILED = "QGIS could not export the layout to {path} (code {code})."
 
 
 class ExportLayoutTool(BaseTool):
     name = "export_layout"
     description = (
         "Export a print layout to a file on disk: PDF or PNG, chosen by the "
-        "path extension. This is how the finished map leaves QGIS."
+        "path extension. An atlas gives one PDF with all pages, or a PNG per page. "
+        "This is how the finished map leaves QGIS."
     )
     skill = "layout"
     safety = SAFETY_WRITE
@@ -81,14 +84,33 @@ class ExportLayoutTool(BaseTool):
         layout = find_layout(params.get("layout_name") or "")
         path = _checked_path(params.get("path") or "")
         check_overwrites(_layout_output_paths(path, layout), bool(params.get("overwrite")))
+        if has_atlas(layout):
+            return _export_atlas(layout, path)
         exporter = QgsLayoutExporter(layout)
         if path.lower().endswith(PDF):
             code = exporter.exportToPdf(path, QgsLayoutExporter.PdfExportSettings())
         else:
             code = exporter.exportToImage(path, QgsLayoutExporter.ImageExportSettings())
         if code != QgsLayoutExporter.ExportResult.Success:
-            raise ValueError(f"QGIS could not export the layout to {path} (code {code}).")
+            raise ValueError(EXPORT_FAILED.format(path=path, code=code))
         return {"layout": layout.name(), "path": path}
+
+
+def _export_atlas(layout: Any, path: str) -> dict[str, Any]:
+    pages = page_count(layout)
+    if path.lower().endswith(PDF):
+        code, problem = QgsLayoutExporter.exportToPdf(layout.atlas(), path, QgsLayoutExporter.PdfExportSettings())
+        if code != QgsLayoutExporter.ExportResult.Success:
+            raise ValueError(f"{EXPORT_FAILED.format(path=path, code=code)} {problem}")
+        return {"layout": layout.name(), "path": path, "pages": pages}
+    targets = _layout_output_paths(path, layout)
+    with atlas_pages(layout) as atlas:
+        for page, target in enumerate(targets, start=1):
+            show_page(layout, atlas, page)
+            code = QgsLayoutExporter(layout).exportToImage(target, QgsLayoutExporter.ImageExportSettings())
+            if code != QgsLayoutExporter.ExportResult.Success:
+                raise ValueError(EXPORT_FAILED.format(path=target, code=code))
+    return {"layout": layout.name(), "path": path, "pages": pages, "files": targets}
 
 
 def _checked_path(raw: str) -> str:
@@ -105,7 +127,11 @@ def _layout_output_paths(path: str, layout: Any) -> list[str]:
     if path.lower().endswith(PDF):
         return [path]
     try:
-        page_count = int(layout.pageCollection().pageCount())
+        sheets = int(layout.pageCollection().pageCount())
     except Exception:
-        page_count = 1
-    return numbered_output_paths(path, page_count)
+        sheets = 1
+    if has_atlas(layout):
+        if sheets > 1:
+            raise ValueError("An atlas with several sheets per feature goes to PDF, not to PNG.")
+        sheets = page_count(layout)
+    return numbered_output_paths(path, sheets)

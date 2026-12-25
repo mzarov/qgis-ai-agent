@@ -487,7 +487,7 @@
         <translation>Добавляю подложку.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/layout/add_layout_item.py" line="118"/>
+        <location filename="ai_agent/qgis_tools/layout/add_layout_item.py" line="126"/>
         <source>Adding a {0} to layout '{1}'.</source>
         <translation>Добавляю {0} в макет «{1}».</translation>
     </message>
@@ -903,7 +903,7 @@
         </translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/layout/configure_layout_item.py" line="89"/>
+        <location filename="ai_agent/qgis_tools/layout/configure_layout_item.py" line="101"/>
         <source>Changing item '{0}' of layout '{1}'.</source>
         <translation>Меняю элемент «{0}» макета «{1}».</translation>
     </message>
@@ -1498,7 +1498,7 @@
         <translation>Экспортирую слой «{0}» в {1}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/layout/export_layout.py" line="78"/>
+        <location filename="ai_agent/qgis_tools/layout/export_layout.py" line="81"/>
         <source>Exporting layout '{0}' to {1}.</source>
         <translation>Экспортирую макет «{0}» в {1}.</translation>
     </message>
@@ -1699,7 +1699,7 @@
         <translation>Строю градации «{0}» по «{1}», классов: {2}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/style/set_clusters.py" line="73"/>
+        <location filename="ai_agent/qgis_tools/style/set_clusters.py" line="74"/>
         <source>Grouping nearby points of '{0}' into clusters.</source>
         <translation>Собираю близкие точки «{0}» в кластеры.</translation>
     </message>
@@ -2073,6 +2073,16 @@
         <location filename="ai_agent/qgis_tools/data/sources/nasa-gibs.json" line="41"/>
         <source>MODIS Terra true colour, daily</source>
         <translation>MODIS Terra в естественных цветах, ежедневно</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/layout/configure_atlas.py" line="99"/>
+        <source>Making an atlas of layout '{0}': a page for each feature of '{1}'.</source>
+        <translation>Делаю из макета «{0}» атлас: лист на каждый объект слоя «{1}».</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/layout/configure_atlas.py" line="97"/>
+        <source>Making layout '{0}' a single sheet again.</source>
+        <translation>Снова делаю макет «{0}» одним листом.</translation>
     </message>
     <message>
         <location filename="ai_agent/ui/connector_detail.py" line="24"/>
@@ -2462,7 +2472,7 @@
         <translation>Перезаписываю {0} экспортированным слоем «{1}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/layout/export_layout.py" line="77"/>
+        <location filename="ai_agent/qgis_tools/layout/export_layout.py" line="80"/>
         <source>Overwriting {0} with layout '{1}'.</source>
         <translation>Перезаписываю {0} макетом «{1}».</translation>
     </message>
@@ -2700,7 +2710,7 @@
         <translation>Смотрю слой «{0}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/layout/describe_layout.py" line="40"/>
+        <location filename="ai_agent/qgis_tools/layout/describe_layout.py" line="42"/>
         <source>Reading layout '{0}'.</source>
         <translation>Смотрю макет «{0}».</translation>
     </message>
@@ -2885,7 +2895,7 @@
         <translation>Убираю аннотацию {0}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/layout/remove_layout_item.py" line="44"/>
+        <location filename="ai_agent/qgis_tools/layout/remove_layout_item.py" line="45"/>
         <source>Removing item '{0}' from layout '{1}'.</source>
         <translation>Убираю элемент «{0}» из макета «{1}».</translation>
     </message>
@@ -2920,7 +2930,7 @@
         <translation>Делаю снимок слоя «{0}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/layout/render_layout.py" line="55"/>
+        <location filename="ai_agent/qgis_tools/layout/render_layout.py" line="62"/>
         <source>Rendering layout '{0}' to an image.</source>
         <translation>Делаю снимок макета «{0}».</translation>
     </message>
@@ -3326,7 +3336,7 @@
         <translation>Показываю таблицу «{0}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/style/set_clusters.py" line="72"/>
+        <location filename="ai_agent/qgis_tools/style/set_clusters.py" line="73"/>
         <source>Showing every point of '{0}' again.</source>
         <translation>Снова показываю каждую точку «{0}».</translation>
     </message>

@@ -5,6 +5,8 @@ from typing import Any
 from qgis.core import (
     Qgis,
     QgsApplication,
+    QgsLayoutFrame,
+    QgsLayoutItemAttributeTable,
     QgsLayoutItemLabel,
     QgsLayoutItemLegend,
     QgsLayoutItemMap,
@@ -16,7 +18,7 @@ from qgis.core import (
 )
 
 from ai_agent.qgis_tools.common.layers import find_layer_by_name
-from ai_agent.qgis_tools.layout.pages import MM, MM_DECIMALS, current_page_mm, in_mm
+from ai_agent.qgis_tools.layout.pages import MM, current_page_mm
 
 ITEM_MAP = "map"
 ITEM_LEGEND = "legend"
@@ -24,7 +26,8 @@ ITEM_SCALE_BAR = "scale_bar"
 ITEM_LABEL = "label"
 ITEM_NORTH_ARROW = "north_arrow"
 ITEM_PICTURE = "picture"
-ITEM_TYPES = (ITEM_MAP, ITEM_LEGEND, ITEM_SCALE_BAR, ITEM_LABEL, ITEM_NORTH_ARROW, ITEM_PICTURE)
+ITEM_TABLE = "table"
+ITEM_TYPES = (ITEM_MAP, ITEM_LEGEND, ITEM_SCALE_BAR, ITEM_LABEL, ITEM_NORTH_ARROW, ITEM_PICTURE, ITEM_TABLE)
 TYPE_CLASSES = {
     ITEM_MAP: QgsLayoutItemMap,
     ITEM_LEGEND: QgsLayoutItemLegend,
@@ -58,6 +61,8 @@ DEFAULT_SIZES_MM = {
 def item_kind(item: Any) -> str:
     if isinstance(item, QgsLayoutItemPicture):
         return ITEM_NORTH_ARROW if _is_north_arrow(item) else ITEM_PICTURE
+    if isinstance(item, QgsLayoutFrame):
+        return ITEM_TABLE if isinstance(item.multiFrame(), QgsLayoutItemAttributeTable) else ""
     for kind, klass in TYPE_CLASSES.items():
         if isinstance(item, klass):
             return kind
@@ -116,7 +121,10 @@ def find_item(layout: Any, item_id: str) -> Any:
     for handle, item in handles:
         if handle == wanted:
             return item
-    raise ValueError(f"No item with id '{wanted}' in this layout. Available: {hint}.")
+    raise ValueError(
+        f"No item with id '{wanted}' in this layout. Available: {hint}. "
+        "An item queued in this run exists only once applied: call apply_now first."
+    )
 
 
 def unique_item_id(layout: Any, kind: str, given: str) -> str:
@@ -135,29 +143,6 @@ def unique_item_id(layout: Any, kind: str, given: str) -> str:
 def place(item: Any, x: float, y: float, width: float, height: float) -> None:
     item.attemptMove(QgsLayoutPoint(x, y, MM))
     item.attemptResize(QgsLayoutSize(width, height, MM))
-
-
-def describe_item(item: Any) -> dict[str, Any]:
-    described: dict[str, Any] = {"id": item_handle(item), "type": item_kind(item)}
-    # The frame as placed, not the scene bounds: those grow by the frame's stroke on every read.
-    with suppress(Exception):
-        position = in_mm(item.layout(), item.positionWithUnits())
-        size = in_mm(item.layout(), item.sizeWithUnits())
-        described.update(
-            {
-                "x": round(float(position.x()), MM_DECIMALS),
-                "y": round(float(position.y()), MM_DECIMALS),
-                "width": round(float(size.width()), MM_DECIMALS),
-                "height": round(float(size.height()), MM_DECIMALS),
-            }
-        )
-    if item_kind(item) == ITEM_LABEL:
-        with suppress(Exception):
-            described["text"] = str(item.text() or "")
-    if item_kind(item) == ITEM_LEGEND:
-        with suppress(Exception):
-            described["layers"] = [str(node.name()) for node in item.model().rootGroup().findLayers()]
-    return described
 
 
 def legend_layers(properties: dict[str, Any]) -> list[str]:

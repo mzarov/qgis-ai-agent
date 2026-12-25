@@ -4,6 +4,7 @@ from typing import Any
 
 from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_WRITE, BaseTool
+from ai_agent.qgis_tools.layout.describe import describe_item
 from ai_agent.qgis_tools.layout.items import (
     DEFAULT_NORTH_ARROW,
     DEFAULT_SIZES_MM,
@@ -13,6 +14,7 @@ from ai_agent.qgis_tools.layout.items import (
     ITEM_NORTH_ARROW,
     ITEM_PICTURE,
     ITEM_SCALE_BAR,
+    ITEM_TABLE,
     ITEM_TYPES,
     NORTH_ARROWS,
     SCALE_BAR_STYLES,
@@ -26,15 +28,18 @@ from ai_agent.qgis_tools.layout.items import (
     place,
     unique_item_id,
 )
+from ai_agent.qgis_tools.layout.map_extras import OVERVIEW, apply_extras, check_extras
 from ai_agent.qgis_tools.layout.map_view import map_view, zoom_map
 from ai_agent.qgis_tools.layout.pages import find_layout
+from ai_agent.qgis_tools.layout.table import add_table, remove_table, table_size, table_spec
 
 
 class AddLayoutItemTool(BaseTool):
     name = "add_layout_item"
     description = (
-        "Add one item to a print layout: a map, a legend, a scale bar or a text "
-        "label. Position and size are millimetres from the top-left page corner. "
+        "Add one item to a print layout: a map (also an overview map, with a coordinate grid), a legend, "
+        "a scale bar, a text label, a picture or a table of a layer's attributes. "
+        "Position and size are millimetres from the top-left page corner. "
         "Type-specific settings go into the properties object."
     )
     skill = "layout"
@@ -46,7 +51,7 @@ class AddLayoutItemTool(BaseTool):
         "The layout must exist; the item must fit inside the page",
         "A label requires properties.text; a legend and a scale bar need a map in the layout",
     ]
-    examples = ["Add a map over most of the page", "Put the title at the top"]
+    examples = ["Add a map over most of the page", "Add a table with the population of the districts"]
     params_schema = [
         {
             "name": "layout_name",
@@ -81,11 +86,14 @@ class AddLayoutItemTool(BaseTool):
             "type": "object",
             "description": (
                 "Type-specific settings. label: {text, font_size}. "
-                "map: {extent: 'canvas' or a layer name, filter: expression — frame only its matching features}. "
+                "map: {extent: 'canvas' or a layer name, filter: expression — frame only its matching features, "
+                "grid: true or {interval, crs, labels}, overview_of: id of the map whose area this small map marks}. "
                 "legend: {title, map_id, layers: [layer names to show, all when omitted]}. "
                 f"scale_bar: {{style: {'/'.join(sorted(SCALE_BAR_STYLES))}, map_id}}. "
                 f"north_arrow: {{style: {'/'.join(sorted(NORTH_ARROWS))}}}. "
-                "picture: {path: an image file on disk}."
+                "picture: {path: an image file on disk}. "
+                "table: {layer, fields, headings, sort_by, descending, limit, filter, font_size}; it takes the "
+                "size its rows need."
             ),
             "required": False,
         },
@@ -95,10 +103,10 @@ class AddLayoutItemTool(BaseTool):
         layout = find_layout(params.get("layout_name") or "")
         kind = _checked_kind(params.get("item_type"))
         properties = _checked_properties(kind, params.get("properties"))
-        x, y, width, height = _frame(params, kind)
+        x, y, width, height = _frame(layout, params, kind, properties)
         check_bounds(layout, x, y, width, height)
         if kind == ITEM_MAP:
-            map_view(properties)
+            _check_map(properties)
         if kind == ITEM_LEGEND:
             legend_layers(properties)
         prepared = dict(params)
@@ -121,8 +129,12 @@ class AddLayoutItemTool(BaseTool):
         layout = find_layout(params.get("layout_name") or "")
         kind = _checked_kind(params.get("item_type"))
         properties = _checked_properties(kind, params.get("properties"))
-        x, y, width, height = _frame(params, kind)
+        x, y, width, height = _frame(layout, params, kind, properties)
         check_bounds(layout, x, y, width, height)
+        if kind == ITEM_TABLE:
+            return _placed_table(layout, properties, str(params.get("id") or ""), (x, y, width, height))
+        if kind == ITEM_MAP:
+            _check_map(properties)
         view = map_view(properties) if kind == ITEM_MAP else None
         identifier = unique_item_id(layout, kind, str(params.get("id") or ""))
         item = TYPE_CLASSES[kind](layout)
@@ -135,10 +147,31 @@ class AddLayoutItemTool(BaseTool):
             place(item, x, y, width, height)
             if view is not None:
                 zoom_map(item, view[0])
+                apply_extras(layout, item, properties)
         except Exception:
             layout.removeLayoutItem(item)
             raise
         return {"layout": layout.name(), "id": str(item.id()), "type": kind}
+
+
+def _check_map(properties: dict[str, Any]) -> None:
+    check_extras(properties)
+    if properties.get(OVERVIEW) and not properties.get("extent"):
+        raise ValueError("An overview map needs extent: the layer that covers the wider area it shows.")
+    map_view(properties)
+
+
+def _placed_table(layout: Any, properties: dict[str, Any], given: str, frame: tuple[float, ...]) -> dict[str, Any]:
+    x, y, width, height = frame
+    identifier = unique_item_id(layout, ITEM_TABLE, given)
+    item = add_table(layout, table_spec(properties), height)
+    try:
+        item.setId(identifier)
+        place(item, x, y, width, height)
+    except Exception:
+        remove_table(layout, item)
+        raise
+    return {"layout": layout.name(), **describe_item(item)}
 
 
 def _checked_kind(raw: Any) -> str:
@@ -166,13 +199,18 @@ def _checked_properties(kind: str, raw: Any) -> dict[str, Any]:
     return properties
 
 
-def _frame(params: dict[str, Any], kind: str) -> tuple[float, float, float, float]:
-    default_width, default_height = DEFAULT_SIZES_MM[kind]
+def _frame(
+    layout: Any, params: dict[str, Any], kind: str, properties: dict[str, Any]
+) -> tuple[float, float, float, float]:
     try:
         x = float(params.get("x"))
         y = float(params.get("y"))
     except (TypeError, ValueError):
         raise ValueError("x and y are required numbers in millimetres.") from None
+    if kind == ITEM_TABLE:
+        given = params.get("width"), params.get("height")
+        return x, y, *table_size(layout, table_spec(properties), x, y, given)
+    default_width, default_height = DEFAULT_SIZES_MM[kind]
     width = _size(params.get("width"), default_width)
     height = _size(params.get("height"), default_height)
     return x, y, width, height

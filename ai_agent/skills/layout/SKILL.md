@@ -1,7 +1,7 @@
 ---
 name: layout
-description: Print output — a page with map, title, legend, scale bar, north arrow or picture, exported to PDF or PNG. Load this for "print", "PDF", "A3", "map sheet", "poster"; a data file is export_layer in project.
-tools: [list_layouts, describe_layout, render_layout, create_layout, add_layout_item, configure_layout_item, remove_layout_item, export_layout]
+description: Print output — a page with map, title, legend, scale bar, north arrow, picture, table, overview map or coordinate grid, exported to PDF or PNG; an atlas, a page per feature. Load this for "print", "PDF", "map sheet", "atlas"; a data file is export_layer in project.
+tools: [list_layouts, describe_layout, render_layout, create_layout, add_layout_item, configure_layout_item, remove_layout_item, configure_atlas, export_layout]
 ---
 
 # Print layouts
@@ -56,7 +56,12 @@ On an A4 landscape page (297×210) a sane single-map start is: title at
   to frame that layer; add `filter`, an expression, to frame only its matching
   features ("zoom the map to Sokol" is `extent: districts`,
   `filter: "name" = 'Sokol'`). The frame keeps its shape and a small margin, so
-  neighbours or blank paper beside the object are normal: do not chase them
+  neighbours or blank paper beside the object are normal: do not chase them.
+  `grid: true` draws a coordinate grid with labels in degrees and picks the
+  spacing; `{interval: 1000, crs: "EPSG:32637"}` sets metres. The labels stand
+  outside the frame: leave 5 mm around the map. `overview_of: map-1` makes a
+  small locator map: it marks the area of `map-1` and needs `extent`, a layer
+  that covers the wider area
 - `label`: `text` (required), `font_size`
 - `legend`: `title`, `map_id` (defaults to the first map), `layers` — the names
   of the layers to show. Name them when the project holds tables or layers the
@@ -66,13 +71,24 @@ On an A4 landscape page (297×210) a sane single-map start is: title at
   `numeric`; `map_id`
 - `north_arrow`: `style` — `simple` (default), `compass`, `triangle`; about
   15×15 mm in a corner of the map
-- `picture`: `path` — an image file on disk (a logo, a locator map)
+- `picture`: `path` — an image file on disk (a logo)
+- `table`: `layer`, and as needed `fields`, `headings` (one per field, in the
+  user's language), `sort_by`, `descending`, `limit`, `filter`, `font_size`. It
+  takes the size its rows need, so leave out width and height; one that does not
+  fit is refused with the size it needs. To change it, remove it and add it again
 
 A legend, a scale bar and a north arrow need a map in the layout — queue the
 map first, in the same batch is fine: items are applied in queue order.
 
+## Atlas
+
+"A separate page for each district" is one layout with one map, then
+`configure_atlas` on the districts, then one `export_layout` to PDF — never a
+layout per feature. The map follows the feature by itself. A label with
+`[% @atlas_pagename %]` shows the page's name, `[% "pop" %]` a field of its
+feature. `render_layout` takes `page`: look at one or two pages, not all.
+
 ## Honesty
 
 Queued items are not visible yet — never describe the layout as built before
-the user applies. After export, give the user the exact path. There is no
-table or overview-map item: say so plainly instead of faking one with labels.
+the user applies. After export, give the user the exact path.

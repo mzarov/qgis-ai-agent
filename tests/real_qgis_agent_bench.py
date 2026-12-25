@@ -37,6 +37,9 @@ HEAT = {
     "output_name": "Heat",
 }
 # One right way through each task that needs more than the plain fixture: the skills to load, the calls, the answer.
+SHEET_MAP = {"layout_name": "Районы", "item_type": "map", "x": 15, "y": 25}
+LOCATOR = {"extent": "districts", "overview_of": "main"}
+SHEET_TABLE = {"layer": "districts", "fields": ["name", "pop2020"], "headings": ["Район", "Население"]}
 CAPACITY_RULES = [
     {"filter": '"capacity" > 1000', "properties": {"color": "red", "size": 6}},
     {"filter": '"capacity" BETWEEN 500 AND 1000', "properties": {"color": "yellow", "size": 4}},
@@ -92,6 +95,31 @@ SOLUTIONS: dict[str, tuple[list[str], list[tuple[str, dict]], str]] = {
             ("apply_style", {"layer_name": "schools", "from_layer": "stations"}),
         ],
         "Готово.",
+    ),
+    "Layout, Russian — a sheet with a table, a locator map and a grid": (
+        ["layout"],
+        [
+            ("create_layout", {"name": "Районы", "page": "a4"}),
+            ("apply_now", {}),
+            ("add_layout_item", {**SHEET_MAP, "id": "main", "width": 170, "height": 150, "properties": {"grid": True}}),
+            (
+                "add_layout_item",
+                {**SHEET_MAP, "id": "locator", "x": 200, "width": 60, "height": 45, "properties": LOCATOR},
+            ),
+            ("add_layout_item", {**SHEET_MAP, "item_type": "table", "x": 200, "y": 80, "properties": SHEET_TABLE}),
+        ],
+        "Готово.",
+    ),
+    "Layout — an atlas in one PDF": (
+        ["layout"],
+        [
+            ("create_layout", {"name": "Районы", "page": "a4"}),
+            ("apply_now", {}),
+            ("add_layout_item", {**SHEET_MAP, "id": "main"}),
+            ("configure_atlas", {"layout_name": "Районы", "layer_name": "districts"}),
+            ("export_layout", {"layout_name": "Районы", "path": "{folder}/atlas.pdf"}),
+        ],
+        "Ready.",
     ),
     "Project — only part of a layer on the map": (
         ["project"],

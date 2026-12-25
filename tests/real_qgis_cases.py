@@ -2,6 +2,7 @@ import json
 import math
 import os
 import pathlib
+import re
 import sqlite3
 import struct
 import tempfile
@@ -22,6 +23,7 @@ from qgis.core import (
     QgsFeature,
     QgsField,
     QgsGeometry,
+    QgsLayoutItemMapGrid,
     QgsLayoutSize,
     QgsMapRendererSequentialJob,
     QgsMapSettings,
@@ -2030,6 +2032,112 @@ class GisWorkflowsTest(unittest.TestCase):
             self.assertEqual(len(set(labels)), 3, labels)
             longest = max(len(part.partition(".")[2]) for label in labels for part in label.split(" - "))
             self.assertLessEqual(longest, decimals, labels)
+
+    def test_a_table_takes_the_size_its_rows_need(self):
+        self._schools()
+        self._run("create_layout", name="Sheet", page="a4")
+        at = {"layout_name": "Sheet", "item_type": "table", "x": 200, "y": 10}
+        shown = {"layer": "schools", "headings": ["School", "Places"], "sort_by": "places", "descending": True}
+        _, payload = self._run("add_layout_item", **at, id="table", properties=shown)
+        self.assertEqual((payload["rows"], payload["fields"]), (5, ["name", "places"]))
+        self.assertTrue(20 < payload["height"] < 60, payload)
+        layout = self.project.layoutManager().layoutByName("Sheet")
+        table = layout.itemById("table").multiFrame()
+        self.assertEqual([row[0] for row in table.contents()][:2], ["school 4", "school 3"])
+        self.assertAlmostEqual(table.totalSize().height(), payload["height"], places=1)
+        _, payload = self._run("configure_layout_item", layout_name="Sheet", item_id="table", x=150)
+        self.assertEqual((payload["item"]["type"], payload["item"]["x"]), ("table", 150))
+        for properties, hint in (
+            ({}, "properties.layer"),
+            ({"layer": "schools", "fields": ["capacity"]}, "capacity"),
+            ({"layer": "schools", "headings": ["One"]}, "one per field"),
+            ({"layer": "schools", "filter": '"places" > 9000'}, "no rows"),
+        ):
+            self.assertIn(hint, self._refusal("add_layout_item", **at, properties=properties))
+        self.assertIn("table needs", self._refusal("add_layout_item", **{**at, "y": 200}, properties=shown))
+        moved = {"layout_name": "Sheet", "item_id": "table", "properties": {"limit": 2}}
+        self.assertIn("only moves", self._refusal("configure_layout_item", **moved))
+        self._run("remove_layout_item", layout_name="Sheet", item_id="table")
+        self.assertEqual((layout.multiFrames(), layout.itemById("table")), ([], None))
+
+    def test_a_table_of_one_field_from_a_wide_layer(self):
+        layer = QgsVectorLayer("Point?" + "&".join(f"field=f{index}:string" for index in range(40)), "wide", "memory")
+        feature = QgsFeature(layer.fields())
+        feature.setAttributes([f"value {index}" for index in range(40)])
+        layer.dataProvider().addFeatures([feature] * 12)
+        self.project.addMapLayer(layer)
+        self._run("create_layout", name="Sheet", page="a4")
+        shown = {"layer": "wide", "fields": ["f7"], "font_size": 6}
+        _, payload = self._run("add_layout_item", layout_name="Sheet", item_type="table", x=10, y=10, properties=shown)
+        self.assertEqual((payload["rows"], payload["fields"]), (12, ["f7"]))
+
+    def test_a_map_gets_a_grid_and_a_locator(self):
+        self._schools()
+        self._run("create_layout", name="Sheet", page="a4")
+        at = {"layout_name": "Sheet", "item_type": "map", "y": 10}
+        self._run("add_layout_item", **at, x=10, id="main", width=150, height=150, properties={"extent": "schools"})
+        extra = {"extent": "schools", "overview_of": "main"}
+        self._run("add_layout_item", **at, x=200, id="locator", width=50, height=50, properties=extra)
+        layout = self.project.layoutManager().layoutByName("Sheet")
+        self.assertIs(layout.itemById("locator").overview().linkedMap(), layout.itemById("main"))
+        extent = layout.itemById("main").extent()
+        change = {"layout_name": "Sheet", "item_id": "main"}
+        for given, labels, interval in (
+            ({"interval": 0.25}, QgsLayoutItemMapGrid.DegreeMinute, 0.25),
+            ({"interval": 0.0123}, QgsLayoutItemMapGrid.DecimalWithSuffix, 0.0123),
+            ({"interval": 1000, "crs": "EPSG:3857"}, QgsLayoutItemMapGrid.Decimal, 1000),
+        ):
+            _, payload = self._run("configure_layout_item", **change, properties={"grid": given})
+            grid = layout.itemById("main").grid()
+            self.assertEqual((grid.annotationFormat(), grid.intervalX()), (labels, interval))
+        self.assertEqual(payload["item"]["grid"], {"interval": 1000, "crs": "EPSG:3857", "labels": True})
+        self.assertEqual(layout.itemById("main").extent(), extent)
+        _, payload = self._run("configure_layout_item", **change, properties={"grid": True})
+        self.assertTrue(0 < payload["item"]["grid"]["interval"] < 0.01, payload)
+        _, payload = self._run("configure_layout_item", **change, properties={"grid": False})
+        self.assertNotIn("grid", payload["item"])
+        for properties, hint in (
+            ({"grid": {"step": 5}}, "interval"),
+            ({"grid": {"crs": "EPSG:none"}}, "EPSG:none"),
+            ({"overview_of": "main"}, "another map"),
+        ):
+            self.assertIn(hint, self._refusal("configure_layout_item", **change, properties=properties))
+        lone = {"overview_of": "main"}
+        self.assertIn("needs extent", self._refusal("add_layout_item", **at, x=10, properties=lone))
+
+    def test_an_atlas_makes_a_page_for_each_feature(self):
+        self._schools()
+        self._run("create_layout", name="Sheet", page="a4")
+        at = {"layout_name": "Sheet", "x": 10}
+        self._run("add_layout_item", **at, y=30, item_type="map", id="main", width=150, height=150)
+        self._run(
+            "add_layout_item", **at, y=10, item_type="label", id="t", properties={"text": "[% @atlas_pagename %]"}
+        )
+        atlas = {"layout_name": "Sheet", "layer_name": "schools"}
+        _, payload = self._run("configure_atlas", **atlas, page_name="name", filter='"places" > 100')
+        self.assertEqual(payload["atlas"], {"layer": "schools", "pages": 3, "page_name": "name", "maps": ["main"]})
+        described = get_tool_by_name("describe_layout").execute({"layout_name": "Sheet"})
+        self.assertEqual(described["atlas"]["pages"], 3)
+        layout = self.project.layoutManager().layoutByName("Sheet")
+        render = get_tool_by_name("render_layout")
+        render.execute({"layout_name": "Sheet", "page": 2})
+        self.assertEqual(layout.itemById("t").currentText(), "school 3")
+        with self.assertRaisesRegex(ValueError, "from 1 to 3"):
+            render.execute({"layout_name": "Sheet", "page": 4})
+        pdf, png = str(self.root / "atlas.pdf"), str(self.root / "atlas.png")
+        _, payload = self._run("export_layout", layout_name="Sheet", path=pdf)
+        self.assertEqual(payload["pages"], 3)
+        self.assertEqual(len(re.findall(rb"/Type\s*/Page\b", pathlib.Path(pdf).read_bytes())), 3)
+        _, payload = self._run("export_layout", layout_name="Sheet", path=png)
+        self.assertEqual(
+            [os.path.basename(path) for path in payload["files"]], ["atlas.png", "atlas_2.png", "atlas_3.png"]
+        )
+        self.assertIn("already exists", self._refusal("export_layout", layout_name="Sheet", path=png))
+        self.assertIn("no pages", self._refusal("configure_atlas", **atlas, filter='"places" > 9000'))
+        self._run("configure_atlas", layout_name="Sheet", enabled=False)
+        self.assertNotIn("atlas", get_tool_by_name("describe_layout").execute({"layout_name": "Sheet"}))
+        self.assertFalse(layout.itemById("main").atlasDriven())
+        self.assertIn("no atlas", self._refusal("configure_atlas", layout_name="Sheet", enabled=False))
 
     def test_two_unnamed_labels_in_one_batch_both_land_on_the_layout(self):
         self._run("create_layout", name="Sheet", page="a4", orientation="landscape")
