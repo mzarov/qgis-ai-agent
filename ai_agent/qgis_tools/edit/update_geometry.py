@@ -7,7 +7,7 @@ from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_DESTRUCTIVE, BaseTo
 from ai_agent.qgis_tools.common import params
 from ai_agent.qgis_tools.common.editing import edit_session, refuse_uneditable
 from ai_agent.qgis_tools.common.expressions import build_context, evaluate_raw, prepared
-from ai_agent.qgis_tools.common.layers import bind_layer_reference, find_layer_by_id, find_layer_by_name
+from ai_agent.qgis_tools.common.layers import bind_layer_reference, find_layer_by_id, find_layer_by_name, pinned_layer
 from ai_agent.qgis_tools.edit.pinned import ALL_MARKER, chosen_features, chosen_ids
 from ai_agent.qgis_tools.edit.shift import by_metres, center, lonlat, to_point
 
@@ -97,10 +97,12 @@ class UpdateGeometryTool(BaseTool):
 
     def summarize_call(self, params: dict[str, Any]) -> str:
         layer_name = str(params.get("layer_name") or "").strip()
-        count = params.get("matched_estimate") or "?"
-        if params.get("expression"):
-            return tr("Reshaping {0} feature(s) of '{1}'.").format(count, layer_name)
-        return tr("Moving {0} feature(s) of '{1}'.").format(count, layer_name)
+        count, reshaped = params.get("matched_estimate"), bool(params.get("expression"))
+        if not isinstance(count, int):
+            text = tr("Reshaping features of '{0}'.") if reshaped else tr("Moving features of '{0}'.")
+            return text.format(layer_name)
+        text = tr("Reshaping {0} feature(s) of '{1}'.") if reshaped else tr("Moving {0} feature(s) of '{1}'.")
+        return text.format(count, layer_name)
 
     def detail_call(self, params: dict[str, Any]) -> str:
         text = str(params.get("filter") or "").strip()
@@ -129,10 +131,18 @@ class UpdateGeometryTool(BaseTool):
                 if not layer.changeGeometry(feature.id(), geometry):
                     raise ValueError(f"QGIS refused the new geometry of feature {feature.id()}.")
         payload: dict[str, Any] = {"layer": layer.name(), "changed": len(features)}
-        if len(features) == 1 and layer.crs().isValid():
-            payload["center_was"] = lonlat(layer, center(features[0].geometry()))
-            payload["center_now"] = lonlat(layer, center(geometries[0]))
+        if layer.crs().isValid():
+            payload["first_id"] = features[0].id()
+            payload["first_center_was"] = lonlat(layer, center(features[0].geometry()))
+            payload["first_center_now"] = lonlat(layer, center(geometries[0]))
         return payload
+
+    def confirm_applied(self, params: dict[str, Any], payload: dict[str, Any]) -> bool | None:
+        layer, wanted = pinned_layer(params), payload.get("first_center_now")
+        # A new shape is for the eye to judge; a move is a fact.
+        if not isinstance(layer, QgsVectorLayer) or wanted is None or params.get("expression"):
+            return None
+        return bool(lonlat(layer, center(layer.getFeature(payload["first_id"]).geometry())) == wanted)
 
 
 def _require_editable(params: dict[str, Any]) -> QgsVectorLayer:

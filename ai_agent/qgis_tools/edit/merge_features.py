@@ -1,13 +1,13 @@
 from typing import Any
 
-from qgis.core import Qgis, QgsGeometry, QgsGeometryParameters, QgsVectorLayer
+from qgis.core import Qgis, QgsFeatureRequest, QgsGeometry, QgsGeometryParameters, QgsVectorLayer
 
 from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_DESTRUCTIVE, BaseTool
 from ai_agent.qgis_tools.common import params
 from ai_agent.qgis_tools.common.editing import edit_session, fitted_value, refuse_uneditable
 from ai_agent.qgis_tools.common.expressions import build_request
-from ai_agent.qgis_tools.common.layers import bind_layer_reference, find_layer_by_id, find_layer_by_name
+from ai_agent.qgis_tools.common.layers import bind_layer_reference, find_layer_by_id, find_layer_by_name, pinned_layer
 from ai_agent.qgis_tools.common.values import plain_value
 from ai_agent.qgis_tools.edit.fields import check_stored_fields, named, stored
 from ai_agent.qgis_tools.edit.pinned import chosen_features, chosen_ids
@@ -85,7 +85,10 @@ class MergeFeaturesTool(BaseTool):
 
     def summarize_call(self, params: dict[str, Any]) -> str:
         layer_name = str(params.get("layer_name") or "").strip()
-        return tr("Merging {0} features of '{1}' into one.").format(params.get("matched_estimate") or "?", layer_name)
+        count = params.get("matched_estimate")
+        if not isinstance(count, int):
+            return tr("Merging features of '{0}' into one.").format(layer_name)
+        return tr("Merging {0} features of '{1}' into one.").format(count, layer_name)
 
     def detail_call(self, params: dict[str, Any]) -> str:
         lines = [
@@ -122,10 +125,19 @@ class MergeFeaturesTool(BaseTool):
                 for name, value in written.items()
             ):
                 raise ValueError("QGIS refused to merge the features.")
-        payload = {"layer": layer.name(), "merged": len(features), "parts": _parts(geometry)}
+        payload = {"layer": layer.name(), "merged": len(features), "kept_id": kept.id(), "parts": _parts(geometry)}
         if written:
             payload["set"] = {name: plain_value(value) for name, value in written.items()}
         return payload
+
+    def confirm_applied(self, params: dict[str, Any], payload: dict[str, Any]) -> bool | None:
+        layer, ids = pinned_layer(params), params.get("_feature_ids")
+        if not isinstance(layer, QgsVectorLayer) or not isinstance(ids, list):
+            return None
+        left = list(layer.getFeatures(QgsFeatureRequest().setFilterFids(ids)))
+        if [feature.id() for feature in left] != [payload.get("kept_id")]:
+            return False
+        return all(plain_value(left[0].attribute(name)) == value for name, value in payload.get("set", {}).items())
 
 
 def _require_editable(params: dict[str, Any]) -> QgsVectorLayer:
@@ -190,7 +202,8 @@ def _merged(layer: QgsVectorLayer, features: list[Any]) -> QgsGeometry:
     if len(parts) != 1:
         raise ValueError(
             f"The features do not touch, and layer '{layer.name()}' keeps single-part shapes only, so they cannot "
-            "become one feature in it. Nothing was changed."
+            "become one feature in it. Nothing was changed. Tell the user; a copy made by native:promotetomulti "
+            "can hold them as one feature. Do not force it with a snippet."
         )
     return parts[0]
 

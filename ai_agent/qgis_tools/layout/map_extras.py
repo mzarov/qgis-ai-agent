@@ -40,7 +40,11 @@ def apply_extras(layout: Any, item: Any, properties: dict[str, Any]) -> None:
 
 
 def describe_extras(item: Any) -> dict[str, Any]:
-    described: dict[str, Any] = {}
+    shown = item.extent()
+    described: dict[str, Any] = {
+        "scale": round(item.scale()),
+        "shows": [round(edge, 4) for edge in (shown.xMinimum(), shown.yMinimum(), shown.xMaximum(), shown.yMaximum())],
+    }
     if item.overviews().size() and item.overview().linkedMap() is not None:
         described[OVERVIEW] = item.overview().linkedMap().id()
     if item.grids().size() and item.grid().enabled():

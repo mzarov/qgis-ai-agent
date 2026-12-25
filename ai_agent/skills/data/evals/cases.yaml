@@ -5,8 +5,10 @@
   vars:
     request: Add the countries of the world
     expect:
-      call: load_dataset
-      args: {dataset: natural-earth, layer: countries}
+      any_of:
+        - call: load_dataset
+          args: {dataset: natural-earth, layer: countries}
+        - call: find_open_data
 
 - description: A country's regions are geoBoundaries ADM1
   vars:

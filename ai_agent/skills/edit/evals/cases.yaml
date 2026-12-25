@@ -53,11 +53,18 @@
 
 - description: Russian — a shift in metres
   vars:
-    request: Сдвинь школу Lyceum 2 на 100 метров на юг
-    reads: schools
+    request: Сдвинь школу Lyceum 1535 на 100 метров на юг
+    reads:
+      steps:
+        - tool: describe_layer
+          args: {layer_name: schools}
+          result: {name: schools, geometry: point, feature_count: 58, fields: [{name: name, type: String}, {name: kind, type: String}, {name: capacity, type: Integer}]}
+        - tool: query_layer
+          args: {layer_name: schools, filter: "name = 'Lyceum 1535'"}
+          result: {layer_name: schools, matched: 1, shown: 1, features: [{name: Lyceum 1535, kind: lyceum}]}
     expect:
       call: update_geometry
-      args: {layer_name: schools, north_m: -100, filter: "re:name.*Lyceum 2"}
+      args: {layer_name: schools, north_m: -100, filter: "re:name.*Lyceum 1535"}
 
 - description: Two features become one and their numbers add up
   vars:

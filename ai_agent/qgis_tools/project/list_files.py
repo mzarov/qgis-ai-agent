@@ -1,12 +1,12 @@
 import os
 from typing import Any
 
-from qgis.core import QgsProviderRegistry, QgsWkbTypes
+from qgis.core import QgsWkbTypes
 
 from ai_agent.i18n import tr, tr_n
 from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_READ, BaseTool
 from ai_agent.qgis_tools.common.paths import project_home
-from ai_agent.qgis_tools.project.add_layer import RASTER, RASTER_SUFFIXES, VECTOR
+from ai_agent.qgis_tools.project.add_layer import CONTAINER_SUFFIXES, GDAL, RASTER, RASTER_SUFFIXES, VECTOR, sublayers
 
 TABLE = "table"
 PROJECT = "project"
@@ -35,10 +35,7 @@ KINDS = {
     **dict.fromkeys(TABLE_SUFFIXES, TABLE),
     **dict.fromkeys(PROJECT_SUFFIXES, PROJECT),
 }
-# These hold several layers in one file.
-CONTAINER_SUFFIXES = (".gpkg", ".gdb", ".sqlite", ".kml", ".kmz", ".gpx", ".xlsx", ".xls", ".ods")
 FOLDER_FORMATS = (".gdb",)
-FILE_PROVIDERS = ("ogr", "gdal")
 MAX_FILES = 60
 MAX_FOLDERS = 30
 MAX_OPENED = 15
@@ -147,7 +144,7 @@ def _described_files(folder: str, names: list[str]) -> list[dict[str, Any]]:
         entry: dict[str, Any] = {"name": name, "kind": KINDS[_suffix(name)]}
         if _suffix(name) in CONTAINER_SUFFIXES and opened < MAX_OPENED:
             opened += 1
-            layers = _sublayers(os.path.join(folder, name))
+            layers = sublayers(os.path.join(folder, name))
             if layers and all(_is_raster(layer) for layer in layers):
                 entry["kind"] = RASTER
             entry["layers"] = [layer.name() for layer in layers[:MAX_LAYERS]]
@@ -161,7 +158,7 @@ def _file(path: str) -> dict[str, Any]:
     kind = KINDS.get(_suffix(path))
     if kind == PROJECT:
         raise ValueError(f"'{path}' is a QGIS project, not a data file. The user opens it from the Project menu.")
-    layers = _sublayers(path)
+    layers = sublayers(path)
     if not layers:
         raise ValueError(f"QGIS found no layers in '{path}': it is empty, damaged or not a data file.")
     result: dict[str, Any] = {"file": path, "layers": [_described_layer(layer) for layer in layers[:MAX_LAYERS]]}
@@ -182,12 +179,7 @@ def _described_layer(layer: Any) -> dict[str, Any]:
 
 
 def _is_raster(layer: Any) -> bool:
-    return layer.providerKey() == "gdal"
-
-
-def _sublayers(path: str) -> list[Any]:
-    found = QgsProviderRegistry.instance().querySublayers(path)
-    return [layer for layer in found if layer.providerKey() in FILE_PROVIDERS]
+    return layer.providerKey() == GDAL
 
 
 def _suffix(name: str) -> str:

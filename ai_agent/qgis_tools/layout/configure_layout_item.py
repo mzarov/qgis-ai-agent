@@ -8,6 +8,7 @@ from ai_agent.qgis_tools.layout.items import (
     ITEM_LABEL,
     ITEM_LEGEND,
     ITEM_MAP,
+    ITEM_SCALE_BAR,
     ITEM_TABLE,
     apply_label_text,
     check_bounds,
@@ -39,7 +40,8 @@ class ConfigureLayoutItemTool(BaseTool):
     description = (
         "Move, resize or retitle an existing layout item found by its id: new "
         "position and size in millimetres, new text for a label, a legend's title "
-        "and which layers it shows, what a map shows, its coordinate grid. Use it to fix what the verification found."
+        "and which layers it shows, what a map shows, its coordinate grid. "
+        "What you do not name stays: a map keeps its area unless extent is given."
     )
     skill = "layout"
     safety = SAFETY_WRITE
@@ -161,6 +163,13 @@ def _reframes(properties: dict[str, Any]) -> bool:
     return any(key in properties for key in VIEW_KEYS)
 
 
+def _refit_scale_bars(layout: Any, shown: Any) -> None:
+    # Segments chosen for the old scale run into each other or off the page at the new one.
+    for item in layout.items():
+        if item_kind(item) == ITEM_SCALE_BAR and item.linkedMap() is shown:
+            item.applyDefaultSize()
+
+
 def _apply_properties(layout: Any, item: Any, properties: dict[str, Any]) -> None:
     kind = item_kind(item)
     if kind == ITEM_LABEL and ("text" in properties or "font_size" in properties):
@@ -178,4 +187,5 @@ def _apply_properties(layout: Any, item: Any, properties: dict[str, Any]) -> Non
             if crs is not None:
                 item.setCrs(crs)
             zoom_map(item, extent)
+            _refit_scale_bars(layout, item)
         apply_extras(layout, item, properties)

@@ -39,7 +39,8 @@
 - description: Moving a feature is the edit skill
   vars:
     request: Move school 12 a hundred metres to the north
-    expect: {loads: [edit], not_loads: [python]}
+    # Looking for the school first is fair.
+    expect: {any_of: [{loads: [edit]}, {call: query_layer}], not_loads: [python]}
 
 - description: Changing attribute values is the edit skill
   vars:
@@ -95,6 +96,11 @@
   vars:
     request: Show the DEM in 3D
     expect: {loads: [three_d]}
+
+- description: Raising the buildings is the three_d skill
+  vars:
+    request: Raise the buildings by their number of floors
+    expect: {loads: [three_d], not_loads: [python]}
 
 - description: A map note is the annotations skill
   vars:
@@ -167,6 +173,17 @@
   vars:
     request: Set the blend mode of the districts layer to multiply
     expect: {loads: [style], not_loads: [python]}
+
+- description: A layer shown from a scale is the project skill
+  vars:
+    request: Show the roads only at scales larger than 1:50000
+    # The style skill sends to the same tool.
+    expect: {any_of: [{loads: [project]}, {loads: [style]}], not_loads: [python]}
+
+- description: Clusters with a count are the style skill
+  vars:
+    request: Join nearby schools into one circle on the map with the number of schools inside
+    expect: {loads: [style], not_loads: [processing]}
 
 - description: Russian — an atlas is the layout skill
   vars:

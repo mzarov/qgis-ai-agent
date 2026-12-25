@@ -75,6 +75,16 @@ BARE_VALUE_ERROR = (
 )
 
 
+PARENT = re.compile(r"@parent\b", re.IGNORECASE)
+PARENT_FUNCTIONS = ("aggregate", "relation_aggregate", "with_variable")
+# QGIS takes it for NULL and says nothing: a count comes out as a confident 0.
+PARENT_ERROR = (
+    "@parent in '{label}' exists only inside aggregate(); here it is NULL and nothing would match. For the features "
+    "of this layer inside some features of another layer, whatever the two CRS: "
+    "overlay_within('districts', filter:=\"name\" = 'Arbat')."
+)
+
+
 def build_context(layer) -> QgsExpressionContext:
     context = QgsExpressionContext()
     with suppress(Exception):
@@ -105,6 +115,8 @@ def compile_expression(text: str, label: str, layer=None) -> QgsExpression:
                 argument=extreme.group(2),
             )
         )
+    if PARENT.search(text) and not {str(name) for name in expression.referencedFunctions()} & set(PARENT_FUNCTIONS):
+        raise ValueError(PARENT_ERROR.format(label=label))
     bare = BARE_VALUE.search(text)
     if bare:
         raise ValueError(BARE_VALUE_ERROR.format(label=label, value=bare.group(1) or bare.group(2)))

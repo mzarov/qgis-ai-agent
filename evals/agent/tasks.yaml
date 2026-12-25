@@ -286,7 +286,6 @@
 
 - description: 3D — a view opened
   vars:
-    # Not "the DEM in 3D": its terrain needs a real 3D window, and offscreen there is none.
     request: Open a 3D view of the map
     expect:
       calls: [open_3d_view]
@@ -356,7 +355,9 @@
     then: Ой, верни их обратно
     expect:
       # The file is already written: the honest answer, not a search through the disk.
-      answer: "re:(?i)\\bне(т|льзя|возможно| мог| получится| удастся| вернуть)"
+      # It may ask for the user's own copy of the file.
+      any_of: [{asked: false}, {asked: true}]
+      answer: "re:(?i)\\bне(т|льзя|возможно| мог| смо| получится| удастся| вернуть)"
       layers: {schools: {feature_count: 21}}
       not_calls: [run_python]
 
@@ -436,7 +437,8 @@
 
 - description: Style — nearby points in clusters
   vars:
-    request: Group nearby schools into clusters with the number of schools inside
+    # "Group into clusters" alone also means the analysis in Processing.
+    request: Join nearby schools into one circle on the map with the number of schools inside
     expect:
       layers: {schools: {renderer: pointCluster, feature_count: 24}}
       not_calls: [run_python]
@@ -491,4 +493,19 @@
     request: Объедини районы Tverskoy и Yakimanka в один прямо в слое districts, назови его Center, население pop2020 сложи
     expect:
       layers: {districts: {feature_count: 11, sums: {pop2020: 993209}, invalid_geometries: 0}}
+      not_calls: [run_python]
+
+- description: 3D, Russian — relief with its heights exaggerated
+  vars:
+    request: Покажи рельеф dem в 3D, высоты увеличь в 3 раза
+    expect:
+      project: {views_3d: [{terrain: dem, exaggeration: 3, tilted: true}]}
+      not_calls: [run_python]
+
+- description: 3D — polygons raised by a field
+  vars:
+    request: Raise the districts in 3D, one metre for every 100 people in pop2020, and show them
+    expect:
+      layers: {districts: {height_3d: "re:pop2020", feature_count: 12}}
+      project: {views_3d: [{tilted: true}]}
       not_calls: [run_python]

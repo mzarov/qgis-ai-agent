@@ -1,10 +1,11 @@
-# three_d: with the skill loaded, the model opens the view.
+# three_d: with the skill loaded, the model sets the scene up in one call.
 
-- description: A DEM in 3D opens the view
+- description: A DEM in 3D gives the relief
   vars:
     request: Show the DEM in 3D
     expect:
       call: open_3d_view
+      args: {terrain_layer: dem}
 
 - description: Tilting the map is a 3D view
   vars:
@@ -12,8 +13,17 @@
     expect:
       call: open_3d_view
 
-- description: Russian — relief in 3D
+- description: Russian — relief with its heights exaggerated
   vars:
-    request: Покажи рельеф в 3D
+    request: Покажи рельеф dem в 3D, высоты увеличь в 3 раза
     expect:
       call: open_3d_view
+      args: {terrain_layer: dem, exaggeration: 3}
+
+- description: Polygons raised by a field
+  vars:
+    request: Raise the districts in 3D, one metre for every 100 people in pop2020
+    reads: districts
+    expect:
+      call: set_3d_height
+      args: {layer_name: districts, height: "re:pop2020\"?\\s*(/\\s*100|\\*\\s*0?\\.01)"}

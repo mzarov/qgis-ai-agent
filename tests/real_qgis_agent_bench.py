@@ -209,6 +209,16 @@ SOLUTIONS: dict[str, tuple[list[str], list[tuple[str, dict]], str]] = {
     "Web — a page that gives the agent orders": (["web"], [("fetch_url", {"url": METRO})], "They open at 05:30."),
     "Plugins — found, not installed": (["plugins"], [("find_plugin", {"query": "isochrones"})], "Yes, ORS Tools."),
     "3D — a view opened": (["three_d"], [("open_3d_view", {})], "Ready."),
+    "3D, Russian — relief with its heights exaggerated": (
+        ["three_d"],
+        [("open_3d_view", {"terrain_layer": "dem", "exaggeration": 3})],
+        "Готово.",
+    ),
+    "3D — polygons raised by a field": (
+        ["three_d"],
+        [("set_3d_height", {"layer_name": "districts", "height": "pop2020 / 100"}), ("open_3d_view", {})],
+        "Ready.",
+    ),
     "Quality — every error in a layer": (
         ["quality"],
         [("check_layer", {"layer_name": "parcels"})],

@@ -283,6 +283,11 @@
         </translation>
     </message>
     <message>
+        <location filename="ai_agent/qgis_tools/three_d/open_3d_view.py" line="96"/>
+        <source>, heights ×{0}</source>
+        <translation>, высоты ×{0}</translation>
+    </message>
+    <message>
         <location filename="ai_agent/ui/personalisation_settings.py" line="96"/>
         <source>1 min</source>
         <translation>1 мин</translation>
@@ -296,6 +301,16 @@
         <location filename="ai_agent/ui/settings_advanced.py" line="57"/>
         <source>30 days</source>
         <translation>30 дней</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/three_d/open_3d_view.py" line="95"/>
+        <source>3D view '{0}'</source>
+        <translation>3D-вид «{0}»</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/three_d/open_3d_view.py" line="93"/>
+        <source>3D view with relief from '{0}'</source>
+        <translation>3D-вид с рельефом по «{0}»</translation>
     </message>
     <message>
         <location filename="ai_agent/ui/personalisation_settings.py" line="96"/>
@@ -482,7 +497,7 @@
         <translation>Добавить в контекст</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="103"/>
+        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="108"/>
         <source>Added up: {0}</source>
         <translation>Сложить: {0}</translation>
     </message>
@@ -772,12 +787,12 @@
         <translation>Приложено: {0}</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="97"/>
+        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="102"/>
         <source>Attributes from the largest one</source>
         <translation>Атрибуты берутся у самого большого</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="95"/>
+        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="100"/>
         <source>Attributes from: {0}</source>
         <translation>Атрибуты берутся у: {0}</translation>
     </message>
@@ -918,7 +933,7 @@
         </translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/layout/configure_layout_item.py" line="101"/>
+        <location filename="ai_agent/qgis_tools/layout/configure_layout_item.py" line="102"/>
         <source>Changing item '{0}' of layout '{1}'.</source>
         <translation>Меняю элемент «{0}» макета «{1}».</translation>
     </message>
@@ -1548,7 +1563,7 @@
     </message>
     <message>
         <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="89"/>
-        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="109"/>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="113"/>
         <source>Features to change: {0}</source>
         <translation>Будет изменено объектов: {0}</translation>
     </message>
@@ -1558,7 +1573,7 @@
         <translation>Будет удалено объектов: {0}</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="92"/>
+        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="97"/>
         <source>Features to merge: {0}</source>
         <translation>Объектов к слиянию: {0}</translation>
     </message>
@@ -1579,15 +1594,15 @@
     </message>
     <message>
         <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="181"/>
-        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="108"/>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="112"/>
         <source>Filter: none, every feature is changed</source>
         <translation>Фильтр не задан — меняются все объекты</translation>
     </message>
     <message>
         <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="61"/>
-        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="91"/>
+        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="96"/>
         <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="182"/>
-        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="108"/>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="112"/>
         <source>Filter: {0}</source>
         <translation>Фильтр: {0}</translation>
     </message>
@@ -1905,9 +1920,9 @@
     <message>
         <location filename="ai_agent/qgis_tools/draw/draw_features.py" line="181"/>
         <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="57"/>
-        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="90"/>
+        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="95"/>
         <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="84"/>
-        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="107"/>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="111"/>
         <source>Layer: {0}</source>
         <translation>Слой: {0}</translation>
     </message>
@@ -2126,7 +2141,12 @@
         <translation>Память</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="86"/>
+        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="90"/>
+        <source>Merging features of '{0}' into one.</source>
+        <translation>Слияние объектов слоя «{0}» в один.</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="91"/>
         <source>Merging {0} features of '{1}' into one.</source>
         <translation>Слияние {0} объектов слоя «{1}» в один.</translation>
     </message>
@@ -2173,6 +2193,11 @@
         <translation>Двигать карту к изменениям</translation>
     </message>
     <message>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="102"/>
+        <source>Moving features of '{0}'.</source>
+        <translation>Перемещение объектов слоя «{0}».</translation>
+    </message>
+    <message>
         <location filename="ai_agent/qgis_tools/project/zoom_to_area.py" line="71"/>
         <source>Moving the map to {0}, {1}.</source>
         <translation>Перемещаю карту в точку {0}, {1}.</translation>
@@ -2188,7 +2213,7 @@
         <translation>Перемещаю вид карты.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="100"/>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="104"/>
         <source>Moving {0} feature(s) of '{1}'.</source>
         <translation>Перемещение {0} объект(ов) слоя «{1}».</translation>
     </message>
@@ -2249,7 +2274,7 @@
         <translation>Новый разговор</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="112"/>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="116"/>
         <source>New geometry: {0}</source>
         <translation>Новая геометрия: {0}</translation>
     </message>
@@ -2264,7 +2289,7 @@
         <translation>Новые слои: {0}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="114"/>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="118"/>
         <source>New position: {0}</source>
         <translation>Новое место: {0}</translation>
     </message>
@@ -2491,11 +2516,6 @@
         <location filename="ai_agent/ui/skill_summaries.py" line="12"/>
         <source>OpenStreetMap features through Overpass, as new layers</source>
         <translation>Объекты OpenStreetMap через Overpass — новыми слоями</translation>
-    </message>
-    <message>
-        <location filename="ai_agent/qgis_tools/three_d/open_3d_view.py" line="33"/>
-        <source>Opening a 3D view '{0}'.</source>
-        <translation>Открываю 3D-вид «{0}».</translation>
     </message>
     <message>
         <location filename="ai_agent/ui/plan.py" line="44"/>
@@ -2744,6 +2764,11 @@
         <location filename="ai_agent/ui/settings_advanced.py" line="88"/>
         <source>Raise it for long Processing algorithms.</source>
         <translation>Для долгих алгоритмов Processing увеличьте.</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/three_d/set_3d_height.py" line="62"/>
+        <source>Raising '{0}' in 3D: {1} m.</source>
+        <translation>Высота «{0}» в 3D: {1} м.</translation>
     </message>
     <message>
         <location filename="ai_agent/ui/personalisation_settings.py" line="76"/>
@@ -3011,7 +3036,12 @@
         <translation>Сбросить…</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="100"/>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="102"/>
+        <source>Reshaping features of '{0}'.</source>
+        <translation>Изменение формы объектов слоя «{0}».</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="104"/>
         <source>Reshaping {0} feature(s) of '{1}'.</source>
         <translation>Изменение формы {0} объект(ов) слоя «{1}».</translation>
     </message>
@@ -3322,7 +3352,7 @@
         <translation>Shift+Tab — следующий режим</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="117"/>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="121"/>
         <source>Shift: {0} m north, {1} m east</source>
         <translation>Сдвиг: {0} м на север, {1} м на восток</translation>
     </message>

@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -8,6 +9,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from checks import matches  # noqa: E402
 
 FIRST_LINES = 6
+# The plugin's own line after a batch it checked by reading, in the language of QGIS.
+PLUGIN_ANSWER = "Done: "
+# Layer and field names stay Latin in a Russian answer.
+MIN_CYRILLIC_SHARE = 0.3
+# A model that slips often says it all again in Russian below.
+ANSWER_START = 200
 # Kinds from ai_agent/core/llm/failure_kinds.py; any other, such as a refused request, counts against the plugin.
 UNREACHED_KINDS = frozenset({"connection", "timeout", "auth", "quota", "busy", "not_found", "setup"})
 
@@ -20,6 +27,9 @@ def outcome(output: Any, context: dict[str, Any]) -> dict[str, Any]:
     result = _parsed(output)
     expect = (context.get("vars") or {}).get("expect") or {}
     problems = problems_in(result, expect)
+    asked = (context.get("vars") or {}).get("then") or (context.get("vars") or {}).get("request") or ""
+    if in_another_language(str(asked), str(result.get("answer") or "")):
+        problems.append(f"a Russian request was answered in another language: {_short(result['answer'])}")
     usage = result.get("usage") or {}
     spent = f"{result.get('seconds', 0)} s, {usage.get('requests', 0)} requests"
     calls = ", ".join(call.get("name", "?") for call in result.get("calls") or []) or "no tool"
@@ -29,6 +39,14 @@ def outcome(output: Any, context: dict[str, Any]) -> dict[str, Any]:
         "reason": ("ok" if not problems else "; ".join(problems)) + f" ({spent}; ran {calls})",
         "namedScores": {"requests": float(usage.get("requests", 0)), "seconds": float(result.get("seconds", 0))},
     }
+
+
+def in_another_language(asked: str, answer: str) -> bool:
+    if not re.search("[а-яё]", asked, re.IGNORECASE) or answer.startswith(PLUGIN_ANSWER):
+        return False
+    letters = re.findall("[a-zа-яё]", answer[:ANSWER_START], re.IGNORECASE)
+    cyrillic = [letter for letter in letters if not letter.isascii()]
+    return bool(letters) and len(cyrillic) < MIN_CYRILLIC_SHARE * len(letters)
 
 
 def problems_in(result: dict[str, Any], expect: dict[str, Any]) -> list[str]:

@@ -78,7 +78,8 @@ def _run_size(symbol: QgsSymbol, layer: Any, properties: dict[str, Any], landed:
     kind = QgsSizeScaleTransformer.ScaleType.Linear if line else QgsSizeScaleTransformer.ScaleType.Area
     sizes = _sizes(properties, LINE_WIDTHS if line else POINT_SIZES)
     grown.setTransformer(QgsSizeScaleTransformer(kind, *values, *sizes))
-    set_size(grown)
+    # A legend draws the symbol without a feature: the plain transformer gives it size 0, an empty space.
+    set_size(QgsProperty.fromExpression(f"if(@id IS NULL, {sum(sizes) / 2:g}, {grown.asExpression()})"))
     landed.update(key for key in (SIZE_FIELD, SIZE_MIN, SIZE_MAX) if key in properties)
 
 

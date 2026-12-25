@@ -78,7 +78,7 @@ class QueryLayerTool(BaseTool):
             "name": "fields",
             "type": "array",
             "items": {"type": "string"},
-            "description": "Which fields to show for the features. All of them by default.",
+            "description": "Fields to show (default: all), also $x, $y, $area, $length",
             "required": False,
         },
         {

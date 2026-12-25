@@ -673,6 +673,18 @@ class AgentOutcomeTest(unittest.TestCase):
         self.assertTrue(graded["pass"], graded["reason"])
         self.assertIn("12.5 s, 2 requests", graded["reason"])
 
+    def test_a_russian_request_is_answered_in_russian(self):
+        english = "All steps succeeded.\n\nГотово."
+        for asked, answer, slipped in (
+            ("Покрась школы", english, True),
+            ("Покрась школы", "Готово: слой schools, поле kind.", False),
+            ("Покрась школы", "Done: 1 step applied.", False),
+            ("Colour the schools", english, False),
+        ):
+            with self.subTest(asked=asked, answer=answer):
+                graded = outcome.outcome(json.dumps(run_result(answer=answer)), {"vars": {"request": asked}})
+                self.assertEqual("answered in another language" in graded["reason"], slipped)
+
     def test_a_wrong_layer_state_reads_as_a_comparison(self):
         problems = outcome.problems_in(run_result(), {"layers": {"districts": {"classes": 7}}})
         self.assertEqual(problems, ['districts is {"classes": 5}, expected {"classes": 7}'])

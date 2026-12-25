@@ -19,6 +19,7 @@ MAX_SCAN = 50000
 DEFAULT_ROW_LIMIT = 20
 MAX_ROW_LIMIT = 200
 MAX_GROUPS = 50
+MEASURES = frozenset({"$x", "$y", "$area", "$length", "$perimeter", "$id"})
 # Not native: concatenate (item cap) and count_distinct (QGIS counts NULL as a distinct value).
 NATIVE_AGGREGATES = {
     "sum": "Sum",
@@ -185,7 +186,9 @@ def run_rows(layer, request, context, params) -> dict[str, Any]:
     order_text = field_as_expression(order_text, layer)
     order_expression = prepared(order_text, "order_by", context, layer) if order_text else None
     limit = clamp_limit(params.get("limit"), DEFAULT_ROW_LIMIT, MAX_ROW_LIMIT)
-    slots = _field_slots(layer, wanted_fields(layer, params.get("fields")))
+    named, measures = _measures(params.get("fields"))
+    slots = _field_slots(layer, wanted_fields(layer, named)) if named or not measures else []
+    measured = {text: prepared(text, "fields", context, layer) for text in measures}
     provider_ordered = _bound_request(request, order_text, ascending, limit, slots, layer)
     bounded = not order_text or provider_ordered
 
@@ -194,7 +197,9 @@ def run_rows(layer, request, context, params) -> dict[str, Any]:
         if len(collected) >= MAX_SCAN:
             raise ValueError(SCAN_LIMIT_MESSAGE.format(limit=MAX_SCAN))
         key = evaluate(order_expression, context, feature) if order_expression and not provider_ordered else None
-        collected.append((key, _attributes(feature, slots)))
+        row = _attributes(feature, slots)
+        row.update({text: evaluate(expression, context, feature) for text, expression in measured.items()})
+        collected.append((key, row))
 
     if order_expression is not None and not provider_ordered:
         collected = _ordered(collected, ascending)
@@ -211,6 +216,13 @@ def run_rows(layer, request, context, params) -> dict[str, Any]:
     if order_text:
         info["order_by"] = f"{order_text} {'ASC' if ascending else 'DESC'}"
     return info
+
+
+def _measures(raw: Any) -> tuple[Any, list[str]]:
+    if not isinstance(raw, list):
+        return raw, []
+    measures = [str(name).strip() for name in raw if str(name).strip() in MEASURES]
+    return [name for name in raw if str(name).strip() not in MEASURES], measures
 
 
 def _ordered(collected: list[tuple[Any, dict[str, Any]]], ascending: bool) -> list[tuple[Any, dict[str, Any]]]:

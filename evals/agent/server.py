@@ -44,6 +44,10 @@ TASKS: "queue.Queue[Task]" = queue.Queue()
 READY = threading.Event()
 
 
+def _ignore(*_args: Any) -> None:
+    return None
+
+
 class Task:
     def __init__(self, body: dict[str, Any]):
         self.body = body
@@ -102,6 +106,7 @@ class Runner:
         import fixture
         import services
         import state
+        import view3d
 
         from ai_agent.core import settings
         from ai_agent.core.agent.request import build_overrides
@@ -109,6 +114,7 @@ class Runner:
         from ai_agent.plugin import QgisAiAgentPlugin
 
         self.harness, self.fixture, self.state, self.settings = e2e_harness, fixture, state, settings
+        self.view3d = view3d
         self.services = services
         self.build_overrides, self.probe_images = build_overrides, sees_images
         self.sees_images: bool | None = None
@@ -205,8 +211,7 @@ class Runner:
         interface.window.resize(self.harness.WINDOW_WIDTH, self.harness.WINDOW_HEIGHT)
         self._add_canvas(interface)
         interface.window.show()
-        # Offscreen there is no OpenGL: the call is what a task checks.
-        interface.createNewMapCanvas3D = lambda name: None
+        self.view3d.give_3d_views(interface)
         self.interface = interface
         qgis.utils.iface = interface
         plugin = self.plugin_class(interface)
@@ -220,6 +225,9 @@ class Runner:
     def _add_canvas(interface: Any) -> None:
         project = QgsProject.instance()
         canvas = QgsMapCanvas()
+        # Made in Python, it can lock against the model's thread when Qt drops one of its connections.
+        canvas.destroyed.connect(_ignore)
+        canvas.destroyed.disconnect(_ignore)
         # A window that settles late resizes the map, and with it the scale a task has just set.
         canvas.setFixedSize(*CANVAS_SIZE)
         canvas.setDestinationCrs(project.crs())
