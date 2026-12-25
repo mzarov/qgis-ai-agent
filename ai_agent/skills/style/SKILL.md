@@ -85,8 +85,6 @@ Pick the one tool that matches the question rather than stacking calls on the sa
 | labels only closer than 1:25000 | `set_labels` with `min_scale: 25000` |
 | the layer only closer than that | `configure_layer` (`project` skill) with `min_scale` |
 
-Check a scale limit by reading it back, not by zooming the map.
-
 `set_labels`, `set_opacity` and `set_blend_mode` are additive — they leave the
 renderer alone, and `set_clusters` keeps it for the points outside clusters.
 The others overwrite it, so `set_categories` after `set_symbol` on one layer
