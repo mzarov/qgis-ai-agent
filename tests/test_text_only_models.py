@@ -171,7 +171,8 @@ class VerificationPromptVariantTest(unittest.TestCase):
             prompt = build_verification_prompt([], images=images)
             with self.subTest(images=images):
                 self.assertNotIn("  ", prompt)
-                self.assertIn(" Reply with a short verdict", prompt)
+                self.assertIn(" If a step failed", prompt)
+                self.assertGreater(prompt.index("Your reply is all"), prompt.index("queue nothing"))
 
 
 class PlanVerificationTest(unittest.TestCase):
