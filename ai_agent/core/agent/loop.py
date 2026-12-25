@@ -5,7 +5,7 @@ from qgis.PyQt.QtCore import QObject, pyqtSignal
 
 from ai_agent.config import limits
 from ai_agent.core.agent import notices
-from ai_agent.core.agent.announcements import announces_a_step, is_short_statement
+from ai_agent.core.agent.announcements import announces_a_step, is_short_statement, promises_apply
 from ai_agent.core.agent.auto_apply import applies_itself
 from ai_agent.core.agent.batch import WriteBatch
 from ai_agent.core.agent.batch_apply import BatchApplyMixin
@@ -20,6 +20,7 @@ from ai_agent.core.agent.request import build_overrides, build_step_request
 from ai_agent.core.agent.request_language import written_in
 from ai_agent.core.agent.run_journal import RunJournal
 from ai_agent.core.agent.skills import extend_loaded
+from ai_agent.core.agent.task_layers import TaskLayers
 from ai_agent.core.agent.transcript import ToolResult, Transcript
 from ai_agent.core.agent.turn_thread import TurnCallbacks, TurnThreadOwner
 from ai_agent.core.llm.failure_kinds import OTHER, turn_failure
@@ -79,6 +80,7 @@ class AgentLoop(BatchApplyMixin, DispatchMixin, QObject):  # type: ignore[misc]
         self._only_skills_loaded = False
         self._aborted = False
         self._is_verification = False
+        self._task_layers = TaskLayers()
         self._budget = TokenBudget()
         self._request_estimate = 0
         self._interjected = 0
@@ -169,6 +171,7 @@ class AgentLoop(BatchApplyMixin, DispatchMixin, QObject):  # type: ignore[misc]
         if not verification:
             # The check of this request is prompted by the plugin, in English.
             self._language = written_in(prompt)
+            self._task_layers.begin()
         self._verification_round = verification_round
         self._budget.reset(get_token_budget())
         self._max_steps = limits.max_steps()
@@ -395,7 +398,9 @@ class AgentLoop(BatchApplyMixin, DispatchMixin, QObject):  # type: ignore[misc]
         text = turn.text.strip()
         stops_after_loading = self._only_skills_loaded and is_short_statement(text)
         # In plan mode a reply that says what it would do is the answer.
-        announced = not self._planning and not self._tools_called and (stops_after_loading or announces_a_step(text))
+        announced = not self._planning and (
+            stops_after_loading or announces_a_step(text) if not self._tools_called else self._promises_apply(text)
+        )
         if self._nudged or not (truncated or not text or announced):
             return False
         self._nudged = True
@@ -416,6 +421,9 @@ class AgentLoop(BatchApplyMixin, DispatchMixin, QObject):  # type: ignore[misc]
         self._transcript.add_user(note)
         self._request_step()
         return True
+
+    def _promises_apply(self, text: str) -> bool:
+        return not self._is_verification and not self._batch and promises_apply(text)
 
     def _pause_for_question(self, generation: int | None = None) -> None:
         if not self._is_current(generation):
