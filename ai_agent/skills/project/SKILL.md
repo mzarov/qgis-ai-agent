@@ -1,7 +1,7 @@
 ---
 name: project
-description: The workspace — see what a folder or a file holds, add layers from files, basemaps, WMS/WFS or PostGIS; remove, rename, hide, group, reorder; project CRS; export a layer to a file; save; undo the last apply; remember notes about the project; bookmarks and map themes.
-tools: [zoom_to_layer, zoom_to_area, list_files, add_layer, add_basemap, add_service_layer, list_db_connections, list_db_tables, add_db_layer, remove_layer, reorder_layers, configure_layer, configure_project, save_project, export_layer, undo_last_apply, list_views, remember, list_notes, forget, save_bookmark, save_map_theme]
+description: The workspace — see what a folder or a file holds, add layers from files, basemaps, WMS/WFS or PostGIS; remove, rename, hide, filter, copy, group, reorder, repoint to a moved file; map scale; project CRS; export a layer to a file or to Excel, the map to a picture; save; undo the last apply; remember notes about the project; bookmarks and map themes.
+tools: [zoom_to_layer, zoom_to_area, list_files, add_layer, add_basemap, add_service_layer, list_db_connections, list_db_tables, add_db_layer, remove_layer, reorder_layers, configure_layer, duplicate_layer, configure_project, save_project, export_layer, save_map_image, undo_last_apply, list_views, remember, list_notes, forget, save_bookmark, save_map_theme]
 ---
 
 # The project as a workspace
@@ -21,11 +21,16 @@ saved.
 | "load a table from the database", "from PostGIS" | `list_db_connections` → `list_db_tables` → `add_db_layer` |
 | "drop a layer", "remove the spare one" | `remove_layer` |
 | "rename", "hide", "into a group", "move to the top" | `configure_layer` |
+| "show only the large schools", "hide the rest", "show all again" | `configure_layer` with `filter` |
+| "the file moved", "the layer is broken, the data is now in …" | `configure_layer` with `source` |
+| "make a copy of the layer" | `duplicate_layer` |
 | "change the project CRS", "name the project" | `configure_project` |
 | "show me the layer", "zoom to the roads", "show the Sokol district" from a layer | `zoom_to_layer`, with `filter` for some of its features |
 | "zoom to Rotterdam", "show the Netherlands", coordinates | `zoom_to_area` — a `bbox` from geocode, well-known bounds for a country, or `lon`/`lat` with a `scale`; never `run_python` to move the map |
+| "set the scale to 1:25000" | `zoom_to_area` with `scale` alone |
 | "save the project" | `save_project` |
-| "save this layer to a file", "export to GeoJSON" | `export_layer` |
+| "save this layer to a file", "export to GeoJSON", "the table in Excel" | `export_layer` |
+| "save the map as a picture" | `save_map_image` |
 
 ## Basemaps
 
@@ -49,14 +54,19 @@ the layer at the bottom.
 
 ## Getting data out
 
-`export_layer` writes a vector layer to disk: GeoPackage, GeoJSON, Shapefile
-or CSV, picked from the path extension. Two options matter — `selected_only`
-turns "export what I picked" into one call, and `crs` reprojects on the way
-out, which is what "give me this in WGS84" means.
+`export_layer` writes a vector layer to disk: GeoPackage, GeoJSON, Shapefile,
+CSV or Excel (`.xlsx`, attributes only), picked from the path extension. Two
+options matter — `selected_only` turns "export what I picked" into one call, and
+`crs` reprojects on the way out, which is what "give me this in WGS84" means.
 
 Saving the project and exporting a layer are different requests: the first
 keeps the workspace, the second hands someone a file. Do not substitute one
 for the other.
+
+A filtered layer exports only the features it shows.
+
+`save_map_image` writes the map as it is on screen, without a title or a legend.
+A sheet with those is the `layout` skill.
 
 ## Undo
 
@@ -139,8 +149,8 @@ explicit `name`, otherwise the tool refuses before anything is queued.
 ## Arranging layers
 
 `configure_layer` takes one `properties` bag: `name`, `visible`, `group`,
-`position`. Set them all in one call rather than queueing the tool repeatedly for
-one layer.
+`position`, `filter`, `source`. Set them all in one call rather than queueing the
+tool repeatedly for one layer.
 
 For the whole panel use `reorder_layers`: name the layers top to bottom in one
 call — points first, then lines, then polygons, basemap last — and the tool does
@@ -154,6 +164,15 @@ position than the roads.
 
 `group` moves the layer into a named group, creating it if it does not exist.
 An empty string moves the layer back to the root.
+
+## Showing only part of a layer
+
+`filter` hides every feature that does not match: on the map, in the table and for
+every tool, Processing included. The data stays in the source, so prefer it to a
+filtered copy when the user wants to *see* part of a layer. Check the values with
+`get_field_values` first. Before counting over a whole layer, look at its
+`subset_filter`. To show two parts in different ways, `duplicate_layer` and filter
+each.
 
 ## Changing the project CRS
 

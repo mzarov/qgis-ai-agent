@@ -1,6 +1,6 @@
 ---
 name: python
-description: Run a PyQGIS snippet — the escape hatch to the whole QGIS API for what no tool covers (blend modes, 3D scene settings, exotic properties). Load this only after checking that a real tool cannot do the job.
+description: Run a PyQGIS snippet — the escape hatch to the whole QGIS API for what no tool covers (map rotation, 3D scene settings, exotic properties). Load this only after checking that a real tool cannot do the job.
 tools: [run_python]
 ---
 
@@ -19,7 +19,7 @@ and the user has to read code instead of a sentence.
 
 Reach for `run_python` when:
 
-- the request needs a QGIS property no tool exposes (blend modes, custom
+- the request needs a QGIS property no tool exposes (map rotation, custom
   renderer internals, provider-specific settings);
 - a Processing algorithm needs wiring the `run_processing` schema cannot
   express;

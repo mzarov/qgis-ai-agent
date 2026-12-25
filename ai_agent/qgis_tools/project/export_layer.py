@@ -38,12 +38,17 @@ FORMATS = {
     ".geojson": "GeoJSON",
     ".shp": "ESRI Shapefile",
     ".csv": "CSV",
+    ".xlsx": "XLSX",
 }
 CSV_SUFFIX = ".csv"
 GPKG = "GPKG"
 SHAPEFILE = "ESRI Shapefile"
 # Without it the CSV driver silently drops the geometry.
 CSV_GEOMETRY_OPTIONS = ["GEOMETRY=AS_WKT"]
+EXCEL = "XLSX"
+EXCEL_NOTE = "An Excel file holds the attribute table only, without the geometry."
+# Without it a table of text columns reads its own header as a record.
+EXCEL_HEADER = "|option:HEADERS=FORCE"
 CSV_NOTE = "The geometry is stored as WKT text in a column named WKT."
 TABLE_AS_SHAPEFILE = (
     "Layer '{name}' has no geometry, so a shapefile of it would be a lone .dbf with no .shp. "
@@ -54,8 +59,8 @@ TABLE_AS_SHAPEFILE = (
 class ExportLayerTool(BaseTool):
     name = "export_layer"
     description = (
-        "Save a vector layer to a file on disk — GeoPackage, GeoJSON, Shapefile "
-        "or CSV, chosen by the path extension. Optionally only the selected "
+        "Save a vector layer to a file on disk — GeoPackage, GeoJSON, Shapefile, "
+        "CSV or Excel, chosen by the path extension. Optionally only the selected "
         "features, and optionally reprojected."
     )
     skill = "project"
@@ -169,6 +174,8 @@ class ExportLayerTool(BaseTool):
             result["table"] = str(error[3]) if isinstance(error, tuple) and len(error) > 3 else layer.name()
         if spatial_csv:
             result["note"] = CSV_NOTE
+        if options.driverName == EXCEL and is_spatial(layer):
+            result["note"] = EXCEL_NOTE
         if options.driverName == SHAPEFILE:
             result.update(field_changes(layer, path))
         return result
@@ -182,7 +189,10 @@ class ExportLayerTool(BaseTool):
         if expected is None or payload.get("renamed_fields") or payload.get("retyped_fields"):
             return None
         table = str(payload.get("table") or "")
-        written = QgsVectorLayer(f"{path}|layername={table}" if table else path, "export check", "ogr")
+        target = f"{path}|layername={table}" if table else path
+        if payload.get("format") == EXCEL:
+            target += EXCEL_HEADER
+        written = QgsVectorLayer(target, "export check", "ogr")
         return bool(written.isValid()) and written.featureCount() == expected
 
 

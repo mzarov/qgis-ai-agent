@@ -41,7 +41,7 @@ from qgis.core import (
 )
 from qgis.gui import QgsGui
 from qgis.PyQt.QtCore import QCoreApplication, QDate, QDateTime, QEvent, QEventLoop, QMetaType, QSize, QTime, QTimer
-from qgis.PyQt.QtGui import QColor
+from qgis.PyQt.QtGui import QColor, QImage, QPainter
 from qgis.PyQt.QtWidgets import QMainWindow
 
 from ai_agent.core.agent.auto_apply import applies_itself
@@ -2043,6 +2043,163 @@ class GisWorkflowsTest(unittest.TestCase):
         self.assertEqual([result.payload["id"] for result in results], ["label-1", "label-2"])
         layout = self.project.layoutManager().layoutByName("Sheet")
         self.assertEqual(layout.itemById("label-2").text(), "Subtitle")
+
+    def _numbered(self, name, count, table=None, kind="Point"):
+        layer = QgsVectorLayer(f"{kind}?crs=EPSG:3857&field=name:string&field=places:integer", name, "memory")
+        shapes = {"Point": "POINT ({0} 0)", "LineString": "LINESTRING ({0} 0, {0} 9)"}
+        features = []
+        for index in range(count):
+            feature = QgsFeature(layer.fields())
+            feature.setGeometry(QgsGeometry.fromWkt(shapes[kind].format(index)))
+            feature.setAttributes([f"school {index}", index * 100])
+            features.append(feature)
+        layer.dataProvider().addFeatures(features)
+        path = str(self.root / f"{name}.gpkg")
+        options = QgsVectorFileWriter.SaveVectorOptions()
+        options.driverName, options.layerName = "GPKG", table or name
+        QgsVectorFileWriter.writeAsVectorFormatV3(layer, path, self.project.transformContext(), options)
+        return path
+
+    def _schools(self):
+        layer = QgsVectorLayer(self._numbered("schools", 5), "schools", "ogr")
+        self.project.addMapLayer(layer)
+        return layer
+
+    def _refusal(self, tool_name, **arguments):
+        with self.assertRaises(ValueError) as caught:
+            get_tool_by_name(tool_name).prepare(arguments)
+        return str(caught.exception)
+
+    def test_a_filter_shows_part_of_a_layer_and_comes_off(self):
+        layer = self._schools()
+        queued, payload = self._run("configure_layer", layer_name="schools", properties={"filter": '"places" > 200'})
+        self.assertEqual((payload["feature_count"], layer.featureCount()), (2, 2))
+        tool = get_tool_by_name("configure_layer")
+        self.assertTrue(tool.confirm_applied(queued.arguments, payload))
+        _, payload = self._run("configure_layer", layer_name="schools", properties={"filter": ""})
+        self.assertEqual((payload["feature_count"], layer.subsetString()), (5, ""))
+        self.assertFalse(tool.confirm_applied(queued.arguments, payload))
+
+    def test_a_filter_the_source_cannot_run_is_refused_and_leaves_the_layer_alone(self):
+        layer = self._schools()
+        layer.setSubsetString('"places" > 0')
+        self.assertEqual(layer.featureCount(), 4)
+        for text, reason in (
+            ('"place" > 200', "Similar fields: places"),
+            ('"places" > 9000', "No feature"),
+            ("regexp_match(\"name\", '1')", "did not understand"),
+            ('"places" >', "Could not parse"),
+        ):
+            with self.subTest(text=text):
+                self.assertIn(
+                    reason, self._refusal("configure_layer", layer_name="schools", properties={"filter": text})
+                )
+        self.assertEqual((layer.subsetString(), layer.featureCount()), ('"places" > 0', 4))
+        layer.setSubsetString("")
+        layer.startEditing()
+        try:
+            refused = self._refusal("configure_layer", layer_name="schools", properties={"filter": '"places" > 0'})
+        finally:
+            layer.rollBack()
+        self.assertIn("editing mode", refused)
+
+    def test_a_layer_moves_to_a_new_file_with_its_style_and_filter(self):
+        layer = self._schools()
+        layer.renderer().symbol().setColor(QColor("#123456"))
+        layer.setSubsetString('"places" > 200')
+        moved = self._numbered("moved", 8, table="other")
+        queued, payload = self._run("configure_layer", layer_name="schools", properties={"source": moved})
+        self.assertEqual((payload["feature_count"], layer.name()), (5, "schools"))
+        self.assertEqual(layer.renderer().symbol().color().name(), "#123456")
+        self.assertIn("moved.gpkg", layer.source())
+        tool = get_tool_by_name("configure_layer")
+        self.assertTrue(tool.confirm_applied(queued.arguments, payload))
+        lines = self._numbered("lines", 2, kind="LineString")
+        for source, reason in ((lines, "add it as a new layer"), (str(self.root / "none.gpkg"), "There is no file")):
+            self.assertIn(reason, self._refusal("configure_layer", layer_name="schools", properties={"source": source}))
+        self.assertIn(
+            "not from a file", self._refusal("configure_layer", layer_name="points", properties={"source": moved})
+        )
+
+    def test_a_broken_layer_is_repaired_and_filtered_in_one_call(self):
+        layer = self._schools()
+        layer.setDataSource(str(self.root / "lost" / "schools.gpkg"), "schools", "ogr")
+        self.assertFalse(layer.isValid())
+        properties = {"source": self._numbered("found", 5, table="schools"), "filter": '"places" > 200'}
+        _, payload = self._run("configure_layer", layer_name="schools", properties=properties)
+        self.assertTrue(layer.isValid())
+        self.assertEqual(payload["feature_count"], 2)
+
+    def test_a_raster_moves_to_a_new_file_too(self):
+        from osgeo import gdal
+
+        paths = [str(self.root / name) for name in ("old.tif", "new.tif")]
+        for path in paths:
+            gdal.GetDriverByName("GTiff").Create(path, 4, 4, 1).SetGeoTransform([0, 1, 0, 4, 0, -1])
+        layer = QgsRasterLayer(paths[0], "dem", "gdal")
+        self.project.addMapLayer(layer)
+        queued, payload = self._run("configure_layer", layer_name="dem", properties={"source": paths[1]})
+        self.assertNotIn("feature_count", payload)
+        self.assertIn("new.tif", layer.source())
+        self.assertTrue(get_tool_by_name("configure_layer").confirm_applied(queued.arguments, payload))
+        self.assertIn(
+            "cannot be filtered", self._refusal("configure_layer", layer_name="dem", properties={"filter": "1 = 1"})
+        )
+
+    def test_a_copy_of_a_layer_keeps_its_look_and_lives_apart(self):
+        layer = self._schools()
+        layer.renderer().symbol().setColor(QColor("#123456"))
+        self.project.layerTreeRoot().findLayer(layer.id()).setItemVisibilityChecked(False)
+        queued, payload = self._run("duplicate_layer", layer_name="schools")
+        copy = self.project.mapLayer(payload["layer_id"])
+        self.assertEqual((copy.name(), payload["copy_of"]), ("schools 2", "schools"))
+        self.assertIn("same data", payload["note"])
+        self.assertEqual(copy.renderer().symbol().color().name(), "#123456")
+        order = [node.layerId() for node in self.project.layerTreeRoot().children()]
+        self.assertEqual(order.index(copy.id()) + 1, order.index(layer.id()))
+        self.assertFalse(self.project.layerTreeRoot().findLayer(copy.id()).itemVisibilityChecked())
+        self.assertTrue(get_tool_by_name("duplicate_layer").confirm_applied(queued.arguments, payload))
+        self._run("configure_layer", layer_name="schools 2", properties={"filter": '"places" > 200'})
+        self.assertEqual((copy.featureCount(), layer.featureCount()), (2, 5))
+        self.assertIn(
+            "already in the project", self._refusal("duplicate_layer", layer_name="schools", new_name="points")
+        )
+
+    def test_an_excel_table_reads_back_with_every_record(self):
+        self._schools()
+        path = str(self.root / "schools.xlsx")
+        queued, payload = self._run("export_layer", layer_name="schools", path=path)
+        self.assertIn("without the geometry", payload["note"])
+        self.assertTrue(get_tool_by_name("export_layer").confirm_applied(queued.arguments, payload))
+
+    def test_the_map_is_saved_as_a_picture_and_never_over_a_file(self):
+        from types import SimpleNamespace
+
+        from qgis.gui import QgsMapCanvas
+
+        canvas = QgsMapCanvas()
+        self.addCleanup(canvas.deleteLater)
+        canvas.setDestinationCrs(QgsCoordinateReferenceSystem("EPSG:3857"))
+        canvas.resize(400, 300)
+        canvas.setLayers([self.layer])
+        canvas.zoomToFullExtent()
+        path = str(self.root / "map.png")
+        with patch("qgis.utils.iface", SimpleNamespace(mapCanvas=lambda: canvas)):
+            queued, payload = self._run("save_map_image", path=path, width=800)
+            self.assertIn("already exists", self._refusal("save_map_image", path=path))
+        self.assertEqual(payload["width"], 800)
+        self.assertAlmostEqual(payload["height"], 600, delta=5)
+        self.assertEqual(QImage(path).width(), 800)
+        self.assertTrue(get_tool_by_name("save_map_image").confirm_applied(queued.arguments, payload))
+
+    def test_every_blend_mode_is_one_qgis_has(self):
+        tool = get_tool_by_name("set_blend_mode")
+        for mode in tool.params_schema[1]["enum"]:
+            queued, payload = self._run("set_blend_mode", layer_name="points", mode=mode)
+            self.assertTrue(tool.confirm_applied(queued.arguments, payload), mode)
+        self.assertEqual(self.layer.blendMode(), QPainter.CompositionMode.CompositionMode_Exclusion)
+        described = get_tool_by_name("describe_style").execute({"layer_name": "points"})
+        self.assertEqual(described["blend_mode"], "subtract")
 
 
 class _Interface:

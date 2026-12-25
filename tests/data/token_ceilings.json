@@ -17,8 +17,8 @@
     }
   },
   "scripted": {
-    "system_chars": 28900,
-    "tools_chars": 27100,
-    "base_chars": 27800
+    "system_chars": 29200,
+    "tools_chars": 30000,
+    "base_chars": 28000
   }
 }

@@ -9,14 +9,15 @@ from ai_agent.qgis_tools.common.layers import WGS84
 DEFAULT_SCALE = 50000
 MIN_SCALE = 100
 MAX_SCALE = 500_000_000
-NEEDS_AREA = 'Give bbox as "west,south,east,north" in degrees, or lon and lat of a point.'
+NEEDS_AREA = 'Give bbox as "west,south,east,north" in degrees, lon and lat of a point, or scale alone.'
 
 
 class ZoomToAreaTool(BaseTool):
     name = "zoom_to_area"
     description = (
         "Move the map view to a place: a bounding box in degrees (as geocode returns it), or a point with an "
-        "optional scale. Changes the view only, touches neither the project nor the data."
+        "optional scale. With scale alone the map keeps its centre. "
+        "Changes the view only, touches neither the project nor the data."
     )
     skill = "project"
     safety = SAFETY_READ
@@ -27,7 +28,7 @@ class ZoomToAreaTool(BaseTool):
         "bbox or lon/lat, not both",
         "coordinates in degrees (EPSG:4326); for a named place geocode first or use well-known bounds",
     ]
-    examples = ["Zoom to Rotterdam", "Show the Netherlands", "Go to 52.37, 4.89 at 1:10000"]
+    examples = ["Zoom to Rotterdam", "Show the Netherlands", "Go to 52.37, 4.89 at 1:10000", "Set the scale to 1:50000"]
     params_schema = [
         {
             "name": "bbox",
@@ -40,7 +41,7 @@ class ZoomToAreaTool(BaseTool):
         {
             "name": "scale",
             "type": "number",
-            "description": f"Map scale denominator for a point, default {DEFAULT_SCALE}",
+            "description": f"Map scale denominator, 50000 for 1:50000; default {DEFAULT_SCALE} for a point",
             "required": False,
         },
         {"name": "place", "type": "string", "description": "Name of the place, for the user", "required": False},
@@ -56,6 +57,8 @@ class ZoomToAreaTool(BaseTool):
         elif has_point:
             lon, lat = _number(params.get("lon"), "lon", 180), _number(params.get("lat"), "lat", 90)
             prepared.update(lon=lon, lat=lat, scale=_scale(params.get("scale")))
+        elif params.get("scale") not in (None, ""):
+            prepared["scale"] = _scale(params.get("scale"))
         else:
             raise ValueError(NEEDS_AREA)
         return prepared
@@ -66,6 +69,8 @@ class ZoomToAreaTool(BaseTool):
             return tr("Moving the map to {0}.").format(place)
         if params.get("lon") is not None and params.get("lat") is not None:
             return tr("Moving the map to {0}, {1}.").format(params.get("lat"), params.get("lon"))
+        if params.get("scale") and not params.get("bbox"):
+            return tr("Setting the map scale to 1:{0}.").format(str(params["scale"]).removesuffix(".0"))
         return tr("Moving the map view.")
 
     def execute(self, params: dict[str, Any]) -> dict[str, Any]:
@@ -85,7 +90,8 @@ class ZoomToAreaTool(BaseTool):
             west, south, east, north = parse_bbox(prepared["bbox"])
             canvas.setExtent(to_map.transformBoundingBox(QgsRectangle(west, south, east, north)))
         else:
-            canvas.setCenter(to_map.transform(QgsPointXY(prepared["lon"], prepared["lat"])))
+            if prepared.get("lon") is not None:
+                canvas.setCenter(to_map.transform(QgsPointXY(prepared["lon"], prepared["lat"])))
             canvas.zoomScale(prepared["scale"])
         canvas.refresh()
         return {"scale": round(canvas.scale()), "crs": canvas.mapSettings().destinationCrs().authid()}

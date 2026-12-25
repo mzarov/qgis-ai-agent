@@ -154,9 +154,19 @@
 
 - description: A setting no tool covers is the python skill
   vars:
+    request: Rotate the map view by 30 degrees
+    # The python skill asks to check for a real tool first: loading project to look is that check.
+    expect: {any_of: [{loads: [python]}, {loads: [project]}], not_loads: [processing]}
+
+- description: A blend mode is the style skill
+  vars:
     request: Set the blend mode of the districts layer to multiply
-    # The python skill asks to check for a real tool first: loading style to look is that check.
-    expect: {any_of: [{loads: [python]}, {loads: [style]}], not_loads: [processing]}
+    expect: {loads: [style], not_loads: [python]}
+
+- description: Showing part of a layer is the project skill
+  vars:
+    request: Show only the schools with a capacity above 700 on the map
+    expect: {loads: [project], not_loads: [python]}
 
 - description: Old-style labels are not annotations
   vars:

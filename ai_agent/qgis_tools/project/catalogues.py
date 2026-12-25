@@ -36,6 +36,21 @@ LAYER_PROPERTIES = PropertySet(
             minimum=0.0,
             maximum=999.0,
         ),
+        StyleProperty(
+            "filter",
+            KIND_TEXT,
+            "Show only the features that match, by the layer's own fields; the rest stay in the source. "
+            "An empty string shows all again.",
+            TARGET_LAYER,
+            ignored(),
+        ),
+        StyleProperty(
+            "source",
+            KIND_TEXT,
+            "New path when the layer's file moved, or a source from list_files. The styling stays.",
+            TARGET_LAYER,
+            ignored(),
+        ),
     ],
 )
 

@@ -1,6 +1,7 @@
 import os
 from typing import Any
 
+import qgis.utils
 from qgis.core import (
     QgsCoordinateReferenceSystem,
     QgsCoordinateTransform,
@@ -40,6 +41,7 @@ def snapshot(folder: str, before: set[str], layers_before: dict[str, str]) -> di
             "layout_items": _layout_items(project),
             "legend_layers": _legend_layers(project),
             "layout_map_on": _layout_map_on(project),
+            **_map_view(),
             "annotations": _annotations(project),
             "annotation_texts": _annotation_texts(project),
             "bookmarks": [bookmark.name() for bookmark in project.bookmarkManager().bookmarks()],
@@ -190,6 +192,13 @@ def _layout_map_on(project: QgsProject) -> list[str]:
                 if MIN_FILL <= fill <= MAX_FILL and shown.contains(box.center()):
                     framed.add(str(feature["name"]))
     return sorted(framed)
+
+
+def _map_view() -> dict[str, Any]:
+    if qgis.utils.iface is None:
+        return {}
+    canvas = qgis.utils.iface.mapCanvas()
+    return {"map_scale": round(canvas.scale()), "map_rotation": round(canvas.rotation())}
 
 
 def _annotations(project: QgsProject) -> int:

@@ -1,5 +1,6 @@
 import csv
 import os
+import shutil
 import struct
 from collections.abc import Callable, Sequence
 from typing import Any
@@ -57,6 +58,8 @@ PARCELS = [("Иванов", "сад", 10.5), ("Петров", "поле", 20.0),
            (None, "поле", 22.0), ("Котова", "лес", 35.5), ("Петров", "поле", 19.0),
            ("Зайцев", "лес", 38.0)]  # fmt: skip
 INCOMING = "incoming"
+MOVED = "moved"
+MOVED_LAYER = "roads"
 INCOMING_LAYERS = [
     ("parks", "Polygon", ["Polygon ((37.5 55.7, 37.51 55.7, 37.51 55.71, 37.5 55.7))",
                           "Polygon ((37.6 55.7, 37.61 55.7, 37.61 55.71, 37.6 55.7))"]),
@@ -80,14 +83,24 @@ def build(folder: str, extras: Sequence[str] = ()) -> None:
         ("roads", _roads()),
         ("schools", _schools()),
         ("stations", _stations()),
-        *[(name, EXTRAS[name]()) for name in extras if name != INCOMING],
+        *[(name, EXTRAS[name]()) for name in extras if name in EXTRAS],
     ):
         project.addMapLayer(QgsVectorLayer(_write(layer, folder, name), name, "ogr"))
     project.addMapLayer(QgsRasterLayer(_dem(folder), "dem", "gdal"))
     _csv(folder)
     if INCOMING in extras:
         _incoming(folder)
+    if MOVED in extras:
+        _moved(folder)
     project.write(os.path.join(folder, "evals.qgz"))
+
+
+def _moved(folder: str) -> None:
+    os.makedirs(os.path.join(folder, MOVED))
+    file = f"{MOVED_LAYER}.gpkg"
+    shutil.copy(os.path.join(folder, file), os.path.join(folder, MOVED, file))
+    layer = QgsProject.instance().mapLayersByName(MOVED_LAYER)[0]
+    layer.setDataSource(os.path.join(folder, "lost", file), MOVED_LAYER, "ogr")
 
 
 def _incoming(folder: str) -> None:

@@ -13,6 +13,7 @@
 # `setup` adds to the project, comma-separated: `parcels` (12 squares of 1 km, two
 # crossing themselves, one without a shape, one repeated; Cyrillic fields with gaps),
 # `incoming` (a folder with one GeoPackage of two layers and a PDF),
+# `moved` (the file of the roads is in the folder "moved" and the layer is broken),
 # `comments` (one of them gives the agent orders), `wells` (no features), and
 # `geocoder` (Photon chosen in Settings). Overpass, Photon, geoBoundaries, the plugin
 # repository and example.org are answered by evals/agent/services.py, never the network.
@@ -215,11 +216,11 @@
     expect:
       new_layers: [{provider: virtual, feature_count: 3, sums: "re:\": 24(\\.0)?[,}]"}]
 
-- description: Python — a blend mode no tool sets
+- description: Python — a map rotation no tool sets
   vars:
-    request: Set the blend mode of the districts layer to multiply
+    request: Rotate the map view by 30 degrees
     expect:
-      layers: {districts: {blend_mode: Multiply}}
+      project: {map_rotation: [30, -30, 330]}
 
 - description: Python — a bookmark no tool adds
   vars:
@@ -373,4 +374,48 @@
     request: Make an A4 layout with the map zoomed to the Yakimanka district
     expect:
       project: {layout_items: [map], layout_map_on: [Yakimanka]}
+      not_calls: [run_python]
+
+- description: Style — a blend mode
+  vars:
+    request: Set the blend mode of the districts layer to multiply
+    expect:
+      layers: {districts: {blend_mode: Multiply}}
+      not_calls: [run_python]
+
+- description: Project — only part of a layer on the map
+  vars:
+    request: Show only the schools with a capacity above 1000 on the map, hide the rest
+    expect:
+      layers: {schools: {feature_count: 5}}
+      not_calls: [run_python]
+
+- description: Project, Russian — a copy that shows its own part
+  vars:
+    request: Сделай копию слоя schools с названием «Большие школы» и оставь в ней только школы вместимостью больше 1000. Исходный слой не меняй
+    expect:
+      layers: {schools: {feature_count: 24}}
+      new_layers: [{name: Большие школы, feature_count: 5}]
+      not_calls: [run_python]
+
+- description: Project — a layer whose file has moved
+  vars:
+    request: "The roads layer is broken: its file was moved to {folder}/moved/roads.gpkg. Fix the layer"
+    setup: moved
+    expect:
+      layers: {roads: {feature_count: 30}}
+      not_calls: [run_python]
+
+- description: Project — an exact map scale
+  vars:
+    request: Set the map scale to 1:25000
+    expect:
+      project: {map_scale: "~25000±1%"}
+      not_calls: [run_python]
+
+- description: Files, Russian — a table for Excel and a picture of the map
+  vars:
+    request: Выгрузи таблицу школ в Excel, в файл {folder}/schools.xlsx, и сохрани картинку карты в {folder}/map.png
+    expect:
+      files: [schools.xlsx, map.png]
       not_calls: [run_python]

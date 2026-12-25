@@ -11,6 +11,7 @@ from ai_agent.qgis_tools.style.renderers import (
     describe_raster_renderer,
     describe_vector_renderer,
 )
+from ai_agent.qgis_tools.style.set_blend_mode import NORMAL, blend_mode
 
 
 class DescribeStyleTool(BaseTool):
@@ -49,6 +50,8 @@ class DescribeStyleTool(BaseTool):
             "kind": layer_kind(layer),
             "opacity": layer_opacity(layer),
         }
+        if blend_mode(layer) != NORMAL:
+            result["blend_mode"] = blend_mode(layer)
         if isinstance(layer, QgsVectorLayer):
             result["renderer"] = describe_vector_renderer(layer)
             result["labeling"] = describe_labeling(layer)

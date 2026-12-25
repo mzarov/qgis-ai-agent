@@ -1,5 +1,6 @@
 from ai_agent.qgis_tools.style.describe_options import DescribeStyleOptionsTool
 from ai_agent.qgis_tools.style.describe_style import DescribeStyleTool
+from ai_agent.qgis_tools.style.set_blend_mode import SetBlendModeTool
 from ai_agent.qgis_tools.style.set_categories import SetCategoriesTool
 from ai_agent.qgis_tools.style.set_graduated import SetGraduatedTool
 from ai_agent.qgis_tools.style.set_labels import SetLabelsTool
@@ -15,5 +16,6 @@ STYLE_TOOLS = [
     SetGraduatedTool(),
     SetLabelsTool(),
     SetOpacityTool(),
+    SetBlendModeTool(),
     SetRasterStyleTool(),
 ]
