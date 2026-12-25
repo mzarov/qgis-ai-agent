@@ -129,6 +129,18 @@ def layer_opacity(layer: QgsMapLayer) -> float | None:
         return None
 
 
+def scale_limits(minimum: float, maximum: float) -> dict[str, float]:
+    return {key: float(value) for key, value in (("min_scale", minimum), ("max_scale", maximum)) if value}
+
+
+def layer_scale_limits(layer: QgsMapLayer) -> dict[str, float]:
+    try:
+        limited = layer.hasScaleBasedVisibility() is True
+        return scale_limits(layer.minimumScale(), layer.maximumScale()) if limited else {}
+    except Exception:
+        return {}
+
+
 def describe_source(layer: QgsMapLayer) -> dict[str, Any]:
     info: dict[str, Any] = {
         "provider": provider_name(layer),
@@ -150,4 +162,7 @@ def describe_source(layer: QgsMapLayer) -> dict[str, Any]:
     opacity = layer_opacity(layer)
     if opacity is not None and opacity < 1.0:
         info["opacity"] = opacity
+    limits = layer_scale_limits(layer)
+    if limits:
+        info["drawn_at_scales"] = limits
     return info

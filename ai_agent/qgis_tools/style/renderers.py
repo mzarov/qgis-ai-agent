@@ -3,9 +3,9 @@ from typing import Any
 
 from qgis.core import QgsRasterLayer, QgsVectorLayer
 
+from ai_agent.qgis_tools.common.layer_meta import scale_limits
 from ai_agent.qgis_tools.common.renderers import (
     RENDERER_NAMES,
-    class_attribute,
     get_renderer,
     renderer_type,
 )
@@ -16,6 +16,7 @@ MAX_CLASSES = 30
 CATEGORY_FIELDS = (("value", "value"), ("label", "label"))
 RANGE_FIELDS = (("min", "lowerValue"), ("max", "upperValue"), ("label", "label"))
 RULE_FIELDS = (("filter", "filterExpression"), ("label", "label"))
+CLUSTER = "pointCluster"
 
 
 def describe_vector_renderer(layer: QgsVectorLayer) -> dict[str, Any]:
@@ -24,10 +25,23 @@ def describe_vector_renderer(layer: QgsVectorLayer) -> dict[str, Any]:
     info: dict[str, Any] = {"type": kind, "type_readable": RENDERER_NAMES.get(kind, kind)}
     if renderer is None:
         return info
+    if kind == CLUSTER:
+        return {**info, **_describe_clusters(renderer)}
+    return {**info, **_describe_drawing(renderer)}
 
-    attribute = class_attribute(layer)
-    if attribute:
-        info["class_attribute"] = attribute
+
+def _describe_clusters(renderer: Any) -> dict[str, Any]:
+    info: dict[str, Any] = {"radius": renderer.tolerance(), "circle": symbol_info(renderer.clusterSymbol())}
+    lone = renderer.embeddedRenderer()
+    if lone is not None:
+        info["lone_points"] = {"type": lone.type(), **_describe_drawing(lone)}
+    return info
+
+
+def _describe_drawing(renderer: Any) -> dict[str, Any]:
+    info: dict[str, Any] = {}
+    with suppress(Exception):
+        info["class_attribute"] = renderer.classAttribute()
 
     for key, source, fields in _class_sources(renderer):
         described = _describe_classes(source, fields)
@@ -61,6 +75,8 @@ def _describe_classes(source, fields: tuple) -> list[dict[str, Any]] | None:
                 entry[key] = plain_value(getattr(item, getter)())
         with suppress(Exception):
             entry["symbol"] = symbol_info(item.symbol())
+        with suppress(Exception):
+            entry.update(scale_limits(item.minimumScale(), item.maximumScale()))
         result.append(entry)
     return result
 

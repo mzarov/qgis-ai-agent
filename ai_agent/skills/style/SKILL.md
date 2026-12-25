@@ -1,7 +1,7 @@
 ---
 name: style
-description: Change or inspect how a layer looks — single symbol, colours by category or graduated classes, feature labels, opacity, blending modes, raster colour ramps and hillshade. Load this to recolour, classify, label or explain a layer's appearance.
-tools: [describe_style, describe_style_options, set_symbol, set_categories, set_graduated, set_labels, set_opacity, set_blend_mode, set_raster_style]
+description: Change or inspect how a layer looks — single symbol, colours by category or graduated classes, feature labels, opacity, blending modes, rules with their own symbols, symbols sized by a field, point clusters, raster colour ramps and hillshade, style files. Load this to recolour, classify, label or explain a layer's appearance.
+tools: [describe_style, describe_style_options, set_symbol, set_categories, set_graduated, set_rules, set_clusters, set_labels, set_opacity, set_blend_mode, set_raster_style, save_style, apply_style]
 ---
 
 # Layer appearance
@@ -28,11 +28,12 @@ So split the question by what it asks for:
 | `singleSymbol` | one `symbol` with colour, size or width |
 | `categorizedSymbol` | `class_attribute` plus `classes` with `value`, `label`, `symbol` |
 | `graduatedSymbol` | `class_attribute` plus `classes` with `min`, `max`, `label`, `symbol` |
-| `RuleRenderer` | `rules` with `filter` expression and `label` |
+| `RuleRenderer` | `rules` with `filter` expression, `label`, `symbol` and scale limits |
+| `pointCluster` | `radius`, and `lone_points`: the styling of a point outside a cluster |
 
 Each `symbol` carries `kind` (point / line / polygon), `color` and, for a
 single-layer symbol with an outline, `stroke_color` and `stroke_width`. Colours
-are hex strings (`#e31a1c`). Class lists are capped at 30 entries.
+are hex strings (`#e31a1c`). `size_from` is the expression a proportional symbol grows with. Class lists are capped at 30 entries.
 
 ## Symbols built from several layers
 
@@ -66,30 +67,43 @@ since changed, leaving classes that match nothing.
 
 ## Changing how a layer looks
 
-Five write tools. Each **replaces** the renderer, so pick the one that matches the
-question rather than stacking calls on the same layer:
+Pick the one tool that matches the question rather than stacking calls on the same layer:
 
 | Ask | Tool |
 |---|---|
 | how the layer itself is drawn | `set_symbol` |
 | a colour per value of a text field | `set_categories` |
 | classes over a numeric field | `set_graduated` |
+| own conditions or number ranges, each with its own colour, size, shape | `set_rules` |
+| symbols that grow with a number, "proportional to" | `set_symbol` with `size_field` |
+| nearby points joined into circles with a count | `set_clusters` |
 | turn labels on or off | `set_labels` |
 | make a layer see-through | `set_opacity` |
 | multiply, screen, overlay with the layers below | `set_blend_mode` |
+| the same style as another layer or a `.qml` file | `apply_style` |
+| keep a style in a file | `save_style` |
+| labels only closer than 1:25000 | `set_labels` with `min_scale: 25000` |
+| the layer itself only closer than 1:25000 | `configure_layer` (`project` skill) with `min_scale` |
 
 `set_labels`, `set_opacity` and `set_blend_mode` are additive — they leave the
-renderer alone. The other three overwrite it, so applying `set_categories` after `set_symbol` on the
+renderer alone, and `set_clusters` keeps it for the points outside clusters. The others overwrite it, so applying `set_categories` after `set_symbol` on the
 same layer makes the first call pointless. Queue only the call you actually mean.
 
 ### Choosing between categories and graduations
 
 Text field — `set_categories`. Numeric field with a continuous spread —
 `set_graduated`. The field's type is in `describe_layer`; do not read its values
-first just to choose a tool or to count them. `set_categories` refuses a field
+just to choose a tool. `set_categories` refuses a field
 with more than 60 distinct values and says so — only then is another approach
 needed. Read the values when the request depends on them: a colour named for a
 particular value, or only some values to show.
+
+### Rules
+
+"Over 1000 large and red, 500 to 1000 medium and yellow, the rest small and grey" is
+three rules: `"places" > 1000`, `"places" BETWEEN 500 AND 1000`, `ELSE`. `ELSE` also
+takes the features without a value. The result counts the features of each rule and
+those `not_drawn`: name the numbers from there.
 
 ### Colours and ramps
 
@@ -111,11 +125,8 @@ rotation, placement, shadow, background.
 
 **`describe_style_options` is the source of truth** for what those keys are called,
 what values they take and in what units. Pass `kind: "symbol"` or `kind: "labels"`.
-It is generated from the same catalogue the tools apply, so it cannot drift from
-what actually works. Call it when you are not certain of a key — guessing produces
-an error listing near matches, which costs a round trip. Labels by a field need no
-lookup: `set_labels` with `{"field": "name"}` is the whole call. Look keys up for
-the rest — fonts, halos, placement.
+Call it when you are not certain of a key — fonts, halos, placement. Labels by a
+field need no lookup: `set_labels` with `{"field": "name"}` is the whole call.
 
 Three keys are worth naming here because users describe them in words that do not
 match the key:
@@ -187,7 +198,7 @@ these tools replace rather than patch.
 - Labels missing on a dense layer are usually collision culling: QGIS drops
   labels that would overlap. A smaller size, a buffer or zooming in fixes it;
   queueing `set_labels` again does not.
-- `describe_style` reads rule-based, heatmap and point-cluster renderers, but no
-  tool writes them. Say so, or use `run_python` from the python skill.
+- `describe_style` names a heatmap or displacement renderer, but no tool here writes
+  one. A heat map is made as a raster by the `processing` skill.
 - A raster with several bands (satellite imagery) is best left as it is:
   `set_raster_style` paints one band.

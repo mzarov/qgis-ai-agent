@@ -6,9 +6,13 @@ from qgis.core import QgsStyle, QgsSymbol, QgsVectorLayer
 from qgis.PyQt.QtGui import QColor
 
 from ai_agent.qgis_tools.common.layers import find_layer_by_name, is_spatial, target_reference
-from ai_agent.qgis_tools.common.values import suggest_fields
+from ai_agent.qgis_tools.common.values import plain_value, suggest_fields
 
 RAMPS_SHOWN = 24
+NO_RANGE = (
+    "Field '{field}' holds no range to draw: its values are all equal or all empty. "
+    "Pick a field that varies, or style the layer with one symbol through set_symbol."
+)
 QUOTED_NAME = re.compile(r'^"([^"]+)"$')
 
 
@@ -36,6 +40,27 @@ def field_names(layer: QgsVectorLayer) -> list[str]:
         return [field.name() for field in layer.fields()]
     except Exception:
         return []
+
+
+def numeric_range(layer: QgsVectorLayer, field: str) -> tuple[float, float] | None:
+    index = layer.fields().indexFromName(field)
+    if index < 0:
+        return None
+    if not layer.fields().at(index).isNumeric():
+        raise ValueError(
+            f"Field '{field}' is not numeric, so neither classes nor sizes can be built on it. "
+            "For text values use set_categories."
+        )
+    # QGIS builds classes on such a field anyway: infinite or zero-width ranges that hide every feature.
+    try:
+        low, high = plain_value(layer.minimumValue(index)), plain_value(layer.maximumValue(index))
+        bounds = float(low if low is not None else 0), float(high if high is not None else 0)
+    except Exception:
+        return None
+    # An all-empty field reads back as the largest float for its minimum and the smallest for its maximum.
+    if low is None or high is None or not low < high:
+        raise ValueError(NO_RANGE.format(field=field))
+    return bounds
 
 
 def resolve_ramp(name: str, fallbacks: tuple[str, ...] = ()) -> Any:

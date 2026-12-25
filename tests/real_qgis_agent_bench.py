@@ -37,6 +37,11 @@ HEAT = {
     "output_name": "Heat",
 }
 # One right way through each task that needs more than the plain fixture: the skills to load, the calls, the answer.
+CAPACITY_RULES = [
+    {"filter": '"capacity" > 1000', "properties": {"color": "red", "size": 6}},
+    {"filter": '"capacity" BETWEEN 500 AND 1000', "properties": {"color": "yellow", "size": 4}},
+    {"filter": "ELSE", "properties": {"color": "gray", "size": 2}},
+]
 SOLUTIONS: dict[str, tuple[list[str], list[tuple[str, dict]], str]] = {
     "SQL — an average per group across two layers": (
         ["sql"],
@@ -57,6 +62,36 @@ SOLUTIONS: dict[str, tuple[list[str], list[tuple[str, dict]], str]] = {
         ["style"],
         [("set_blend_mode", {"layer_name": "districts", "mode": "multiply"})],
         "Ready.",
+    ),
+    "Style, Russian — own ranges with own sizes": (
+        ["style"],
+        [("set_rules", {"layer_name": "schools", "rules": CAPACITY_RULES})],
+        "Готово.",
+    ),
+    "Style — symbols proportional to a field": (
+        ["style"],
+        [("set_symbol", {"layer_name": "schools", "properties": {"size_field": "capacity"}})],
+        "Ready.",
+    ),
+    "Style — nearby points in clusters": (["style"], [("set_clusters", {"layer_name": "schools"})], "Ready."),
+    "Style — labels only from a scale": (
+        ["style"],
+        [("set_labels", {"layer_name": "schools", "properties": {"field": "name", "min_scale": 25000}})],
+        "Ready.",
+    ),
+    "Style — a layer drawn only from a scale": (
+        ["project"],
+        [("configure_layer", {"layer_name": "roads", "properties": {"min_scale": 50000}})],
+        "Ready.",
+    ),
+    "Style, Russian — a style kept in a file and given to another layer": (
+        ["style"],
+        [
+            ("set_symbol", {"layer_name": "stations", "properties": {"color": "red"}}),
+            ("save_style", {"layer_name": "stations", "path": "{folder}/stations.qml"}),
+            ("apply_style", {"layer_name": "schools", "from_layer": "stations"}),
+        ],
+        "Готово.",
     ),
     "Project — only part of a layer on the map": (
         ["project"],

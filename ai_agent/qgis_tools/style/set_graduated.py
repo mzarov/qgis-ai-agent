@@ -7,9 +7,10 @@ from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_WRITE, BaseTool
 from ai_agent.qgis_tools.common import params
 from ai_agent.qgis_tools.common.layers import bind_layer_reference, layer_reference
-from ai_agent.qgis_tools.common.values import plain_value
 from ai_agent.qgis_tools.style.apply import (
+    NO_RANGE,
     base_symbol,
+    numeric_range,
     refresh,
     require_field,
     require_vector_layer,
@@ -30,10 +31,6 @@ MIN_CLASSES = 2
 MAX_CLASSES = 20
 DEFAULT_RAMPS = ("Viridis", "Blues", "Spectral")
 EXACT_MODE = "equal"
-NO_RANGE = (
-    "QGIS could not build graduated classes on field '{field}': its values are all equal or all empty. "
-    "Pick a field that varies, or style the layer with set_symbol."
-)
 CLASS_COUNT_NOTE = (
     "{made} classes came out, not the {asked} asked for: the {mode} mode picks its own breaks. "
     "Only mode=equal always makes exactly the number given."
@@ -95,8 +92,7 @@ class SetGraduatedTool(BaseTool):
     def prepare(self, params: dict[str, Any]) -> dict[str, Any]:
         layer = require_vector_layer(params)
         field = require_field(layer, (params.get("field") or "").strip())
-        _require_numeric(layer, field)
-        _require_range(layer, field)
+        numeric_range(layer, field)
         prepared = bind_layer_reference(params, layer)
         prepared["field"] = field
         prepared["classes"] = _class_count(params.get("classes"))
@@ -114,7 +110,7 @@ class SetGraduatedTool(BaseTool):
         field = params.get("field") or ""
         classes = _class_count(params.get("classes"))
         mode = _mode_name(params.get("mode"))
-        _require_range(layer, field)
+        numeric_range(layer, field)
         renderer = QgsGraduatedSymbolRenderer.createRenderer(
             layer,
             field,
@@ -150,30 +146,6 @@ def _round_labels(renderer: Any) -> None:
     method.setLabelPrecision(max(0, 1 - math.floor(math.log10(narrowest))))
     method.setLabelTrimTrailingZeroes(True)
     renderer.updateRangeLabels()
-
-
-def _require_numeric(layer: Any, field: str) -> None:
-    index = layer.fields().indexFromName(field)
-    if index < 0:
-        return
-    if not layer.fields().at(index).isNumeric():
-        raise ValueError(
-            f"Field '{field}' is not numeric, so graduated classes cannot be built on it. "
-            "For text values use set_categories."
-        )
-
-
-def _require_range(layer: Any, field: str) -> None:
-    # QGIS builds classes on such a field anyway: infinite or zero-width ranges that hide every feature.
-    try:
-        index = layer.fields().indexFromName(field)
-        low, high = plain_value(layer.minimumValue(index)), plain_value(layer.maximumValue(index))
-        float(low if low is not None else 0), float(high if high is not None else 0)
-    except Exception:
-        return
-    # An all-empty field reads back as the largest float for its minimum and the smallest for its maximum.
-    if low is None or high is None or not low < high:
-        raise ValueError(NO_RANGE.format(field=field))
 
 
 def _class_count(value: Any) -> int:
