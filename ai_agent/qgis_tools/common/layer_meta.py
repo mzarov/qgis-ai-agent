@@ -130,7 +130,7 @@ def layer_opacity(layer: QgsMapLayer) -> float | None:
 
 
 def scale_limits(minimum: float, maximum: float) -> dict[str, float]:
-    return {key: float(value) for key, value in (("min_scale", minimum), ("max_scale", maximum)) if value}
+    return {key: float(value) for key, value in (("closer_than", minimum), ("farther_than", maximum)) if value}
 
 
 def layer_scale_limits(layer: QgsMapLayer) -> dict[str, float]:

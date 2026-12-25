@@ -12,7 +12,7 @@ from ai_agent.qgis_tools.common.layers import (
     geometry_type_name,
     layer_reference,
 )
-from ai_agent.qgis_tools.common.properties import MAX_SCALE, MIN_SCALE, as_scale, check_scales, properties_of
+from ai_agent.qgis_tools.common.properties import CLOSER_THAN, FARTHER_THAN, as_scale, check_scales, properties_of
 from ai_agent.qgis_tools.style.apply import refresh, require_vector_layer
 from ai_agent.qgis_tools.style.legend import with_legend
 from ai_agent.qgis_tools.style.symbol_build import build_symbol, checked_properties, note_for
@@ -21,7 +21,7 @@ from ai_agent.qgis_tools.style.symbol_catalogue import SYMBOLS
 ELSE = "ELSE"
 MAX_RULES = 30
 MAX_COUNTED = 50_000
-RULE_KEYS = ("filter", "label", "properties", MIN_SCALE, MAX_SCALE)
+RULE_KEYS = ("filter", "label", "properties", CLOSER_THAN, FARTHER_THAN)
 RULES_NEEDED = 'rules is a list such as [{"filter": "\\"places\\" > 1000", "properties": {"color": "red", "size": 6}}].'
 FILTER_NEEDED = (
     f"Rule {{number}} has no filter while others do. Give it {ELSE} for the features no other rule takes, "
@@ -55,8 +55,8 @@ class SetRulesTool(BaseTool):
             "description": (
                 "Rules in legend order, each an object: filter (a QGIS expression, or "
                 f"{ELSE} for the features no other rule takes), label (legend text), properties (symbol "
-                f"properties as in set_symbol), {MIN_SCALE} and {MAX_SCALE} (the zoomed-out "
-                "and zoomed-in limits, N of 1:N). A feature that fits two rules is drawn by both."
+                f"properties as in set_symbol), {CLOSER_THAN} and {FARTHER_THAN} (drawn only when the map "
+                "is closer or farther out than 1:N). A feature that fits two rules is drawn by both."
             ),
             "required": True,
         },
@@ -105,8 +105,8 @@ def _rule(symbol: Any, rule: dict[str, Any]) -> Any:
         made.setIsElse(True)
     else:
         made.setFilterExpression(rule["filter"])
-    made.setMinimumScale(rule[MIN_SCALE])
-    made.setMaximumScale(rule[MAX_SCALE])
+    made.setMinimumScale(rule[CLOSER_THAN])
+    made.setMaximumScale(rule[FARTHER_THAN])
     return made
 
 
@@ -136,14 +136,14 @@ def _checked_rule(layer: Any, rule: dict[str, Any], number: int) -> dict[str, An
         text = ELSE
     elif text:
         compile_expression(text, f"rule {number}", layer)
-    low, high = (as_scale(key, rule.get(key) or 0) for key in (MIN_SCALE, MAX_SCALE))
+    low, high = (as_scale(key, rule.get(key) or 0) for key in (CLOSER_THAN, FARTHER_THAN))
     check_scales(low, high)
     return {
         "filter": text,
         "label": str(rule.get("label") or "").strip() or text,
         "properties": checked_properties(layer, properties_of(rule, SYMBOLS.subject)),
-        MIN_SCALE: low,
-        MAX_SCALE: high,
+        CLOSER_THAN: low,
+        FARTHER_THAN: high,
     }
 
 

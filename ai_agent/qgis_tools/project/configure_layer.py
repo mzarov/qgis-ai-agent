@@ -7,7 +7,14 @@ from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_WRITE, BaseTool
 from ai_agent.qgis_tools.common import params
 from ai_agent.qgis_tools.common.layer_meta import layer_scale_limits, scale_limits, subset_filter
 from ai_agent.qgis_tools.common.layers import bind_layer_reference, pinned_layer, target_reference
-from ai_agent.qgis_tools.common.properties import MAX_SCALE, MIN_SCALE, SCALE_LIMITS, check_scales, properties_of, shown
+from ai_agent.qgis_tools.common.properties import (
+    CLOSER_THAN,
+    FARTHER_THAN,
+    SCALE_LIMITS,
+    check_scales,
+    properties_of,
+    shown,
+)
 from ai_agent.qgis_tools.project.catalogues import LAYER_PROPERTIES
 from ai_agent.qgis_tools.project.layer_source import (
     apply_filter,
@@ -62,7 +69,7 @@ class ConfigureLayerTool(BaseTool):
             "description": (
                 "What to change, as key-value pairs: "
                 '{"name": "City roads", "visible": false, "group": "Transport", '
-                '"position": 0, "filter": "\\"places\\" > 1000", "min_scale": 25000, '
+                '"position": 0, "filter": "\\"places\\" > 1000", "closer_than": 25000, '
                 '"source": "/data/roads.gpkg"}. '
                 "Pass only what actually changes; an empty filter shows everything again."
             ),
@@ -170,7 +177,7 @@ def _apply_data(layer: Any, properties: dict[str, Any]) -> dict[str, Any]:
 def _wanted_scales(layer: Any, properties: dict[str, Any]) -> tuple[float, float]:
     # A layer without limits still holds QGIS's own default numbers.
     now = layer_scale_limits(layer)
-    low, high = (float(properties.get(key, now.get(key, 0))) for key in (MIN_SCALE, MAX_SCALE))
+    low, high = (float(properties.get(key, now.get(key, 0))) for key in (CLOSER_THAN, FARTHER_THAN))
     return low, high
 
 

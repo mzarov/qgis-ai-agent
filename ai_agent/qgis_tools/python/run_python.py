@@ -28,8 +28,8 @@ SCALE_LIMITS = re.compile(r"\.set(?:MinimumScale|MaximumScale|ScaleBasedVisibili
 # QGIS calls the zoomed-out limit the minimum: snippets swap the two and show the layer at the opposite scales.
 SCALE_LIMITS_REFUSED = (
     "Scale limits have a tool, and code easily swaps them. Load the project skill and call configure_layer with "
-    "properties min_scale, the zoomed-out limit: 50000 shows the layer only closer than 1:50000. "
-    "The rules and labels of a layer take min_scale in set_rules and set_labels (style skill)."
+    "properties closer_than: 50000 shows the layer only when the map is closer than 1:50000. "
+    "The rules and labels of a layer take closer_than in set_rules and set_labels (style skill)."
 )
 LAYERS_REMOVED = (
     "The snippet removed these layers from the project. If the user did not ask for that, undo it with "

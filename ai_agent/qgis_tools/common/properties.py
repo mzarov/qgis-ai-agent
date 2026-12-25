@@ -15,11 +15,12 @@ KIND_ENUM = "enum"
 KIND_SCALE = "scale"
 FALSE_WORDS = ("false", "0", "no", "off")
 SCALE_TEXT = re.compile(r"^(?:1\s*:\s*)?(\d[\d\s,']*(?:\.\d+)?)$")
-MIN_SCALE, MAX_SCALE = "min_scale", "max_scale"
-SCALE_LIMITS = frozenset({MIN_SCALE, MAX_SCALE})
+# Not QGIS's minimum and maximum: "larger than 1:50000" reads as a maximum, and it is the minimum.
+CLOSER_THAN, FARTHER_THAN = "closer_than", "farther_than"
+SCALE_LIMITS = frozenset({CLOSER_THAN, FARTHER_THAN})
 SCALES_SWAPPED = (
-    "min_scale {low:g} and max_scale {high:g} leave no scale to draw at: min_scale is the zoomed-out limit, "
-    "the larger number. Between 1:50000 and 1:5000 is min_scale 50000, max_scale 5000."
+    "closer_than {low:g} and farther_than {high:g} leave no scale to draw at. "
+    "Between 1:50000 and 1:5000 is closer_than 50000, farther_than 5000."
 )
 
 
@@ -147,16 +148,16 @@ def scale_properties(
 ) -> list[StyleProperty]:
     return [
         StyleProperty(
-            MIN_SCALE,
+            CLOSER_THAN,
             KIND_SCALE,
-            f"{subject} only at 1:N and closer: 25000 hides them on a smaller-scale map. 0 removes the limit",
+            f"{subject} only when the map is closer than 1:N, N as in 25000. 0 removes the limit",
             target,
             minimum,
         ),
         StyleProperty(
-            MAX_SCALE,
+            FARTHER_THAN,
             KIND_SCALE,
-            f"{subject} only until the map is closer than 1:N. 0 removes the limit",
+            f"{subject} only when the map is farther out than 1:N. 0 removes the limit",
             target,
             maximum,
         ),

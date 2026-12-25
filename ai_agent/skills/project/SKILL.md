@@ -151,7 +151,7 @@ explicit `name`, otherwise the tool refuses before anything is queued.
 ## Arranging layers
 
 `configure_layer` takes one `properties` bag: `name`, `visible`, `group`,
-`position`, `filter`, `source`, `min_scale`, `max_scale`. Set them all in one call rather than queueing the
+`position`, `filter`, `source`, `closer_than`, `farther_than`. Set them all in one call rather than queueing the
 tool repeatedly for one layer.
 
 For the whole panel use `reorder_layers`: name the layers top to bottom in one
@@ -167,8 +167,8 @@ position than the roads.
 `group` moves the layer into a named group, creating it if it does not exist.
 An empty string moves the layer back to the root.
 
-`min_scale` is the zoomed-out limit: "show the buildings only closer than 1:10000" is
-`min_scale: 10000`. `max_scale` is the zoomed-in one, and 0 removes a limit.
+"Show the buildings only closer than 1:10000", or at larger scales, is
+`closer_than: 10000`. `farther_than` hides the layer when zoomed in; 0 removes a limit.
 
 ## Showing only part of a layer
 
