@@ -79,12 +79,12 @@ SOLUTIONS: dict[str, tuple[list[str], list[tuple[str, dict]], str]] = {
     "Style — nearby points in clusters": (["style"], [("set_clusters", {"layer_name": "schools"})], "Ready."),
     "Style — labels only from a scale": (
         ["style"],
-        [("set_labels", {"layer_name": "schools", "properties": {"field": "name", "min_scale": 25000}})],
+        [("set_labels", {"layer_name": "schools", "properties": {"field": "name", "closer_than": 25000}})],
         "Ready.",
     ),
     "Style — a layer drawn only from a scale": (
         ["project"],
-        [("configure_layer", {"layer_name": "roads", "properties": {"min_scale": 50000}})],
+        [("configure_layer", {"layer_name": "roads", "properties": {"closer_than": 50000}})],
         "Ready.",
     ),
     "Style, Russian — a style kept in a file and given to another layer": (

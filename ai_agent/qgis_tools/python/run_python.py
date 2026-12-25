@@ -24,6 +24,13 @@ DISK_WALK_REFUSED = (
     "This snippet searches the user's home folder or whole disk: it exposes their files and freezes QGIS. "
     "Look only in the project's folder or one the user named, or ask the user where the file is."
 )
+SCALE_LIMITS = re.compile(r"\.set(?:MinimumScale|MaximumScale|ScaleBasedVisibility)\b")
+# QGIS calls the zoomed-out limit the minimum: snippets swap the two and show the layer at the opposite scales.
+SCALE_LIMITS_REFUSED = (
+    "Scale limits have a tool, and code easily swaps them. Load the project skill and call configure_layer with "
+    "properties closer_than: 50000 shows the layer only when the map is closer than 1:50000. "
+    "The rules and labels of a layer take closer_than in set_rules and set_labels (style skill)."
+)
 LAYERS_REMOVED = (
     "The snippet removed these layers from the project. If the user did not ask for that, undo it with "
     "undo_last_apply before anything else and tell the user."
@@ -147,6 +154,8 @@ def _checked_code(raw: Any) -> str:
         )
     if DISK_WALK.search(code) and HOME_OR_DISK.search(code):
         raise ValueError(DISK_WALK_REFUSED)
+    if SCALE_LIMITS.search(code):
+        raise ValueError(SCALE_LIMITS_REFUSED)
     hidden = next((char for char in code if _is_hidden(char)), None)
     if hidden is not None:
         raise ValueError(

@@ -1,6 +1,6 @@
 ---
 name: project
-description: The workspace — see what a folder or a file holds, add layers from files, basemaps, WMS/WFS or PostGIS; remove, rename, hide, show only some features, copy, group, reorder, repoint to a moved file; map scale, scale-dependent visibility; project CRS; export a layer to a file or to Excel, the map to a picture; save; undo the last apply; remember notes about the project; bookmarks and map themes.
+description: The workspace — see what a folder or a file holds, add layers from files, basemaps, WMS/WFS or PostGIS; remove, rename, hide, show only some features or only from a scale, copy, group, reorder, repoint to a moved file; map scale; project CRS; export a layer to a file or to Excel, the map to a picture; save; undo the last apply; remember notes about the project; bookmarks and map themes.
 tools: [zoom_to_layer, zoom_to_area, list_files, add_layer, add_basemap, add_service_layer, list_db_connections, list_db_tables, add_db_layer, remove_layer, reorder_layers, configure_layer, duplicate_layer, configure_project, save_project, export_layer, save_map_image, undo_last_apply, list_views, remember, list_notes, forget, save_bookmark, save_map_theme]
 ---
 
@@ -151,7 +151,7 @@ explicit `name`, otherwise the tool refuses before anything is queued.
 ## Arranging layers
 
 `configure_layer` takes one `properties` bag: `name`, `visible`, `group`,
-`position`, `filter`, `source`, `min_scale`, `max_scale`. Set them all in one call rather than queueing the
+`position`, `filter`, `source`, `closer_than`, `farther_than`. Set them all in one call rather than queueing the
 tool repeatedly for one layer.
 
 For the whole panel use `reorder_layers`: name the layers top to bottom in one
@@ -167,8 +167,8 @@ position than the roads.
 `group` moves the layer into a named group, creating it if it does not exist.
 An empty string moves the layer back to the root.
 
-`min_scale` is the zoomed-out limit: "show the buildings only closer than 1:10000" is
-`min_scale: 10000`. `max_scale` is the zoomed-in one, and 0 removes a limit.
+"Show the buildings only closer than 1:10000", or at larger scales, is
+`closer_than: 10000`. `farther_than` hides the layer when zoomed in; 0 removes a limit.
 
 ## Showing only part of a layer
 

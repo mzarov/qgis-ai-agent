@@ -82,8 +82,8 @@ Pick the one tool that matches the question rather than stacking calls on the sa
 | multiply, screen, overlay with the layers below | `set_blend_mode` |
 | the style of another layer or a `.qml` file | `apply_style` |
 | keep a style in a file | `save_style` |
-| labels only closer than 1:25000 | `set_labels` with `min_scale: 25000` |
-| the layer only closer than that | `configure_layer` (`project` skill) with `min_scale` |
+| labels only closer than 1:25000 | `set_labels` with `closer_than: 25000` |
+| the layer only closer than that | `configure_layer` (`project` skill) with `closer_than` |
 
 `set_labels`, `set_opacity` and `set_blend_mode` are additive — they leave the
 renderer alone, and `set_clusters` keeps it for the points outside clusters.

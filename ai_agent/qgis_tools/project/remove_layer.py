@@ -1,11 +1,18 @@
 from typing import Any
 
+from qgis.core import QgsVectorLayer
+
 from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_WRITE, BaseTool
 from ai_agent.qgis_tools.common import params
 from ai_agent.qgis_tools.common.layers import bind_layer_reference, pinned_ids, target_reference
 from ai_agent.qgis_tools.project.scratch_copies import is_memory_layer, scratch_layers_over_budget
 from ai_agent.qgis_tools.project.tree import find_layer, project
+
+JOINED_TABLE = (
+    "Layer '{reader}' reads columns from '{table}' through a table join and loses them without it. Keep '{table}'. "
+    "If the user asked to remove it, call remove_join for '{reader}' first, then apply_now."
+)
 
 
 class RemoveLayerTool(BaseTool):
@@ -34,6 +41,7 @@ class RemoveLayerTool(BaseTool):
 
     def prepare(self, params: dict[str, Any]) -> dict[str, Any]:
         layer = find_layer(target_reference(params))
+        _refuse_while_joined(layer)
         prepared = bind_layer_reference(params, layer)
         return prepared
 
@@ -43,6 +51,7 @@ class RemoveLayerTool(BaseTool):
 
     def execute(self, params: dict[str, Any]) -> dict[str, Any]:
         layer = find_layer(target_reference(params))
+        _refuse_while_joined(layer)
         name = layer.name()
         scratch = is_memory_layer(layer)
         project().removeMapLayer(layer.id())
@@ -55,3 +64,11 @@ class RemoveLayerTool(BaseTool):
         if not identifiers:
             return None
         return project().mapLayer(identifiers[0]) is None
+
+
+def _refuse_while_joined(table: Any) -> None:
+    for reader in project().mapLayers().values():
+        if isinstance(reader, QgsVectorLayer) and any(
+            join.joinLayerId() == table.id() for join in reader.vectorJoins()
+        ):
+            raise ValueError(JOINED_TABLE.format(reader=reader.name(), table=table.name()))

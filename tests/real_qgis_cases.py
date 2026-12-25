@@ -42,6 +42,7 @@ from qgis.core import (
     QgsVector3D,
     QgsVectorFileWriter,
     QgsVectorLayer,
+    QgsVectorLayerJoinInfo,
     QgsVectorLayerSimpleLabeling,
     qgsfunction,
 )
@@ -54,6 +55,7 @@ from view3d import give_3d_views
 from ai_agent.core.agent.auto_apply import applies_itself
 from ai_agent.core.agent.batch import WriteBatch
 from ai_agent.core.agent.executor import ToolExecutor
+from ai_agent.core.agent.loop import AgentLoop
 from ai_agent.core.context.project import measurement_line
 from ai_agent.core.llm.turns import ToolCall
 from ai_agent.i18n import tr_n
@@ -2240,6 +2242,13 @@ class GisWorkflowsTest(unittest.TestCase):
         self._run("add_layout_item", **at, x=200, id="locator", width=50, height=50, properties=extra)
         layout = self.project.layoutManager().layoutByName("Sheet")
         self.assertIs(layout.itemById("locator").overview().linkedMap(), layout.itemById("main"))
+        for item_id, extra, marked in (("plain", {}, False), ("linked", {"overview_of": "main"}, True)):
+            wide = {"extent": "schools", **extra}
+            _, payload = self._run("add_layout_item", **at, x=200, id=item_id, width=50, height=50, properties=wide)
+            self.assertEqual("note" in payload, not marked, payload)
+        described = get_tool_by_name("describe_layout").execute({"layout_name": "Sheet"})
+        notes = [item["id"] for item in described["items"] if "note" in item]
+        self.assertEqual(notes, ["plain"])
         extent = layout.itemById("main").extent()
         change = {"layout_name": "Sheet", "item_id": "main"}
         for given, labels, interval in (
@@ -2446,6 +2455,48 @@ class GisWorkflowsTest(unittest.TestCase):
             self.assertIn("Layer not found: 'schools (all)'", refused)
             self.assertIn("only after apply_now", refused)
 
+    def test_a_table_another_layer_reads_through_a_join_is_not_removed(self):
+        layer = self._schools()
+        table = QgsVectorLayer("None?field=places:integer&field=pupils:integer", "pupils", "memory")
+        self.project.addMapLayer(table)
+        self._join(layer, table)
+        refused = self._refusal("remove_layer", layer_name="pupils")
+        self.assertIn("'schools' reads columns from 'pupils'", refused)
+        self.assertIn("remove_join", refused)
+        layer.removeJoin(table.id())
+        batch = WriteBatch(ToolExecutor())
+        batch.add(ToolCall("drop", "remove_layer", {"layer_name": "pupils"}))
+        self._join(layer, table)
+        self.assertFalse(self._applied(batch)[0].ok, "the join came after the step was queued")
+        self.assertIn("pupils_pupils", [field.name() for field in layer.fields()])
+
+    def _join(self, layer, table):
+        join = QgsVectorLayerJoinInfo()
+        join.setJoinLayer(table)
+        join.setJoinFieldName("places")
+        join.setTargetFieldName("places")
+        layer.addJoin(join)
+
+    def test_the_check_keeps_the_last_layer_the_task_made(self):
+        loop = AgentLoop()
+        loop._task_layers.begin()
+        loop._is_verification = True
+        for name in ("draft", "parks"):
+            self.project.addMapLayer(QgsVectorLayer("Point?crs=EPSG:4326", name, "memory"))
+        try:
+            removal = [
+                loop._dispatch(ToolCall(name, "remove_layer", {"layer_name": name})) for name in ("draft", "parks")
+            ]
+            self.assertTrue(removal[0].ok, removal[0].error)
+            self.assertIn("'parks' is the only layer of this task left", removal[1].error)
+            self.assertTrue(loop._dispatch(ToolCall("old", "remove_layer", {"layer_name": self.layer.name()})).ok)
+            copy = {"layer_name": "parks", "new_name": "parks fixed"}
+            self.assertTrue(loop._dispatch(ToolCall("new", "duplicate_layer", copy)).ok)
+            replaced = loop._dispatch(ToolCall("gone", "remove_layer", {"layer_name": "parks"}))
+            self.assertTrue(replaced.ok, replaced.error)
+        finally:
+            loop.stop()
+
     def test_a_filtered_layer_is_exported_whole_in_one_batch(self):
         layer = self._schools()
         layer.setSubsetString('"places" > 200')
@@ -2507,7 +2558,7 @@ class GisWorkflowsTest(unittest.TestCase):
             {
                 "filter": '"places" >= 100 AND "places" <= 300',
                 "properties": {"color": "yellow"},
-                "min_scale": "1:25 000",
+                "closer_than": "1:25 000",
             },
             {"filter": "else", "label": "rest", "properties": {"color": "gray", "size": 2}},
         ]
@@ -2518,7 +2569,7 @@ class GisWorkflowsTest(unittest.TestCase):
         self.assertEqual(described["type"], "RuleRenderer")
         self.assertEqual([rule["label"] for rule in described["rules"]][::2], ["large", "rest"])
         self.assertEqual(described["rules"][0]["symbol"]["size"], 6)
-        self.assertEqual(described["rules"][1]["min_scale"], 25000)
+        self.assertEqual(described["rules"][1]["closer_than"], 25000)
         made = layer.renderer().rootRule().children()
         self.assertEqual([rule.isElse() for rule in made], [False, False, True])
         _, payload = self._run("set_rules", layer_name="schools", rules=rules[:1])
@@ -2531,7 +2582,7 @@ class GisWorkflowsTest(unittest.TestCase):
             ([large, {"properties": {"color": "gray"}}], "ELSE"),
             ([{"filter": '"capacity" > 300'}], "capacity"),
             ([{**large, "color": "red"}], "properties"),
-            ([{**large, "min_scale": 5000, "max_scale": 25000}], "zoomed-out"),
+            ([{**large, "closer_than": 5000, "farther_than": 25000}], "leave no scale"),
             ([{"filter": "ELSE"}, {"filter": "ELSE"}], "Only one"),
             ([], "rules is a list"),
         ):
@@ -2582,21 +2633,21 @@ class GisWorkflowsTest(unittest.TestCase):
     def test_a_layer_and_its_labels_show_only_from_a_scale(self):
         layer = self._schools()
         tool = get_tool_by_name("configure_layer")
-        queued, payload = self._run("configure_layer", layer_name="schools", properties={"min_scale": "1:25000"})
+        queued, payload = self._run("configure_layer", layer_name="schools", properties={"closer_than": "1:25000"})
         self.assertEqual((layer.isInScaleRange(24000), layer.isInScaleRange(26000)), (True, False))
         self.assertTrue(tool.confirm_applied(queued.arguments, payload))
         described = get_tool_by_name("describe_layer").execute({"layer_name": "schools"})
-        self.assertEqual(described["drawn_at_scales"], {"min_scale": 25000})
-        refusal = self._refusal("configure_layer", layer_name="schools", properties={"max_scale": 50000})
-        self.assertIn("zoomed-out", refusal)
-        self._run("configure_layer", layer_name="schools", properties={"min_scale": 0})
+        self.assertEqual(described["drawn_at_scales"], {"closer_than": 25000})
+        refusal = self._refusal("configure_layer", layer_name="schools", properties={"farther_than": 50000})
+        self.assertIn("leave no scale", refusal)
+        self._run("configure_layer", layer_name="schools", properties={"closer_than": 0})
         self.assertFalse(layer.hasScaleBasedVisibility())
-        self._run("set_labels", layer_name="schools", properties={"field": "name", "min_scale": 25000})
+        self._run("set_labels", layer_name="schools", properties={"field": "name", "closer_than": 25000})
         settings = layer.labeling().settings()
         self.assertEqual((settings.scaleVisibility, settings.minimumScale), (True, 25000))
         self._run("set_labels", layer_name="schools", properties={"bold": True})
         labels = get_tool_by_name("describe_style").execute({"layer_name": "schools"})["labeling"]
-        self.assertEqual(labels["min_scale"], 25000)
+        self.assertEqual(labels["closer_than"], 25000)
 
     def test_a_style_goes_to_a_file_and_to_another_layer(self):
         self._schools()

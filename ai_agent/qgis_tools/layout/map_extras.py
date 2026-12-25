@@ -1,10 +1,11 @@
 import math
+from contextlib import suppress
 from typing import Any
 
 from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsLayoutItemMapGrid, QgsProject
 from qgis.PyQt.QtGui import QColor
 
-from ai_agent.qgis_tools.layout.items import ITEM_MAP, find_item, item_kind
+from ai_agent.qgis_tools.layout.items import ITEM_MAP, find_item, item_handle, item_kind
 
 OVERVIEW, GRID = "overview_of", "grid"
 GRID_KEYS = ("interval", "crs", "labels")
@@ -21,6 +22,8 @@ LABEL_POINTS = 7
 MIN_SPACING_MM, MAX_SPACING_MM = 25.0, 60.0
 DECIMALS = 3
 WHOLE = 1e-6
+WIDER = 2
+UNMARKED = "This map covers the area of '{other}' but does not mark it. An overview map needs {key}: '{other}'."
 
 
 def check_extras(properties: dict[str, Any], own_id: str = "") -> None:
@@ -47,6 +50,7 @@ def describe_extras(item: Any) -> dict[str, Any]:
     }
     if item.overviews().size() and item.overview().linkedMap() is not None:
         described[OVERVIEW] = item.overview().linkedMap().id()
+    described.update(unmarked_map(item))
     if item.grids().size() and item.grid().enabled():
         grid = item.grid()
         described[GRID] = {"interval": grid.intervalX(), "crs": grid.crs().authid(), "labels": grid.annotationEnabled()}
@@ -55,6 +59,19 @@ def describe_extras(item: Any) -> dict[str, Any]:
     if item.atlasDriven():
         described["follows_atlas"] = True
     return described
+
+
+def unmarked_map(item: Any) -> dict[str, Any]:
+    if item.overviews().size() and item.overview().linkedMap() is not None:
+        return {}
+    for other in item.layout().items():
+        if item_kind(other) != ITEM_MAP or other is item or other.scale() * WIDER > item.scale():
+            continue
+        to_item = QgsCoordinateTransform(other.crs(), item.crs(), QgsProject.instance())
+        with suppress(Exception):
+            if item.extent().contains(to_item.transformBoundingBox(other.extent())):
+                return {"note": UNMARKED.format(other=item_handle(other), key=OVERVIEW)}
+    return {}
 
 
 def has_fixed_grid(item: Any) -> bool:

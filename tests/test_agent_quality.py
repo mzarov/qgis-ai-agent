@@ -2,7 +2,7 @@ import unittest
 
 from ai_agent.core.agent import loop as loop_module
 from ai_agent.core.agent import notices
-from ai_agent.core.agent.announcements import announces_a_step
+from ai_agent.core.agent.announcements import announces_a_step, promises_apply
 from ai_agent.core.agent.batch import MODEL_LINE_LIMIT, _model_line
 from ai_agent.core.agent.loop import AgentLoop
 from ai_agent.core.agent.prompts import FOLLOW_UP_NOTE, build_system_parts
@@ -182,10 +182,46 @@ class NudgeTest(unittest.TestCase):
         self.loop._on_turn(ModelTurn(text="Done. I'll save the project if you like.", finish_reason="stop"))
         self.assertEqual(self.finished, ["Done. I'll save the project if you like."])
 
+    def read_something(self):
+        self.loop._dispatch = lambda tool_call: ToolResult(call=tool_call, payload={"values": [60, 1500]})
+        self.loop._on_turn(ModelTurn(tool_calls=[ToolCall(id="r", name="get_field_values", arguments={})]))
+
+    def test_a_promised_change_that_nothing_queued_gets_one_more_turn(self):
+        self.read_something()
+        promise = "Подпишу числом, как есть? Да. Изменение применится после подтверждения."
+        self.loop._on_turn(ModelTurn(text=promise, finish_reason="stop"))
+        self.assertEqual((self.finished, self.last_user_text()), ([], notices.ANNOUNCED_STEP))
+        self.loop._on_turn(ModelTurn(text=promise, finish_reason="stop"))
+        self.assertEqual(self.finished, [promise], "the nudge is given once")
+
+    def test_the_verdict_of_a_check_may_mention_the_confirmation(self):
+        self.loop.abort()
+        self.loop.start("[Message from the plugin]", [], verification=True, verification_round=1)
+        self.read_something()
+        self.loop._on_turn(ModelTurn(text="The labels were set after you confirmed.", finish_reason="stop"))
+        self.assertEqual(self.finished, ["The labels were set after you confirmed."])
+
 
 class AnnouncementTest(unittest.TestCase):
+    def test_a_promise_to_apply_is_read_in_both_languages(self):
+        for text, promised in (
+            ("The change is applied after you confirm.", True),
+            ("Нажмите «Применить», и подписи сменятся.", True),
+            ("После вашего подтверждения всё изменится.", True),
+            ("The labels show the capacity.", False),
+            ("Подписи показывают вместимость.", False),
+        ):
+            with self.subTest(text):
+                self.assertEqual(promises_apply(text), promised)
+
     def test_a_short_reply_announcing_its_next_step(self):
-        for text in ("I'll load the export tool.", "Let me check the layer first.", "Now I need the processing skill."):
+        for text in (
+            "I'll load the export tool.",
+            "Let me check the layer first.",
+            "Now I need the processing skill.",
+            "Сейчас проверю поля слоя.",
+            "Хорошо, я добавлю подписи.",
+        ):
             with self.subTest(text):
                 self.assertTrue(announces_a_step(text))
 
@@ -195,6 +231,8 @@ class AnnouncementTest(unittest.TestCase):
             "Let me know if you want labels.",
             "Shall I save the project?",
             "Which layer？",
+            "Я вижу два слоя.",
+            "Сейчас в проекте два слоя.",
             "I'll explain. " + "A projection flattens the Earth. " * 20,
             "",
         ):

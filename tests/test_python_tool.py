@@ -104,9 +104,9 @@ class BudgetTest(unittest.TestCase):
                 budget._trace(None, "line", None)
 
 
-class DiskSearchTest(unittest.TestCase):
+class RefusedSnippetTest(unittest.TestCase):
     def _prepare(self, code):
-        return RunPythonTool().prepare({"code": code, "intent": "Find a file"})
+        return RunPythonTool().prepare({"code": code, "intent": "Do the task"})
 
     def test_a_search_through_the_home_folder_or_the_disk_is_refused(self):
         for code in (
@@ -118,6 +118,17 @@ class DiskSearchTest(unittest.TestCase):
         ):
             with self.subTest(code), self.assertRaisesRegex(ValueError, "project's folder"):
                 self._prepare(code)
+
+    def test_setting_scale_limits_is_sent_to_the_tool_and_reading_them_is_not(self):
+        for code in (
+            "layer.setScaleBasedVisibility(True)",
+            "for layer in layers:\n    layer.setMaximumScale(50000)",
+            "limit = layer.setMinimumScale\nlimit(0)",
+        ):
+            with self.subTest(code), self.assertRaisesRegex(ValueError, "configure_layer .* closer_than"):
+                self._prepare(code)
+        read = "print(layer.minimumScale(), layer.hasScaleBasedVisibility())"
+        self.assertEqual(self._prepare(read)["code"], read)
 
     def test_a_named_folder_may_be_searched(self):
         for code in (

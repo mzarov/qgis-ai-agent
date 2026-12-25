@@ -56,7 +56,7 @@ go looking for a length column.
 `selected_only=true` to `query_layer`. If nothing is selected, say so.
 
 When the answer is *which* features rather than *how many*, `select_features`
-shows them on the user's map — it changes no data.
+highlights them on the user's map. "Show only" is a layer filter: load `project`.
 
 `render_map` (with `layer_name` to frame one layer) is for how the map *looks*,
 not for data questions. If it is not in your tool list, this model cannot see
@@ -74,5 +74,4 @@ Check in this order and stop at the first hit: `describe_layer` → `is_valid`
 false; `get_project_info` → the layer or its group is unchecked;
 `describe_style` → opacity 0 or a `subset_filter` that matches nothing;
 the extent is far from the view (`zoom_to_layer` in the project skill);
-scale-dependent visibility, which only `run_python` can read
-(`layer.hasScaleBasedVisibility()`).
+`drawn_at_scales` in `describe_layer` leaves out the current scale.
