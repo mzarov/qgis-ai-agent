@@ -6,12 +6,10 @@ from ai_agent.i18n import tr
 from ai_agent.qgis_tools.base import EGRESS_METADATA, SAFETY_DESTRUCTIVE, BaseTool
 from ai_agent.qgis_tools.common import params
 from ai_agent.qgis_tools.common.editing import edit_session, refuse_uneditable
-from ai_agent.qgis_tools.common.expressions import build_request
 from ai_agent.qgis_tools.common.layers import bind_layer_reference, find_layer_by_id, find_layer_by_name
-from ai_agent.qgis_tools.edit.pinned import pinned_features
+from ai_agent.qgis_tools.edit.pinned import ALL_MARKER, chosen_features, chosen_ids
 
 MAX_DELETE = 10000
-ALL_MARKER = "all"
 
 
 class DeleteFeaturesTool(BaseTool):
@@ -48,7 +46,7 @@ class DeleteFeaturesTool(BaseTool):
     def prepare(self, params: dict[str, Any]) -> dict[str, Any]:
         layer = _require_vector(params.get("layer_name") or "", params.get("layer_id") or "")
         refuse_uneditable(layer, Qgis.VectorProviderCapability.DeleteFeatures)
-        ids = _matched_ids(layer, params.get("filter") or "")
+        ids = chosen_ids(layer, params.get("filter"), "delete", MAX_DELETE)
         prepared = bind_layer_reference(params, layer)
         prepared["matched_estimate"] = len(ids)
         prepared["_feature_ids"] = ids
@@ -75,7 +73,7 @@ class DeleteFeaturesTool(BaseTool):
 
     def execute(self, params: dict[str, Any]) -> dict[str, Any]:
         layer = _require_vector(params.get("layer_name") or "", params.get("layer_id") or "")
-        ids = _prepared_ids(layer, params)
+        ids = [feature.id() for feature in chosen_features(layer, params, "delete", "deleted", MAX_DELETE)]
         with edit_session(layer, "the deletion"):
             if not layer.deleteFeatures(ids):
                 raise ValueError("QGIS refused to delete the requested features.")
@@ -87,33 +85,3 @@ def _require_vector(layer_name: str, layer_id: str = "") -> QgsVectorLayer:
     if not isinstance(layer, QgsVectorLayer):
         raise ValueError(f"Layer '{layer.name()}' is not a vector layer, there is nothing to delete.")
     return layer
-
-
-def _matched_ids(layer: QgsVectorLayer, raw_filter: str) -> list[int]:
-    text = (raw_filter or "").strip()
-    if not text:
-        raise ValueError(
-            "A filter is required: deleting needs an explicit choice of features. "
-            "To delete every feature, pass the literal filter 'all'."
-        )
-    request = build_request("" if text.lower() == ALL_MARKER else text, layer)
-    ids = []
-    for feature in layer.getFeatures(request):
-        ids.append(feature.id())
-        if len(ids) > MAX_DELETE:
-            raise ValueError(
-                f"More than {MAX_DELETE} features match — narrow the filter; bulk wipes need a manual step."
-            )
-    if not ids:
-        raise ValueError("No features match this filter, so there is nothing to delete.")
-    return ids
-
-
-def _prepared_ids(layer: QgsVectorLayer, params: dict[str, Any]) -> list[int]:
-    pinned = params.get("_feature_ids")
-    text = str(params.get("filter") or "").strip()
-    if not isinstance(pinned, list):
-        return _matched_ids(layer, text)
-    request = build_request(text, layer) if text and text.lower() != ALL_MARKER else None
-    pinned_features(layer, pinned, request, "deleted")
-    return [int(identifier) for identifier in pinned]

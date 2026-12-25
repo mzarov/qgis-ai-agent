@@ -21,7 +21,7 @@ from qgis.core import (
 from ai_agent.qgis_tools.common.layers import crs_authid, geometry_type_name, layer_kind
 
 MAX_SUMMED_FEATURES = 1000
-MAX_LISTED_POINTS = 5
+MAX_LISTED_POINTS = 30
 POINT_DECIMALS = 4
 AREA_DECIMALS = 3
 SQUARE_METRES_PER_KM2 = 1_000_000

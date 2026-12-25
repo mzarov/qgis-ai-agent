@@ -482,6 +482,11 @@
         <translation>Добавить в контекст</translation>
     </message>
     <message>
+        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="103"/>
+        <source>Added up: {0}</source>
+        <translation>Сложить: {0}</translation>
+    </message>
+    <message>
         <location filename="ai_agent/qgis_tools/project/add_basemap.py" line="103"/>
         <source>Adding a basemap.</source>
         <translation>Добавляю подложку.</translation>
@@ -765,6 +770,16 @@
         <location filename="ai_agent/core/orchestrator/attaching.py" line="11"/>
         <source>Attached: {0}</source>
         <translation>Приложено: {0}</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="97"/>
+        <source>Attributes from the largest one</source>
+        <translation>Атрибуты берутся у самого большого</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="95"/>
+        <source>Attributes from: {0}</source>
+        <translation>Атрибуты берутся у: {0}</translation>
     </message>
     <message>
         <location filename="ai_agent/qgis_tools/data/sources/ga-australia.json" line="7"/>
@@ -1303,7 +1318,7 @@
         <translation>Удалить…</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="74"/>
+        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="72"/>
         <source>Deleting features from '{0}'.</source>
         <translation>Удаляю объекты из «{0}».</translation>
     </message>
@@ -1313,7 +1328,7 @@
         <translation>Удаляю поле «{0}» из «{1}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="73"/>
+        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="71"/>
         <source>Deleting {0} feature(s) from '{1}'.</source>
         <translation>Удаляю объектов: {0} — из «{1}».</translation>
     </message>
@@ -1532,14 +1547,20 @@
         <translation>Будет добавлено объектов: {0}</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="98"/>
+        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="89"/>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="109"/>
         <source>Features to change: {0}</source>
         <translation>Будет изменено объектов: {0}</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="66"/>
+        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="64"/>
         <source>Features to delete: {0}</source>
         <translation>Будет удалено объектов: {0}</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="92"/>
+        <source>Features to merge: {0}</source>
+        <translation>Объектов к слиянию: {0}</translation>
     </message>
     <message>
         <location filename="ai_agent/ui/composer_controls.py" line="38"/>
@@ -1552,18 +1573,21 @@
         <translation>Файл: {0}</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="61"/>
+        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="59"/>
         <source>Filter: all, every feature is deleted</source>
         <translation>Фильтр: all — удаляются все объекты</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="229"/>
+        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="181"/>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="108"/>
         <source>Filter: none, every feature is changed</source>
         <translation>Фильтр не задан — меняются все объекты</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="63"/>
-        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="230"/>
+        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="61"/>
+        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="91"/>
+        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="182"/>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="108"/>
         <source>Filter: {0}</source>
         <translation>Фильтр: {0}</translation>
     </message>
@@ -1880,8 +1904,10 @@
     </message>
     <message>
         <location filename="ai_agent/qgis_tools/draw/draw_features.py" line="181"/>
-        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="59"/>
-        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="93"/>
+        <location filename="ai_agent/qgis_tools/edit/delete_features.py" line="57"/>
+        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="90"/>
+        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="84"/>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="107"/>
         <source>Layer: {0}</source>
         <translation>Слой: {0}</translation>
     </message>
@@ -2075,12 +2101,12 @@
         <translation>MODIS Terra в естественных цветах, ежедневно</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/layout/configure_atlas.py" line="99"/>
+        <location filename="ai_agent/qgis_tools/layout/configure_atlas.py" line="98"/>
         <source>Making an atlas of layout '{0}': a page for each feature of '{1}'.</source>
         <translation>Делаю из макета «{0}» атлас: лист на каждый объект слоя «{1}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/layout/configure_atlas.py" line="97"/>
+        <location filename="ai_agent/qgis_tools/layout/configure_atlas.py" line="96"/>
         <source>Making layout '{0}' a single sheet again.</source>
         <translation>Снова делаю макет «{0}» одним листом.</translation>
     </message>
@@ -2098,6 +2124,11 @@
         <location filename="ai_agent/ui/personalisation_settings.py" line="60"/>
         <source>Memory</source>
         <translation>Память</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/edit/merge_features.py" line="86"/>
+        <source>Merging {0} features of '{1}' into one.</source>
+        <translation>Слияние {0} объектов слоя «{1}» в один.</translation>
     </message>
     <message>
         <location filename="ai_agent/ui/personalisation_settings.py" line="69"/>
@@ -2157,6 +2188,11 @@
         <translation>Перемещаю вид карты.</translation>
     </message>
     <message>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="100"/>
+        <source>Moving {0} feature(s) of '{1}'.</source>
+        <translation>Перемещение {0} объект(ов) слоя «{1}».</translation>
+    </message>
+    <message>
         <location filename="ai_agent/qgis_tools/data/sources/pdok.json" line="65"/>
         <source>Municipalities (vector)</source>
         <translation>Муниципалитеты (вектор)</translation>
@@ -2213,6 +2249,11 @@
         <translation>Новый разговор</translation>
     </message>
     <message>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="112"/>
+        <source>New geometry: {0}</source>
+        <translation>Новая геометрия: {0}</translation>
+    </message>
+    <message>
         <location filename="ai_agent/core/orchestrator/presentation.py" line="39"/>
         <source>New layer “{0}”</source>
         <translation>Новый слой «{0}»</translation>
@@ -2223,7 +2264,12 @@
         <translation>Новые слои: {0}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="99"/>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="114"/>
+        <source>New position: {0}</source>
+        <translation>Новое место: {0}</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="90"/>
         <source>New values:</source>
         <translation>Новые значения:</translation>
     </message>
@@ -2965,6 +3011,11 @@
         <translation>Сбросить…</translation>
     </message>
     <message>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="100"/>
+        <source>Reshaping {0} feature(s) of '{1}'.</source>
+        <translation>Изменение формы {0} объект(ов) слоя «{1}».</translation>
+    </message>
+    <message>
         <location filename="ai_agent/ui/plan.py" line="53"/>
         <source>Restore plan</source>
         <translation>Вернуть план</translation>
@@ -3269,6 +3320,11 @@
         <location filename="ai_agent/ui/composer_controls.py" line="45"/>
         <source>Shift+Tab — next mode</source>
         <translation>Shift+Tab — следующий режим</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/qgis_tools/edit/update_geometry.py" line="117"/>
+        <source>Shift: {0} m north, {1} m east</source>
+        <translation>Сдвиг: {0} м на север, {1} м на восток</translation>
     </message>
     <message>
         <location filename="ai_agent/ui/personalisation_settings.py" line="61"/>
@@ -4000,12 +4056,12 @@
         <translation>Без названия</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="114"/>
+        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="105"/>
         <source>Updating features of '{0}': {1}.</source>
         <translation>Обновляю объекты «{0}»: {1}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="113"/>
+        <location filename="ai_agent/qgis_tools/edit/update_attributes.py" line="104"/>
         <source>Updating {0} feature(s) of '{1}': {2}.</source>
         <translation>Обновляю объектов: {0} — в «{1}»: {2}.</translation>
     </message>

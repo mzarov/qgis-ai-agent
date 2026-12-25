@@ -389,6 +389,7 @@ core = _mod(
         "QgsFeatureRequest",
         "QgsFeature",
         "QgsGeometry",
+        "QgsGeometryParameters",
         "QgsExpression",
         "QgsExpressionContext",
         "QgsExpressionContextUtils",

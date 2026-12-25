@@ -50,3 +50,27 @@
     expect:
       call: delete_features
       args: {layer_name: roads, filter: "re:highway.*footway"}
+
+- description: Russian — a shift in metres
+  vars:
+    request: Сдвинь школу Lyceum 2 на 100 метров на юг
+    reads: schools
+    expect:
+      call: update_geometry
+      args: {layer_name: schools, north_m: -100, filter: "re:name.*Lyceum 2"}
+
+- description: Two features become one and their numbers add up
+  vars:
+    request: Merge the districts Tverskoy and Yakimanka into one called Center right in the layer, and add up pop2020
+    reads: districts
+    expect:
+      call: merge_features
+      args: {layer_name: districts, filter: "re:Tverskoy.*Yakimanka", values: {name: Center}, sum_fields: [pop2020]}
+
+- description: A turn is an expression
+  vars:
+    request: Rotate the district Arbat by 30 degrees
+    reads: districts
+    expect:
+      call: update_geometry
+      args: {layer_name: districts, expression: "re:rotate\\(.*30", filter: "re:name.*Arbat"}
