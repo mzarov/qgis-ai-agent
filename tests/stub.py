@@ -559,6 +559,8 @@ _mod(
         "QLabel",
         "QPushButton",
         "QPlainTextEdit",
+        "QListWidget",
+        "QListWidgetItem",
         "QMenu",
         "QAction",
         "QApplication",

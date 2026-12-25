@@ -19,7 +19,7 @@ from ai_agent.core.llm import (
     probe as settings_probe,
 )
 from ai_agent.core.llm.dialects import ANTHROPIC, OPENAI, resolve
-from ai_agent.ui import controls, model_list, settings_advanced
+from ai_agent.ui import controls, model_list, model_popup, settings_advanced
 from ai_agent.ui.settings_dialog import UNSAVED, SettingsDialog
 from tests.test_credentials import MemorySettings
 
@@ -821,16 +821,19 @@ class ModelListTest(unittest.TestCase):
     NAMES = ["anthropic/claude", "gpt-4o", "gpt-4o-mini", "openai/gpt-4o", "qwen3"]
 
     def test_what_is_typed_narrows_the_list_names_that_start_with_it_first(self):
-        self.assertEqual(model_list.matching(self.NAMES, " GPT-4 "), ["gpt-4o", "gpt-4o-mini", "openai/gpt-4o"])
+        names = ["my-gpt-4", *self.NAMES]
+        found = ["gpt-4o", "gpt-4o-mini", "my-gpt-4", "openai/gpt-4o"]
+        self.assertEqual(model_popup.matching(names, " GPT-4 "), found)
 
-    def test_a_whole_name_or_one_that_matches_nothing_keeps_every_choice(self):
-        for typed in ("", "gpt-4o", "no such model"):
-            self.assertEqual(model_list.matching(self.NAMES, typed), self.NAMES)
+    def test_several_words_match_in_any_order(self):
+        name = "deepseek/deepseek-v4.1-flash-1214"
+        names = ["deepseek/deepseek-v3", name, "qwen/qwen-4.1"]
+        for typed in ("deepseek 4.1", "4.1 deepseek", "FLASH deep"):
+            self.assertEqual(model_popup.matching(names, typed), [name], typed)
 
-    def test_a_long_name_is_cut_in_the_middle_and_an_ampersand_stays_a_letter(self):
-        long = "a" * 100 + "&" + "b" * 100
-        self.assertLessEqual(len(model_list.shown(long)), model_list.MAX_SHOWN_CHARS + 1)
-        self.assertEqual(model_list.shown("r&d"), "r&&d")
+    def test_nothing_typed_offers_everything_and_a_stranger_nothing(self):
+        self.assertEqual(model_popup.matching(self.NAMES, "  "), self.NAMES)
+        self.assertEqual(model_popup.matching(self.NAMES, "no such model"), [])
 
     def test_the_cached_list_belongs_to_the_server_not_to_the_model(self):
         first = {"url_override": "u", "model_override": "a", "key_override": "k"}

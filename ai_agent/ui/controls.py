@@ -2,7 +2,7 @@ from collections.abc import Callable, Iterable
 from html import escape
 from typing import Any
 
-from qgis.PyQt.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QVariantAnimation, pyqtSignal
+from qgis.PyQt.QtCore import QEasingCurve, QPoint, QPointF, QRectF, QSize, Qt, QVariantAnimation, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QFont, QFontMetrics, QKeySequence, QPainter, QPen
 from qgis.PyQt.QtWidgets import (
     QButtonGroup,
@@ -405,6 +405,23 @@ def move_on_screen(window: QWidget, anchor: QWidget, x: int, y: int) -> None:
     except (AttributeError, TypeError):
         pass
     window.move(x, y)
+
+
+def beside(anchor: QWidget, height: int) -> QPoint:
+    # Left to itself, Qt slides a menu running off the screen back up over the field.
+    below = anchor.mapToGlobal(QPoint(0, anchor.height() + MENU_GAP))
+    above = anchor.mapToGlobal(QPoint(0, -MENU_GAP - height))
+    screen = anchor.screen()
+    if screen is None:
+        return below
+    area = screen.availableGeometry()
+    if below.y() + height <= area.bottom():
+        return below
+    if above.y() >= area.top():
+        return above
+    room_below = area.bottom() - below.y()
+    room_above = anchor.mapToGlobal(QPoint(0, 0)).y() - area.top()
+    return below if room_below >= room_above else QPoint(above.x(), area.top())
 
 
 def as_popup(window: QWidget) -> None:

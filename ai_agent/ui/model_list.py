@@ -1,39 +1,19 @@
 from typing import Any
 
-from qgis.PyQt.QtCore import QPoint
-from qgis.PyQt.QtWidgets import QLineEdit, QMenu
+from qgis.PyQt.QtWidgets import QLineEdit
 
 from ai_agent.core.llm.probe_worker import ModelListThread
 from ai_agent.i18n import tr
-from ai_agent.ui import controls, icons, style
+from ai_agent.ui import icons, style
 from ai_agent.ui import settings_fields as fields
+from ai_agent.ui.model_popup import ModelPopup
 
-MAX_ROWS = 12
-MAX_SHOWN_CHARS = 64
 ICON = 14
 MODEL_KEY = "model_override"
 SHOW_MODELS = tr("Show the server's models")
 LOADING = tr("Loading the model list…")
 NO_MODELS = tr("The server lists no models.")
-MORE = tr("{0} more: type part of a name to narrow the list")
 MODEL_HINT = tr("As the provider names it.")
-
-
-def matching(names: list[str], typed: str) -> list[str]:
-    wanted = typed.strip().casefold()
-    # A name typed in full is the current choice, not a filter: the whole list is on offer.
-    if not wanted or any(name.casefold() == wanted for name in names):
-        return list(names)
-    starts = [name for name in names if name.casefold().startswith(wanted)]
-    holds = [name for name in names if wanted in name.casefold() and name not in starts]
-    return starts + holds or list(names)
-
-
-def shown(name: str) -> str:
-    half = MAX_SHOWN_CHARS // 2
-    short = name if len(name) <= MAX_SHOWN_CHARS else f"{name[:half]}…{name[-half:]}"
-    # QMenu reads a lone ampersand as a mnemonic mark.
-    return short.replace("&", "&&")
 
 
 def listing_scope(overrides: dict[str, Any]) -> tuple[Any, ...]:
@@ -79,25 +59,11 @@ class ModelListMixin:
 
     def _show_models(self, names: list[str]) -> None:
         fields.set_row_hint(self._model_field, MODEL_HINT)
-        # The answer may arrive after the user left the page: a menu under a hidden field would hang in the air.
+        # The answer may arrive after the user left the page: a list under a hidden field would hang in the air.
         if self.model_edit.isVisible():
-            popup = self._models_menu(names)
-            below = self.model_edit.mapToGlobal(QPoint(0, self.model_edit.height() + controls.MENU_GAP))
-            popup.popup(below)
-
-    def _models_menu(self, names: list[str]) -> QMenu:
-        popup = controls.menu(self.model_edit, self.palette())
-        popup.setMinimumWidth(self.model_edit.width())
-        popup.aboutToHide.connect(popup.deleteLater)
-        offered = matching(names, self.model_edit.text())
-        for name in offered[:MAX_ROWS]:
-            popup.addAction(shown(name)).triggered.connect(
-                lambda _checked=False, chosen=name: self._choose_model(chosen)
-            )
-        if len(offered) > MAX_ROWS:
-            popup.addSeparator()
-            popup.addAction(MORE.format(len(offered) - MAX_ROWS)).setEnabled(False)
-        return popup
+            popup = ModelPopup(names, self.model_edit.text(), self.palette(), self)
+            popup.chosen.connect(self._choose_model)
+            popup.open_beside(self.model_edit)
 
     def _choose_model(self, name: str) -> None:
         if name != self.model_edit.text():

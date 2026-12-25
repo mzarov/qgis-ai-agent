@@ -94,7 +94,8 @@ Nothing but rendering logic lives here. No data processing, no LLM calls.
 | `icons.py`        | the interface icons: Lucide outlines tinted to the caller's colour, one stroke weight |
 | `settings_dialog.py` | the settings window: state, dirty tracking, saving |
 | `settings_probe.py` | the connection test: start, cancel, report, close only once stopped; the test a Save runs first for a connection not yet tested, and Save anyway after a refusal |
-| `model_list.py`   | the Model field's arrow: the server's `/models` asked on that click, a menu narrowed by what is typed, its states in the row's hint |
+| `model_list.py`   | the Model field's arrow: the server's `/models` asked on that click, its states in the row's hint |
+| `model_popup.py`  | the list under that arrow: a search line that holds the focus over every model, words in any order, the current one checked and in view |
 | `settings_layout.py` | the sidebar (search, groups, counts, the versions at its foot), the page stack, per-page scrolling, pages built on their first visit |
 | `settings_fields.py` | the page and row grammar: page title, section captions, rows, wide rows, switches, steppers, inputs, buttons |
 | `settings_advanced.py` | the Privacy and Advanced pages: where data goes, history keeping and erasing, limits, extra headers, reset |
@@ -125,7 +126,7 @@ circle when pressed. Icon buttons are painted (`IconButton`), not styled.
 Every popup menu comes from `controls.menu`: frameless and translucent (so
 the rounded corners are not drawn over a square system frame), a strong
 hairline edge, 30 px rows and a quiet highlight. The custom popups (history,
-modes, context) take the same window through `controls.as_popup`. Every one
+modes, context, models) take the same window through `controls.as_popup`. Every one
 drops in on show: 4 px from above, fading in, 140 ms (`transitions.DropIn`);
 the window moves, not a snapshot of it. Group captions are `controls.caption`
 (small, bold, upper case through the font, so translations stay plain text);

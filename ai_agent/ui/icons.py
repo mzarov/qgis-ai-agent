@@ -1,7 +1,8 @@
 import os
 from typing import Any
 
-from qgis.PyQt.QtGui import QIcon
+from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtGui import QIcon, QPixmap
 
 from ai_agent.ui import svg_art
 
@@ -73,3 +74,9 @@ def drawn(role: str, colour: Any, size: int) -> QIcon | None:
     except Exception:
         return None
     return None if icon.isNull() else icon
+
+
+def blank(size: int) -> QIcon:
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    return QIcon(pixmap)
