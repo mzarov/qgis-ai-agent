@@ -28,6 +28,7 @@ from real_qgis_smoke import _build_and_extract, qgis_application  # noqa: E402
 PORT = 8765
 TASK_TIMEOUT_S = 600
 SETTLE_S = 1.0
+CANVAS_SIZE = (800, 700)
 MAX_APPLIES = 4
 IMAGE_PROBE_TRIES = 2
 RUN_TOKENS = int(os.environ.get("EVAL_RUN_TOKENS") or 200_000)
@@ -219,6 +220,8 @@ class Runner:
     def _add_canvas(interface: Any) -> None:
         project = QgsProject.instance()
         canvas = QgsMapCanvas()
+        # A window that settles late resizes the map, and with it the scale a task has just set.
+        canvas.setFixedSize(*CANVAS_SIZE)
         canvas.setDestinationCrs(project.crs())
         interface.window.setCentralWidget(canvas)
         bridge = QgsLayerTreeMapCanvasBridge(project.layerTreeRoot(), canvas, canvas)
