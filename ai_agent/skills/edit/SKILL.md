@@ -1,6 +1,6 @@
 ---
 name: edit
-description: Change existing records in place — set attribute values, move, reshape, merge or remove features; writes to the data source. Load this when the data itself must be corrected, not restyled, analysed or restructured.
+description: Change existing records in place — set attribute values, move, reshape, merge or delete features; writes to the data source. Load this when the data itself must be corrected, not restyled, analysed or restructured.
 tools: [update_attributes, update_geometry, merge_features, delete_features]
 ---
 
