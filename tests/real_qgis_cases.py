@@ -19,6 +19,7 @@ from qgis.core import (
     QgsCoordinateReferenceSystem,
     QgsCoordinateTransform,
     QgsCoordinateTransformContext,
+    QgsDistanceArea,
     QgsExpression,
     QgsFeature,
     QgsField,
@@ -2070,6 +2071,76 @@ class GisWorkflowsTest(unittest.TestCase):
         shown = {"layer": "wide", "fields": ["f7"], "font_size": 6}
         _, payload = self._run("add_layout_item", layout_name="Sheet", item_type="table", x=10, y=10, properties=shown)
         self.assertEqual((payload["rows"], payload["fields"]), (12, ["f7"]))
+
+    def test_a_feature_moves_by_metres_on_the_ground(self):
+        for crs, wkt in (("EPSG:3857", "POINT (4187500 7509000)"), ("EPSG:4326", "POINT (37.617 55.755)")):
+            with self.subTest(crs):
+                name = f"stops {crs[5:]}"
+                layer = self._memory(f"Point?crs={crs}&field=name:string", name, [(wkt, ["a"]), (wkt, ["b"])])
+                before = next(layer.getFeatures()).geometry().asPoint()
+                _, payload = self._run("update_geometry", layer_name=name, filter="name = 'a'", north_m=100, east_m=-50)
+                moved = {feature["name"]: feature.geometry().asPoint() for feature in layer.getFeatures()}
+                measure = QgsDistanceArea()
+                measure.setSourceCrs(layer.crs(), self.project.transformContext())
+                measure.setEllipsoid("EPSG:7030")
+                self.assertAlmostEqual(measure.measureLine(before, moved["a"]), 111.803, places=1)
+                self.assertTrue(moved["a"].y() > before.y() and moved["a"].x() < before.x(), payload)
+                self.assertEqual((payload["changed"], moved["b"]), (1, before))
+                self._run("update_geometry", layer_name=name, filter="name = 'b'", move_to=[37.5, 55.7])
+                _, read = self._run("update_geometry", layer_name=name, filter="name = 'b'", north_m=0.001)
+                self.assertEqual(read["center_was"], [37.5, 55.7])
+
+    def test_neighbours_moved_together_keep_their_border(self):
+        squares = [("POLYGON ((0 0, 9 0, 9 9, 0 9, 0 0))", ["a"]), ("POLYGON ((9 0, 18 0, 18 9, 9 9, 9 0))", ["b"])]
+        layer = self._memory("Polygon?crs=EPSG:3857&field=name:string", "cells", squares)
+        self._run("update_geometry", layer_name="cells", filter="all", east_m=1000)
+        left, right = [feature.geometry() for feature in layer.getFeatures()]
+        self.assertEqual(left.boundingBox().xMaximum(), right.boundingBox().xMinimum())
+        turned = {"layer_name": "cells", "filter": "name = 'a'"}
+        self._run("update_geometry", **turned, expression="scale($geometry, 2, 2)")
+        self.assertAlmostEqual(next(layer.getFeatures()).geometry().area(), 324, places=3)
+        for change, hint in (
+            ({}, "one change"),
+            ({"north_m": 1, "expression": "$geometry"}, "one change"),
+            ({"expression": "centroid($geometry)"}, "does not fit"),
+            ({"expression": "$area"}, "not a geometry"),
+        ):
+            self.assertIn(hint, self._refusal("update_geometry", **turned, **change))
+        several = {"layer_name": "cells", "filter": "all", "move_to": [37, 55]}
+        self.assertIn("matches 2", self._refusal("update_geometry", **several))
+        self._memory("Polygon?crs=EPSG:4326&field=name:string", "degrees", squares)
+        wide = {"layer_name": "degrees", "filter": "name = 'a'", "expression": "buffer($geometry, 500)"}
+        self.assertIn("in degrees", self._refusal("update_geometry", **wide))
+
+    def test_features_merge_into_one_of_them(self):
+        rows = [
+            ("POLYGON ((0 0, 9 0, 9 9, 0 9, 0 0))", ["small", 5, "x"]),
+            ("POLYGON ((9.0000001 0, 29 0, 29 9, 9.0000001 9, 9.0000001 0))", ["large", 7, "y"]),
+            ("POLYGON ((90 0, 99 0, 99 9, 90 9, 90 0))", ["far", None, "z"]),
+        ]
+        fields = "&field=name:string&field=people:integer&field=code:string"
+        single = self._memory("Polygon?crs=EPSG:3857" + fields, "blocks", rows)
+        apart = {"layer_name": "blocks", "filter": "name != 'small'"}
+        self.assertIn("do not touch", self._refusal("merge_features", **apart))
+        near = {"layer_name": "blocks", "filter": "name IN ('small', 'large')"}
+        for extra, hint in (
+            ({"keep": "code IN ('x', 'y')"}, "exactly one"),
+            ({"sum_fields": ["name"]}, "no numbers"),
+            ({"values": {"title": "x"}}, "no field"),
+            ({"filter": "name = 'small'"}, "at least two"),
+        ):
+            self.assertIn(hint, self._refusal("merge_features", **{**near, **extra}))
+        _, payload = self._run("merge_features", **near, values={"NAME": "both"}, sum_fields=["people"])
+        self.assertEqual((payload["merged"], payload["set"]), (2, {"name": "both", "people": 12}))
+        self.assertEqual(
+            sorted((item["name"], item["people"], item["code"]) for item in single.getFeatures())[0], ("both", 12, "y")
+        )
+        self.assertEqual(sorted(round(item.geometry().area(), 3) for item in single.getFeatures()), [81, 261])
+        path = self._saved(self._memory("MultiPolygon?crs=EPSG:3857" + fields, "multi", rows), "multi.gpkg", "GPKG")
+        everything = {"layer_id": path.id(), "filter": "all", "keep": "name = 'small'"}
+        _, payload = self._run("merge_features", **everything, sum_fields=["people"])
+        self.assertEqual((payload["merged"], payload["parts"]), (3, 2))
+        self.assertEqual([(item["name"], item["people"]) for item in path.getFeatures()], [("small", 12)])
 
     def test_a_map_gets_a_grid_and_a_locator(self):
         self._schools()

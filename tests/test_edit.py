@@ -10,6 +10,7 @@ from ai_agent.core.agent.executor import ToolExecutor
 from ai_agent.core.llm.turns import ToolCall
 from ai_agent.qgis_tools.common import layers as layers_module
 from ai_agent.qgis_tools.edit import delete_features as delete_module
+from ai_agent.qgis_tools.edit import pinned as pinned_module
 from ai_agent.qgis_tools.edit import update_attributes as update_module
 from ai_agent.qgis_tools.edit.delete_features import DeleteFeaturesTool
 from ai_agent.qgis_tools.edit.update_attributes import UpdateAttributesTool
@@ -101,16 +102,19 @@ class EditTestBase(unittest.TestCase):
         )
         self._saved = []
         for module in (update_module, delete_module):
-            self._saved.append((module, module.find_layer_by_name, module.find_layer_by_id, module.build_request))
+            self._saved.append((module, module.find_layer_by_name, module.find_layer_by_id))
             module.find_layer_by_name = lambda name: self.layer
             module.find_layer_by_id = lambda identifier: self.layer
+        self._builders = [(module, module.build_request) for module in (update_module, pinned_module)]
+        for module, _ in self._builders:
             module.build_request = lambda text, layer=None: None
 
     def tearDown(self):
-        for module, finder, id_finder, builder in self._saved:
+        for module, builder in self._builders:
+            module.build_request = builder
+        for module, finder, id_finder in self._saved:
             module.find_layer_by_name = finder
             module.find_layer_by_id = id_finder
-            module.build_request = builder
 
 
 class IntegerField:

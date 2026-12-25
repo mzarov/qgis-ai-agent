@@ -1,7 +1,7 @@
 ---
 name: edit
-description: Change or delete existing records in place — set attribute values, remove features; writes to the data source. Load this when the data itself must be corrected, not restyled, analysed or restructured.
-tools: [update_attributes, delete_features]
+description: Change existing records in place — set attribute values, move, reshape, merge or remove features; writes to the data source. Load this when the data itself must be corrected, not restyled, analysed or restructured.
+tools: [update_attributes, update_geometry, merge_features, delete_features]
 ---
 
 # Editing data in place
@@ -41,6 +41,27 @@ same run needs `apply_now` before it can be filled.
 All fields go in one call. Without a filter it touches every feature — pass one
 whenever the request allows.
 
+## update_geometry
+
+One change per call. `filter` is mandatory here too, `all` for the whole layer.
+
+- A shift: `north_m` and `east_m` are metres on the ground in any CRS, negative
+  for south and west. A diagonal is both: 100 m north-east is 70.7 and 70.7.
+- `move_to` puts the centre of one feature at `[lon, lat]`: typed coordinates
+  or a `geocode` result, never invented ones.
+- `expression` replaces the shape: `rotate($geometry, 30)` turns clockwise,
+  `scale($geometry, 2, 2)`, `simplify($geometry, 5)`, `make_valid($geometry)`.
+  Its distances are in the layer's units, so in a layer in degrees use it
+  only for what needs no distance.
+
+## merge_features
+
+Turns the matching features into one, in the same layer, and deletes the rest.
+Attributes come from the largest one; `keep` picks another. Put counts that add
+up, such as a population, in `sum_fields`, and a new name in `values`. If the
+user gave no name, say which one stayed. To merge a whole layer by a field into
+a new layer, use `native:dissolve` from the processing skill.
+
 ## delete_features
 
 The filter is mandatory. Deleting everything requires the literal filter
@@ -52,8 +73,7 @@ a wipe that size should be a conscious manual act, not a chat message.
 Edits are committed straight to the provider, so there is no undo button
 afterwards. Say what was changed in numbers — the tools return `updated` and
 `deleted` counts, and the verification pass can re-read the data to prove the
-result. Geometry editing is not supported yet: say so instead of improvising
-through processing algorithms.
+result. Drawing a new outline by hand is the user's own edit in QGIS.
 
 When the user wants deleted or overwritten records back, say at once that they
 cannot be restored: `undo_last_apply` brings back the project, not the data. Offer

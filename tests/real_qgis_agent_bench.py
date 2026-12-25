@@ -110,6 +110,26 @@ SOLUTIONS: dict[str, tuple[list[str], list[tuple[str, dict]], str]] = {
         ],
         "Готово.",
     ),
+    "Edit, Russian — a feature moved by metres": (
+        ["edit"],
+        [("update_geometry", {"layer_name": "schools", "filter": "name = 'Lyceum 2'", "north_m": 100})],
+        "Готово.",
+    ),
+    "Edit, Russian — two features merged in their layer": (
+        ["edit"],
+        [
+            (
+                "merge_features",
+                {
+                    "layer_name": "districts",
+                    "filter": "name IN ('Tverskoy', 'Yakimanka')",
+                    "values": {"name": "Center"},
+                    "sum_fields": ["pop2020"],
+                },
+            )
+        ],
+        "Готово.",
+    ),
     "Layout — an atlas in one PDF": (
         ["layout"],
         [

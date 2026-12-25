@@ -478,3 +478,17 @@
       files: [atlas.pdf]
       project: {atlas_pages: 12}
       not_calls: [run_python]
+
+- description: Edit, Russian — a feature moved by metres
+  vars:
+    request: Сдвинь школу Lyceum 2 на 100 метров на север
+    expect:
+      layers: {schools: {feature_count: 24, points_wgs84: "re:\\[37\\.482, 55\\.6709\\]"}}
+      not_calls: [run_python]
+
+- description: Edit, Russian — two features merged in their layer
+  vars:
+    request: Объедини районы Tverskoy и Yakimanka в один прямо в слое districts, назови его Center, население pop2020 сложи
+    expect:
+      layers: {districts: {feature_count: 11, sums: {pop2020: 993209}, invalid_geometries: 0}}
+      not_calls: [run_python]
