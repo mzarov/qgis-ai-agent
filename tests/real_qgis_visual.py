@@ -23,6 +23,7 @@ from ai_agent.ui.dock_widget import AgentDockWidget
 from ai_agent.ui.model_popup import ModelPopup
 from ai_agent.ui.sessions_popup import Entry
 from ai_agent.ui.settings_dialog import SettingsDialog
+from ai_agent.ui.small_window_dialog import SmallWindowDialog
 from ai_agent.ui.thinking import ThinkingBlock
 
 LOCAL_URL = "http://localhost:11434/v1"
@@ -519,6 +520,18 @@ class SettingsScreens(ScreenCase):
         finally:
             dialog.reject()
             dialog.deleteLater()
+
+    def test_the_small_window_question(self) -> None:
+        for screen, look in (("small_window", theme.THEME_AUTO), ("small_window_dark", theme.THEME_DARK)):
+            theme.set_override(look)
+            dialog = SmallWindowDialog(self.dock, 4096)
+            dialog.show()
+            try:
+                self.check(screen, dialog)
+            finally:
+                theme.set_override(theme.THEME_AUTO)
+                dialog.reject()
+                dialog.deleteLater()
 
     def test_the_model_list(self) -> None:
         names = [f"vendor/model-{index:02d}" for index in range(40)]

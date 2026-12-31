@@ -24,7 +24,7 @@ WINDOW_KEYS = (
 )
 # A first request is about 4 000 tokens, and every loaded skill adds its rules and tool schemas.
 WORKABLE_WINDOW = 16_000
-WORKABLE_WINDOW_LABEL = f"{WORKABLE_WINDOW:,}".replace(",", " ")
+WORKABLE_WINDOW_LABEL = f"{WORKABLE_WINDOW:,}".replace(",", "\u00a0")
 LISTING_KEYS = ("data", "models")
 NAME_KEYS = ("id", "name", "model")
 MAX_LISTED = 2000

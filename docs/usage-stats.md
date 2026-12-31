@@ -156,8 +156,8 @@ conversation's previous Apply.
 
 A failure falls on one of two sides. Outside the plugin: no connection set up,
 a refused key, a used-up quota or balance, a model or address the server does
-not know, a server that is unreachable, overloaded, too slow or answers with
-its own error. Every other failure is the agent's own: a request the service
+not know, a server that is unreachable, overloaded, too slow, answers with
+its own error or cuts the request to a small context window. Every other failure is the agent's own: a request the service
 refused as malformed or too large, or an error inside the plugin. Failed tool
 calls are counted apart, in their own charts.
 

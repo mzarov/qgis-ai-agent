@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 CHUNK_CHARS = 24
-USAGE = {"prompt_tokens": 1000, "completion_tokens": 50, "total_tokens": 1050}
+USAGE = {"prompt_tokens": 10_000, "completion_tokens": 50, "total_tokens": 10_050}
 
 
 @dataclass

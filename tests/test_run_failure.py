@@ -51,6 +51,12 @@ class ExplainTest(unittest.TestCase):
         self.assertIn(WORKABLE_WINDOW_LABEL, failure.detail)
         self.assertFalse(failure.retry_helps)
 
+    def test_a_cut_request_names_the_server_and_the_size_and_offers_retry(self):
+        failure = explain_run_failure(kinds.PROMPT_CUT, "read 2050", "http://localhost:11434/v1", "qwen3")
+        self.assertIn("localhost:11434", failure.detail)
+        self.assertIn(WORKABLE_WINDOW_LABEL, failure.detail)
+        self.assertTrue(failure.retry_helps)
+
     def test_a_connection_counted_by_its_cause_is_explained_as_a_connection(self):
         failure = explain_run_failure("connection_refused", "x", "http://localhost:11434/v1")
         self.assertEqual(failure.kind, kinds.CONNECTION)

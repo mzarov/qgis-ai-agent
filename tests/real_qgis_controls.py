@@ -28,6 +28,7 @@ from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QApplication, QLabel, QLineEdit, QMenu, QScrollBar, QTextBrowser, QToolTip, QWidget
 
 from ai_agent.config import personal
+from ai_agent.core.llm.context_window import WORKABLE_WINDOW_LABEL
 from ai_agent.core.orchestrator.notices import STATUS_DONE, SWITCH_WHILE_RUNNING
 from ai_agent.ui import compass, controls, progress, settings_fields, skill_popup, style, transitions
 from ai_agent.ui.activity import ActivityGroup, PulseRing
@@ -619,7 +620,7 @@ class SettingsBehaviourTest(PluginCase):
         self.dialog._on_window_found(4096)
         self.dialog._on_images_checked(False)
         shown = self.dialog.status_card.detail.text()
-        self.assertIn(settings_probe.SMALL_WINDOW.format(4096, "16 000"), shown)
+        self.assertIn(settings_probe.SMALL_WINDOW.format(4096, WORKABLE_WINDOW_LABEL), shown)
         self.assertIn(settings_probe.TEXT_ONLY, shown)
 
     def test_finding_a_setting_opens_its_page_at_the_row(self) -> None:
@@ -784,6 +785,61 @@ class ConnectionOnSaveTest(PluginCase):
         self.assertFalse(self.dialog.isVisible())
         self.assertEqual(get_model(), "typo")
         self.assertEqual(self.asked, ["typo"], "Save anyway asked the server again")
+
+    def test_a_small_window_is_asked_about_before_it_is_stored(self) -> None:
+        from ai_agent.core.llm import probe_worker
+        from ai_agent.core.settings import get_model
+        from ai_agent.ui import settings_probe
+
+        asked: list[int] = []
+        answers = iter([False, True])
+
+        def confirm(_parent: object, tokens: int) -> bool:
+            asked.append(tokens)
+            return next(answers)
+
+        self._type_model("qwen3:14b")
+        with (
+            mock.patch.object(probe_worker, "detect", lambda _o: 4096),
+            mock.patch.object(settings_probe, "confirm_small_window", confirm),
+        ):
+            self.dialog.save_btn.click()
+            self._settled()
+            self.assertTrue(self.dialog.isVisible())
+            self.assertEqual(get_model(), "qwen3", "stored though the user said no")
+            self.dialog.save_btn.click()
+            self._settled()
+        self.assertEqual(asked, [4096, 4096])
+        self.assertEqual(len(self.asked), 2, "the second Save did not ask the server for its window again")
+        self.assertFalse(self.dialog.isVisible())
+        self.assertEqual(get_model(), "qwen3:14b")
+
+    def test_the_small_window_question_answers_by_its_buttons(self) -> None:
+        from ai_agent.ui.small_window_dialog import SmallWindowDialog, confirm_small_window
+
+        for name, stored in (("save", True), ("back", False)):
+            with self.subTest(button=name):
+                QTimer.singleShot(
+                    50, lambda name=name: getattr(self.dialog.findChildren(SmallWindowDialog)[-1], name).click()
+                )
+                self.assertIs(confirm_small_window(self.dialog, 4096), stored)
+                pump(0.05)
+
+    def test_a_window_raised_after_the_warning_is_saved_without_a_question(self) -> None:
+        from ai_agent.core.llm import probe_worker
+        from ai_agent.ui import settings_probe
+
+        windows = iter([4096, 32_768])
+        self._type_model("qwen3:14b")
+        with (
+            mock.patch.object(probe_worker, "detect", lambda _o: next(windows)),
+            mock.patch.object(settings_probe, "confirm_small_window", return_value=False) as confirm,
+        ):
+            for _ in range(2):
+                self.dialog.save_btn.click()
+                self._settled()
+        confirm.assert_called_once()
+        self.assertFalse(self.dialog.isVisible())
 
     def test_an_edit_after_a_refusal_brings_plain_save_and_a_new_test_back(self) -> None:
         from ai_agent.ui import settings_probe

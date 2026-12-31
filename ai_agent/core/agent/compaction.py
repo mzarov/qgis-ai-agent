@@ -26,7 +26,7 @@ WIDE_CHARS_PER_TOKEN = 2.5
 IMAGE_TOKENS = 1600
 
 
-def estimated_tokens(messages: list[dict[str, Any]]) -> int:
+def estimated_tokens(messages: list[dict[str, Any]], image_tokens: int = IMAGE_TOKENS) -> int:
     texts: list[str] = []
     images = 0
     for message in messages:
@@ -41,7 +41,7 @@ def estimated_tokens(messages: list[dict[str, Any]]) -> int:
                 texts.append(str(block.get("text") or ""))
     text = "".join(texts)
     latin = sum(1 for character in text if character.isascii())
-    return int(latin / CHARS_PER_TOKEN + (len(text) - latin) / WIDE_CHARS_PER_TOKEN) + images * IMAGE_TOKENS
+    return int(latin / CHARS_PER_TOKEN + (len(text) - latin) / WIDE_CHARS_PER_TOKEN) + images * image_tokens
 
 
 class Compactor(QObject):  # type: ignore[misc]

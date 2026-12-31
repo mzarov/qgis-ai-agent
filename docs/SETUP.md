@@ -63,6 +63,12 @@ An address on `localhost` needs no key.
 | LM Studio | `http://localhost:1234/v1` |
 | llama.cpp server | `http://localhost:8080/v1` |
 
+Give the model a context window of 16 000 tokens or more, better 32 000. With
+less than 24 GB of video memory Ollama starts at 4096 and silently drops the
+rest of the request, so the model does not see its tools. In the Ollama app
+raise it in **Settings → Context length**, or start the server with
+`OLLAMA_CONTEXT_LENGTH=32000 ollama serve`.
+
 A local server keeps requests on your computer only if it is configured to;
 check whether it logs or forwards them.
 

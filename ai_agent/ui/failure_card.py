@@ -49,7 +49,7 @@ class FailureCard(controls.RoundedFrame):
         line = QHBoxLayout(self)
         line.setContentsMargins(*CARD_MARGINS)
         line.setSpacing(10)
-        line.addWidget(_tile(GLYPHS.get(kind, ALERT), palette), 0, Qt.AlignmentFlag.AlignTop)
+        line.addWidget(tile(GLYPHS.get(kind, ALERT), style.danger(palette), palette), 0, Qt.AlignmentFlag.AlignTop)
         column = QVBoxLayout()
         column.setSpacing(2)
         # In the card before anything joins it: a widget shown while still an orphan opens as a window.
@@ -104,21 +104,20 @@ class FailureCard(controls.RoundedFrame):
         self.settings.setStyleSheet(_link_button(self._palette) if shown else _plain_button(self._palette))
 
 
-def _tile(role: str, palette: Any) -> QLabel:
-    tile = QLabel()
-    tile.setFixedSize(TILE, TILE)
-    tile.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    danger = style.danger(palette)
-    tile.setStyleSheet(
-        f"QLabel {{ background: {style.css_color(style.soft(palette, danger))}; border-radius: {TILE // 2}px; }}"
+def tile(role: str, colour: Any, palette: Any) -> QLabel:
+    badge = QLabel()
+    badge.setFixedSize(TILE, TILE)
+    badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    badge.setStyleSheet(
+        f"QLabel {{ background: {style.css_color(style.soft(palette, colour))}; border-radius: {TILE // 2}px; }}"
     )
-    glyph = icons.drawn(role, danger, GLYPH)
+    glyph = icons.drawn(role, colour, GLYPH)
     if glyph is not None:
-        tile.setPixmap(glyph.pixmap(GLYPH, GLYPH))
+        badge.setPixmap(glyph.pixmap(GLYPH, GLYPH))
     else:
-        tile.setText(FALLBACK_MARK)
-        tile.setStyleSheet(tile.styleSheet() + f"QLabel {{ color: {style.css_color(danger)}; }}")
-    return tile
+        badge.setText(FALLBACK_MARK)
+        badge.setStyleSheet(badge.styleSheet() + f"QLabel {{ color: {style.css_color(colour)}; }}")
+    return badge
 
 
 def _plain_button(palette: Any) -> str:

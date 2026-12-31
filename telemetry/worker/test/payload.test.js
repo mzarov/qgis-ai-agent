@@ -484,7 +484,7 @@ describe("fillDays", () => {
 
 describe("failureSide", () => {
   it("puts setup, account, network and service failures on the user's side", () => {
-    const outside = ["setup", "auth", "quota", "not_found", "connection", "connection_refused", "timeout", "busy"];
+    const outside = ["setup", "auth", "quota", "not_found", "connection", "connection_refused", "timeout", "busy", "prompt_cut"];
     const statuses = ["http_401", "http_403_permission_denied", "http_404", "http_429", "http_500", "http_503_unavailable"];
     for (const kind of [...outside, ...statuses]) assert.equal(failureSide(kind), "user", kind);
   });

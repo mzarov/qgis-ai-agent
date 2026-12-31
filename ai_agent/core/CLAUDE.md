@@ -320,6 +320,7 @@ UI signal → CoreOrchestrator → AgentLoop.start()
 | `agent/auto_apply.py`    | Auto mode: which batches apply without the button   |
 | `agent/skills.py` (plan) | plan mode: `tools_for_skills(writes=False)`; `PLAN_MODE_NOTE` in the live state; refusal in `dispatch.py` |
 | `agent/compaction.py`    | compacting a conversation: one tool-less summary request |
+| `agent/prompt_cut.py`    | a local server that silently read only part of the request |
 | `agent/request.py`       | messages, tool schemas and transport settings       |
 | `agent/executor.py`      | tool-call execution with error capture; a long step started off the main thread |
 | `agent/apply_run.py`     | one batch applied step by step, waiting for a background step without blocking |

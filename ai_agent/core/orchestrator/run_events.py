@@ -5,6 +5,7 @@ from qgis.core import Qgis, QgsMessageLog
 from ai_agent.core import usage_payload
 from ai_agent.core.agent.failures import failure_text
 from ai_agent.core.agent.run_failure import explain_run_failure
+from ai_agent.core.llm.failure_kinds import PROMPT_CUT
 from ai_agent.core.orchestrator.contracts import OrchestratorHost
 from ai_agent.core.orchestrator.notices import (
     APPLY_STOPPED,
@@ -162,9 +163,12 @@ class RunEventsMixin(OrchestratorHost):
         self._active_tool_message_id = None
         self.conversation.keep_trace()
         self._plan_message_id = None
-        self._keep_partial_answer()
         overrides = getattr(self.agent, "overrides", None) or {}
         kind = str(getattr(self.agent, "failure_kind", "") or "")
+        if kind == PROMPT_CUT:
+            self.dock_widget.drop_stream()
+        else:
+            self._keep_partial_answer()
         failure = explain_run_failure(
             kind,
             message,

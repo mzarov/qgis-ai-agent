@@ -98,6 +98,7 @@ class SettingsDialog(ConnectionProbeMixin, ModelListMixin, SettingsStatusMixin, 
         self._list_thread: ModelListThread | None = None
         self._probed: tuple[Any, ...] | None = None
         self._tested: set[tuple[Any, ...]] = set()
+        self._small_windows: dict[tuple[Any, ...], int] = {}
         self._refused: tuple[Any, ...] | None = None
         self._save_waits = False
         self._probe_was_cancelled = False
@@ -436,7 +437,7 @@ class SettingsDialog(ConnectionProbeMixin, ModelListMixin, SettingsStatusMixin, 
         if token_budget is None or thinking_budget is None or context_window is None:
             self._show(BUDGET_INVALID, style.danger(self.palette()))
             return
-        if self._probe_before_save():
+        if self._probe_before_save() or not self._keeps_small_window():
             return
         if not self._store_key_and_personalisation(url, dialect):
             return
