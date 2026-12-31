@@ -3848,6 +3848,11 @@
         <translation>Сервер не перечисляет модели.</translation>
     </message>
     <message>
+        <location filename="ai_agent/core/agent/prompt_cut.py" line="21"/>
+        <source>The server read {0} tokens of about {1} it was sent.</source>
+        <translation>Сервер прочитал {0} токенов из примерно {1} отправленных.</translation>
+    </message>
+    <message>
         <location filename="ai_agent/core/llm/context_window.py" line="34"/>
         <source>The server refused the key, so it did not list its models.</source>
         <translation>Сервер не принял ключ и не показал список моделей.</translation>
