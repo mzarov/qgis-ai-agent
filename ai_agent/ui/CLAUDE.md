@@ -94,6 +94,7 @@ Nothing but rendering logic lives here. No data processing, no LLM calls.
 | `icons.py`        | the interface icons: Lucide outlines tinted to the caller's colour, one stroke weight |
 | `settings_dialog.py` | the settings window: state, dirty tracking, saving |
 | `settings_probe.py` | the connection test: start, cancel, report, close only once stopped; the test a Save runs first for a connection not yet tested, and Save anyway after a refusal |
+| `small_window_dialog.py` | the question a Save asks when the model's context window is too small for the agent |
 | `model_list.py`   | the Model field's arrow: the server's `/models` asked on that click, its states in the row's hint |
 | `model_popup.py`  | the list under that arrow: a search line that holds the focus over every model, words in any order, the current one checked and in view |
 | `settings_layout.py` | the sidebar (search, groups, counts, the versions at its foot), the page stack, per-page scrolling, pages built on their first visit |

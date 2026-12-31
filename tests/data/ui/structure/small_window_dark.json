@@ -1,0 +1,35 @@
+[
+ {
+  "depth": 0,
+  "type": "SmallWindowDialog"
+ },
+ {
+  "depth": 1,
+  "type": "QLabel"
+ },
+ {
+  "depth": 1,
+  "type": "QLabel",
+  "text": "The context window is too small"
+ },
+ {
+  "depth": 1,
+  "type": "QLabel",
+  "text": "This model works with <tokens>, and the agent needs 16 000 or more. With less, the model does not see its instructions a"
+ },
+ {
+  "depth": 1,
+  "type": "QLabel",
+  "text": "Raise the context length on the model's server first. In Ollama: Settings → Context length."
+ },
+ {
+  "depth": 1,
+  "type": "QPushButton",
+  "text": "Save anyway"
+ },
+ {
+  "depth": 1,
+  "type": "QPushButton",
+  "text": "Back to settings"
+ }
+]

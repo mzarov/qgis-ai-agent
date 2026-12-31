@@ -814,6 +814,17 @@ class ConnectionOnSaveTest(PluginCase):
         self.assertFalse(self.dialog.isVisible())
         self.assertEqual(get_model(), "qwen3:14b")
 
+    def test_the_small_window_question_answers_by_its_buttons(self) -> None:
+        from ai_agent.ui.small_window_dialog import SmallWindowDialog, confirm_small_window
+
+        for name, stored in (("save", True), ("back", False)):
+            with self.subTest(button=name):
+                QTimer.singleShot(
+                    50, lambda name=name: getattr(self.dialog.findChildren(SmallWindowDialog)[-1], name).click()
+                )
+                self.assertIs(confirm_small_window(self.dialog, 4096), stored)
+                pump(0.05)
+
     def test_a_window_raised_after_the_warning_is_saved_without_a_question(self) -> None:
         from ai_agent.core.llm import probe_worker
         from ai_agent.ui import settings_probe

@@ -8,10 +8,10 @@ from ai_agent.core.llm.probe_worker import ProbeThread
 from ai_agent.core.settings import reset_capabilities, set_detected_context_window, set_supports_images
 from ai_agent.i18n import tr
 from ai_agent.ui import style
-from ai_agent.ui.confirmations import confirm_small_window
 from ai_agent.ui.connection_widgets import STATE_BAD, STATE_IDLE, STATE_OK
 from ai_agent.ui.durations import format_seconds
 from ai_agent.ui.settings_layout import CONNECTION
+from ai_agent.ui.small_window_dialog import confirm_small_window
 
 NOT_TESTED_DETAIL = tr("Not tested yet.")
 CONNECTED = tr("Connected · {0} · {1}")
