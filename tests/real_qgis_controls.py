@@ -28,6 +28,7 @@ from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QApplication, QLabel, QLineEdit, QMenu, QScrollBar, QTextBrowser, QToolTip, QWidget
 
 from ai_agent.config import personal
+from ai_agent.core.llm.context_window import WORKABLE_WINDOW_LABEL
 from ai_agent.core.orchestrator.notices import STATUS_DONE, SWITCH_WHILE_RUNNING
 from ai_agent.ui import compass, controls, progress, settings_fields, skill_popup, style, transitions
 from ai_agent.ui.activity import ActivityGroup, PulseRing
@@ -619,7 +620,7 @@ class SettingsBehaviourTest(PluginCase):
         self.dialog._on_window_found(4096)
         self.dialog._on_images_checked(False)
         shown = self.dialog.status_card.detail.text()
-        self.assertIn(settings_probe.SMALL_WINDOW.format(4096, "16 000"), shown)
+        self.assertIn(settings_probe.SMALL_WINDOW.format(4096, WORKABLE_WINDOW_LABEL), shown)
         self.assertIn(settings_probe.TEXT_ONLY, shown)
 
     def test_finding_a_setting_opens_its_page_at_the_row(self) -> None:
