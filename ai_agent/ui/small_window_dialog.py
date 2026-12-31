@@ -6,6 +6,7 @@ from ai_agent.i18n import tr
 from ai_agent.ui import failure_card, style
 from ai_agent.ui import settings_fields as fields
 
+PLUGIN_NAME = "AI Agent"
 WIDTH = 480
 MARGINS = (20, 20, 20, 16)
 TITLE_SCALE = 1.15
@@ -22,7 +23,7 @@ class SmallWindowDialog(QDialog):
         super().__init__(parent)
         style.apply_palette(self)
         palette = self.palette()
-        self.setWindowTitle(TITLE)
+        self.setWindowTitle(PLUGIN_NAME)
         column = QVBoxLayout(self)
         column.setContentsMargins(*MARGINS)
         column.setSpacing(18)

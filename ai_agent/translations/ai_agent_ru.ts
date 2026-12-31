@@ -830,7 +830,7 @@
         <translation>Базовая карта BRT</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/small_window_dialog.py" line="53"/>
+        <location filename="ai_agent/ui/small_window_dialog.py" line="54"/>
         <source>Back to settings</source>
         <translation>Вернуться к настройкам</translation>
     </message>
@@ -2776,7 +2776,7 @@
         <translation>Для долгих алгоритмов Processing увеличьте.</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/small_window_dialog.py" line="17"/>
+        <location filename="ai_agent/ui/small_window_dialog.py" line="18"/>
         <source>Raise the context length on the model's server first. In Ollama: Settings → Context length.</source>
         <translation>Сначала увеличьте длину контекста на сервере модели. В Ollama: Settings → Context length.</translation>
     </message>
@@ -3207,7 +3207,7 @@
     </message>
     <message>
         <location filename="ai_agent/ui/settings_probe.py" line="29"/>
-        <location filename="ai_agent/ui/small_window_dialog.py" line="48"/>
+        <location filename="ai_agent/ui/small_window_dialog.py" line="49"/>
         <source>Save anyway</source>
         <translation>Всё равно сохранить</translation>
     </message>
@@ -3707,7 +3707,7 @@
         <translation>Подключение, ключи, ваши тексты и навыки сохранятся.</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/small_window_dialog.py" line="12"/>
+        <location filename="ai_agent/ui/small_window_dialog.py" line="13"/>
         <source>The context window is too small</source>
         <translation>Окно контекста слишком мало</translation>
     </message>
@@ -3957,7 +3957,7 @@
         <translation>Эта модель не видит картинки: агент проверяет карту, читая данные.</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/small_window_dialog.py" line="13"/>
+        <location filename="ai_agent/ui/small_window_dialog.py" line="14"/>
         <source>This model works with {0} tokens, and the agent needs {1} or more. With less, the model does not see its instructions and tools, and its answers are wrong.</source>
         <translation>Эта модель работает с {0} токенов, а агенту нужно не меньше {1}. Иначе она не видит своих инструкций и инструментов и отвечает неверно.</translation>
     </message>
