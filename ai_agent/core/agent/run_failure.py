@@ -63,6 +63,15 @@ RUN_FAILURES = {
         False,
         False,
     ),
+    kinds.PROMPT_CUT: (
+        tr("The model got only part of the request"),
+        tr(
+            "Its context window is too small, so {endpoint} dropped the rest and the answer cannot be trusted. "
+            "Set the context length to {window} tokens or more (in Ollama: Settings → Context length) and try again."
+        ),
+        False,
+        True,
+    ),
 }
 RUN_FAILED = tr("The request failed")
 NOT_SET_UP = tr("The connection is not set up")

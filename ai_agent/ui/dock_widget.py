@@ -176,6 +176,9 @@ class AgentDockWidget(QDockWidget):
     def keep_stream(self) -> str:
         return self.conversation.keep_draft()
 
+    def drop_stream(self) -> None:
+        self.conversation.drop_draft()
+
     def mention_layers(self, names: list[str]) -> None:
         self.composer.mention_layers(names)
 

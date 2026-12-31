@@ -4,19 +4,19 @@
 <context>
     <name>QgisAiAgent</name>
     <message>
-        <location filename="ai_agent/ui/confirmations.py" line="133"/>
-        <location filename="ai_agent/ui/confirmations.py" line="108"/>
+        <location filename="ai_agent/ui/confirmations.py" line="154"/>
+        <location filename="ai_agent/ui/confirmations.py" line="129"/>
         <source>&#10;&#10;Apply them?</source>
         <translation>&#10;&#10;Применить их?</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/confirmations.py" line="130"/>
-        <location filename="ai_agent/ui/confirmations.py" line="100"/>
+        <location filename="ai_agent/ui/confirmations.py" line="151"/>
+        <location filename="ai_agent/ui/confirmations.py" line="121"/>
         <source>&#10;&#10;Exact code to be executed:&#10;&#10;{0}</source>
         <translation>&#10;&#10;Точный код, который будет выполнен:&#10;&#10;{0}</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/add_layer.py" line="114"/>
+        <location filename="ai_agent/qgis_tools/project/add_layer.py" line="124"/>
         <source> into group '{0}'</source>
         <translation> в группу «{0}»</translation>
     </message>
@@ -145,7 +145,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="ai_agent/qgis_tools/project/list_files.py" line="82"/>
+        <location filename="ai_agent/qgis_tools/project/list_files.py" line="79"/>
         <source>%n file(s)</source>
         <translation>
             <numerusform>%n файл</numerusform>
@@ -174,7 +174,7 @@
     <message numerus="yes">
         <location filename="ai_agent/core/orchestrator/presentation.py" line="97"/>
         <location filename="ai_agent/qgis_tools/inspect/list_layers.py" line="28"/>
-        <location filename="ai_agent/qgis_tools/project/list_files.py" line="81"/>
+        <location filename="ai_agent/qgis_tools/project/list_files.py" line="78"/>
         <source>%n layer(s)</source>
         <translation>
             <numerusform>%n слой</numerusform>
@@ -388,7 +388,7 @@
         <translation>Формат API</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="221"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="222"/>
         <source>API key</source>
         <translation>Ключ API</translation>
     </message>
@@ -507,7 +507,7 @@
         <translation>Добавляю подложку.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/layout/add_layout_item.py" line="126"/>
+        <location filename="ai_agent/qgis_tools/layout/add_layout_item.py" line="127"/>
         <source>Adding a {0} to layout '{1}'.</source>
         <translation>Добавляю {0} в макет «{1}».</translation>
     </message>
@@ -527,7 +527,7 @@
         <translation>Добавляю слой «{0}» из SQL: {1}</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/add_layer.py" line="115"/>
+        <location filename="ai_agent/qgis_tools/project/add_layer.py" line="125"/>
         <source>Adding layer '{0}'{1}.</source>
         <translation>Добавляю слой «{0}»{1}.</translation>
     </message>
@@ -692,8 +692,8 @@
         <translation>Применяет сразу; удаление спросит</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/confirmations.py" line="23"/>
-        <location filename="ai_agent/ui/confirmations.py" line="115"/>
+        <location filename="ai_agent/ui/confirmations.py" line="24"/>
+        <location filename="ai_agent/ui/confirmations.py" line="136"/>
         <location filename="ai_agent/ui/plan.py" line="147"/>
         <source>Apply</source>
         <translation>Применить</translation>
@@ -885,21 +885,22 @@
         <translation>Посчитай площадь застройки в каждом районе</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/confirmations.py" line="24"/>
-        <location filename="ai_agent/ui/confirmations.py" line="54"/>
-        <location filename="ai_agent/ui/confirmations.py" line="116"/>
+        <location filename="ai_agent/ui/confirmations.py" line="25"/>
+        <location filename="ai_agent/ui/confirmations.py" line="55"/>
+        <location filename="ai_agent/ui/confirmations.py" line="90"/>
+        <location filename="ai_agent/ui/confirmations.py" line="137"/>
         <location filename="ai_agent/ui/plan.py" line="153"/>
-        <location filename="ai_agent/ui/settings_dialog.py" line="249"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="250"/>
         <source>Cancel</source>
         <translation>Отменить</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="80"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="92"/>
         <source>Cancel test</source>
         <translation>Отменить проверку</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="19"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="20"/>
         <source>Cancelling the connection test…</source>
         <translation>Отменяю проверку подключения…</translation>
     </message>
@@ -933,17 +934,17 @@
         </translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/layout/configure_layout_item.py" line="102"/>
+        <location filename="ai_agent/qgis_tools/layout/configure_layout_item.py" line="103"/>
         <source>Changing item '{0}' of layout '{1}'.</source>
         <translation>Меняю элемент «{0}» макета «{1}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/configure_layer.py" line="94"/>
+        <location filename="ai_agent/qgis_tools/project/configure_layer.py" line="101"/>
         <source>Changing layer '{0}'.</source>
         <translation>Меняю слой «{0}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/configure_layer.py" line="95"/>
+        <location filename="ai_agent/qgis_tools/project/configure_layer.py" line="102"/>
         <source>Changing layer '{0}': {1}.</source>
         <translation>Меняю слой «{0}»: {1}.</translation>
     </message>
@@ -1106,7 +1107,7 @@
         <translation>Подключён</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="16"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="17"/>
         <source>Connected · {0} · {1}</source>
         <translation>Подключено · {0} · {1}</translation>
     </message>
@@ -1124,7 +1125,7 @@
         <translation>Подключение</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="20"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="21"/>
         <source>Connection test cancelled.</source>
         <translation>Проверка подключения отменена.</translation>
     </message>
@@ -1146,7 +1147,7 @@
         <translation>Контекстное окно: занято {0}%</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/confirmations.py" line="49"/>
+        <location filename="ai_agent/ui/confirmations.py" line="50"/>
         <source>Conversation and project</source>
         <translation>Разговор и проект</translation>
     </message>
@@ -1166,7 +1167,7 @@
         <translation>Разговор не найден.</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/confirmations.py" line="47"/>
+        <location filename="ai_agent/ui/confirmations.py" line="48"/>
         <source>Conversation only</source>
         <translation>Только разговор</translation>
     </message>
@@ -1307,7 +1308,7 @@
         <translation>По умолчанию</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/confirmations.py" line="69"/>
+        <location filename="ai_agent/ui/confirmations.py" line="70"/>
         <location filename="ai_agent/ui/sessions_popup.py" line="28"/>
         <source>Delete</source>
         <translation>Удалить</translation>
@@ -1323,7 +1324,7 @@
         <translation>Удалить историю и журналы</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/confirmations.py" line="64"/>
+        <location filename="ai_agent/ui/confirmations.py" line="65"/>
         <source>Delete the conversation?</source>
         <translation>Удалить разговор?</translation>
     </message>
@@ -1353,8 +1354,8 @@
         <translation>Департаменты (вектор)</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/confirmations.py" line="17"/>
-        <location filename="ai_agent/ui/confirmations.py" line="93"/>
+        <location filename="ai_agent/ui/confirmations.py" line="18"/>
+        <location filename="ai_agent/ui/confirmations.py" line="114"/>
         <source>Destructive steps</source>
         <translation>Необратимые шаги</translation>
     </message>
@@ -1493,7 +1494,7 @@
         <translation>Английский</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="21"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="22"/>
         <source>Enter a model name from the provider.</source>
         <translation>Введите название модели, доступной у провайдера.</translation>
     </message>
@@ -1868,6 +1869,11 @@
         <translation>Итальянский</translation>
     </message>
     <message>
+        <location filename="ai_agent/core/agent/run_failure.py" line="68"/>
+        <source>Its context window is too small, so {endpoint} dropped the rest and the answer cannot be trusted. Set the context length to {window} tokens or more (in Ollama: Settings → Context length) and try again.</source>
+        <translation>Окно контекста модели слишком мало: {endpoint} отбросил остаток запроса, и её ответу нельзя верить. Задайте длину контекста не меньше {window} токенов (в Ollama: Settings → Context length) и повторите запрос.</translation>
+    </message>
+    <message>
         <location filename="ai_agent/ui/personalisation_settings.py" line="93"/>
         <source>Japanese</source>
         <translation>Японский</translation>
@@ -2081,12 +2087,12 @@
         <translation>Локально</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/list_files.py" line="77"/>
+        <location filename="ai_agent/qgis_tools/project/list_files.py" line="74"/>
         <source>Looking at the files in {0}.</source>
         <translation>Смотрю файлы в {0}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/list_files.py" line="77"/>
+        <location filename="ai_agent/qgis_tools/project/list_files.py" line="74"/>
         <source>Looking at the project's folder.</source>
         <translation>Смотрю папку проекта.</translation>
     </message>
@@ -2167,7 +2173,7 @@
     </message>
     <message>
         <location filename="ai_agent/ui/settings_advanced.py" line="90"/>
-        <location filename="ai_agent/ui/settings_dialog.py" line="222"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="223"/>
         <location filename="ai_agent/ui/settings_layout.py" line="16"/>
         <source>Model</source>
         <translation>Модель</translation>
@@ -2409,7 +2415,7 @@
         <translation>Не обязателен</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="15"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="16"/>
         <source>Not tested yet.</source>
         <translation>Ещё не проверено.</translation>
     </message>
@@ -2624,7 +2630,7 @@
         <translation>План отменён</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/orchestrator/run_events.py" line="119"/>
+        <location filename="ai_agent/core/orchestrator/run_events.py" line="120"/>
         <source>Plan {0}/{1}: {2}</source>
         <translation>План {0}/{1}: {2}</translation>
     </message>
@@ -2680,7 +2686,7 @@
         <translation>Приватность</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/confirmations.py" line="49"/>
+        <location filename="ai_agent/ui/confirmations.py" line="50"/>
         <source>Project only</source>
         <translation>Только проект</translation>
     </message>
@@ -2690,13 +2696,13 @@
         <translation>Предлагает план, ничего не меняет</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="186"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="187"/>
         <source>Provider</source>
         <translation>Провайдер</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="215"/>
-        <location filename="ai_agent/ui/settings_dialog.py" line="355"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="216"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="356"/>
         <source>Provider key</source>
         <translation>Ключ провайдера</translation>
     </message>
@@ -2936,7 +2942,7 @@
         <translation>Опытный</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/orchestrator/run_events.py" line="113"/>
+        <location filename="ai_agent/core/orchestrator/run_events.py" line="114"/>
         <source>Rejected: {0}</source>
         <translation>Отклонено: {0}</translation>
     </message>
@@ -2951,7 +2957,7 @@
         <translation>Убрать</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="217"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="218"/>
         <source>Remove key</source>
         <translation>Удалить ключ</translation>
     </message>
@@ -2971,7 +2977,7 @@
         <translation>Убираю элемент «{0}» из макета «{1}».</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/project/remove_layer.py" line="42"/>
+        <location filename="ai_agent/qgis_tools/project/remove_layer.py" line="50"/>
         <source>Removing layer '{0}' from the project.</source>
         <translation>Убираю слой «{0}» из проекта.</translation>
     </message>
@@ -3071,7 +3077,7 @@
         <translation>Вернуться к моменту до этого сообщения</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/confirmations.py" line="31"/>
+        <location filename="ai_agent/ui/confirmations.py" line="32"/>
         <source>Rewind to before this message?</source>
         <translation>Вернуться к моменту до этого сообщения?</translation>
     </message>
@@ -3096,7 +3102,7 @@
         <translation>Журнал прогона</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/orchestrator/run_events.py" line="135"/>
+        <location filename="ai_agent/core/orchestrator/run_events.py" line="136"/>
         <source>Run journal: {0}</source>
         <translation>Журнал прогона: {0}</translation>
     </message>
@@ -3126,7 +3132,7 @@
         <translation>Запустить {0} ({1}{2}){3}.</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/python/run_python.py" line="93"/>
+        <location filename="ai_agent/qgis_tools/python/run_python.py" line="100"/>
         <source>Running Python: {0}</source>
         <translation>Выполняю Python: {0}</translation>
     </message>
@@ -3181,7 +3187,7 @@
         <translation>Спутники и снимки</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="27"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="28"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
@@ -3191,7 +3197,8 @@
         <translation>Сохранить модель Processing «{0}» ({1}).</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="28"/>
+        <location filename="ai_agent/ui/confirmations.py" line="89"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="29"/>
         <source>Save anyway</source>
         <translation>Всё равно сохранить</translation>
     </message>
@@ -3271,7 +3278,7 @@
         <translation>Отправить</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/confirmations.py" line="79"/>
+        <location filename="ai_agent/ui/confirmations.py" line="100"/>
         <source>Send the request to {0}?&#10;&#10;The provider receives your prompt and everything the agent reads to answer it: layer and field names, feature values, extents, layer sources and rendered map images. For data that must stay on this computer, use a local model server.</source>
         <translation>Отправить запрос в {0}?&#10;&#10;Провайдер получит ваш запрос и всё, что агент прочитает для ответа: имена слоёв и полей, значения объектов, границы, источники слоёв и изображения карты. Если данные не должны покидать компьютер, используйте локальный сервер модели.</translation>
     </message>
@@ -3287,7 +3294,7 @@
     </message>
     <message>
         <location filename="ai_agent/ui/geocoder_settings.py" line="24"/>
-        <location filename="ai_agent/ui/settings_dialog.py" line="227"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="228"/>
         <source>Server address</source>
         <translation>Адрес сервера</translation>
     </message>
@@ -3342,7 +3349,7 @@
         <translation>Делиться анонимными счётчиками</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/confirmations.py" line="76"/>
+        <location filename="ai_agent/ui/confirmations.py" line="97"/>
         <source>Share project data?</source>
         <translation>Передать данные проекта?</translation>
     </message>
@@ -3563,13 +3570,13 @@
         <translation>Рельеф и океаны</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="181"/>
-        <location filename="ai_agent/ui/settings_probe.py" line="154"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="182"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="168"/>
         <source>Test connection</source>
         <translation>Проверить подключение</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="18"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="19"/>
         <source>Testing the connection…</source>
         <translation>Проверяю подключение…</translation>
     </message>
@@ -3676,12 +3683,12 @@
         <translation>Сервер из настроек</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="17"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="18"/>
         <source>The connection failed</source>
         <translation>Подключиться не удалось</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/agent/run_failure.py" line="68"/>
+        <location filename="ai_agent/core/agent/run_failure.py" line="77"/>
         <source>The connection is not set up</source>
         <translation>Подключение не настроено</translation>
     </message>
@@ -3691,12 +3698,17 @@
         <translation>Подключение, ключи, ваши тексты и навыки сохранятся.</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/confirmations.py" line="35"/>
+        <location filename="ai_agent/ui/confirmations.py" line="77"/>
+        <source>The context window is too small</source>
+        <translation>Окно контекста слишком мало</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/ui/confirmations.py" line="36"/>
         <source>The conversation can go back to before this message, and the project to how it was before its changes. Edits written into data sources are not undone.</source>
         <translation>Разговор можно вернуть к моменту до этого сообщения, а проект — к состоянию до его изменений. Правки, записанные в источники данных, не отменяются.</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/confirmations.py" line="42"/>
+        <location filename="ai_agent/ui/confirmations.py" line="43"/>
         <source>The conversation can go back to before this message. The project cannot: no snapshot from that point is kept in this QGIS session.</source>
         <translation>Разговор можно вернуть к моменту до этого сообщения. Проект — нет: снимка с того момента в этом сеансе QGIS не сохранилось.</translation>
     </message>
@@ -3726,6 +3738,11 @@
         <translation>Карта, которую рисует весь мир. Агент запрашивает у сервиса Overpass ровно те объекты, которые вы назвали, — школы, кафе, тропинки, контуры зданий — в пределах вида карты и добавляет их редактируемыми слоями. В комплекте — обычная подложка OpenStreetMap и спутниковые подложки.</translation>
     </message>
     <message>
+        <location filename="ai_agent/core/agent/run_failure.py" line="67"/>
+        <source>The model got only part of the request</source>
+        <translation>Модель получила только часть запроса</translation>
+    </message>
+    <message>
         <location filename="ai_agent/ui/progress.py" line="28"/>
         <source>The model is busy · retrying in {0} ({1}/{2})</source>
         <translation>Модель перегружена · повтор через {0} ({1}/{2})</translation>
@@ -3736,7 +3753,7 @@
         <translation>Модель перегружена</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/orchestrator/run_events.py" line="141"/>
+        <location filename="ai_agent/core/orchestrator/run_events.py" line="142"/>
         <source>The model returned nothing. Try rephrasing.</source>
         <translation>Модель ничего не вернула. Попробуйте переформулировать.</translation>
     </message>
@@ -3746,7 +3763,7 @@
         <translation>Модель работает на {0}, на этом устройстве.</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="23"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="24"/>
         <source>The model runs with a window of {0} tokens, too small for the agent: raise its context length to {1} or more on the model's server.</source>
         <translation>Модель запущена с окном {0} токенов — агенту этого мало: увеличьте длину контекста до {1} или больше на сервере модели.</translation>
     </message>
@@ -3801,7 +3818,7 @@
         <translation>Запрос не помещается в модель</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/agent/run_failure.py" line="67"/>
+        <location filename="ai_agent/core/agent/run_failure.py" line="76"/>
         <source>The request failed</source>
         <translation>Запрос не выполнен</translation>
     </message>
@@ -3886,7 +3903,7 @@
         <translation>Сжимать пока нечего.</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/confirmations.py" line="123"/>
+        <location filename="ai_agent/ui/confirmations.py" line="144"/>
         <source>These steps change or delete data and cannot be undone:&#10;&#10;{0}</source>
         <translation>Эти шаги изменяют или удаляют данные, и их нельзя отменить:&#10;&#10;{0}</translation>
     </message>
@@ -3921,9 +3938,14 @@
         <translation>Эта модель не принимает картинки, поэтому {0} не отправлено.</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_probe.py" line="22"/>
+        <location filename="ai_agent/ui/settings_probe.py" line="23"/>
         <source>This model does not see pictures: the agent checks the map by reading the data instead.</source>
         <translation>Эта модель не видит картинки: агент проверяет карту, читая данные.</translation>
+    </message>
+    <message>
+        <location filename="ai_agent/ui/confirmations.py" line="80"/>
+        <source>This model runs with a context window of {0} tokens. The agent needs {1} or more: with less, the model does not see its instructions and tools, and its answers are wrong.&#10;&#10;Raise the context length on the model's server first (in Ollama: Settings → Context length).&#10;&#10;Save this connection anyway?</source>
+        <translation>Эта модель работает с окном контекста в {0} токенов. Агенту нужно не меньше {1}: иначе модель не видит своих инструкций и инструментов и отвечает неверно.&#10;&#10;Сначала увеличьте длину контекста на сервере модели (в Ollama: Settings → Context length).&#10;&#10;Всё равно сохранить это подключение?</translation>
     </message>
     <message>
         <location filename="ai_agent/core/orchestrator/notices.py" line="30"/>
@@ -4111,7 +4133,7 @@
         <translation>Используется в ответах. Пусто — без имени.</translation>
     </message>
     <message>
-        <location filename="ai_agent/core/orchestrator/run_events.py" line="125"/>
+        <location filename="ai_agent/core/orchestrator/run_events.py" line="126"/>
         <source>Using {0}</source>
         <translation>Использую {0}</translation>
     </message>
@@ -4181,7 +4203,7 @@
         <translation>Какие слои есть в проекте и что в них?</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/settings_dialog.py" line="227"/>
+        <location filename="ai_agent/ui/settings_dialog.py" line="228"/>
         <source>Without /chat/completions.</source>
         <translation>Без /chat/completions.</translation>
     </message>
@@ -4301,7 +4323,7 @@
         <translation>координаты не соответствуют системе координат</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/common/properties.py" line="211"/>
+        <location filename="ai_agent/qgis_tools/common/properties.py" line="212"/>
         <source>defaults</source>
         <translation>по умолчанию</translation>
     </message>
@@ -4441,7 +4463,7 @@
         <translation>{0} МБ</translation>
     </message>
     <message>
-        <location filename="ai_agent/qgis_tools/common/properties.py" line="215"/>
+        <location filename="ai_agent/qgis_tools/common/properties.py" line="216"/>
         <source>{0} and {1} more</source>
         <translation>{0} и ещё {1}</translation>
     </message>
@@ -4506,7 +4528,7 @@
         <translation>{endpoint} не принял ключ API. Проверьте его в настройках.</translation>
     </message>
     <message>
-        <location filename="ai_agent/ui/confirmations.py" line="66"/>
+        <location filename="ai_agent/ui/confirmations.py" line="67"/>
         <source>“{0}” will be deleted for good: it cannot be restored.</source>
         <translation>«{0}» будет удалён насовсем: восстановить его нельзя.</translation>
     </message>

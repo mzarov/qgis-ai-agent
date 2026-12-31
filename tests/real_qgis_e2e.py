@@ -682,6 +682,22 @@ class FailureCardScenario(ScenarioCase):
         self.assertEqual(self.dock.composer._edit.toPlainText(), "", "the box still holds the retried request")
 
 
+class CutRequestScenario(ScenarioCase):
+    def test_an_answer_to_a_cut_request_ends_as_a_failure(self) -> None:
+        self.model.script(say("Open the Analyze menu and click Distance."))
+        with mock.patch.dict(USAGE, prompt_tokens=1000):
+            self.ask("Make a 500 m buffer around the districts")
+        card = self.dock.conversation.findChildren(FailureCard)[-1]
+        self.assertEqual(card.title.text(), RUN_FAILURES[failure_kinds.PROMPT_CUT][0])
+        self.assertFalse(card.retry.isHidden())
+        self.assertEqual([m["role"] for m in self.orchestrator.conversation.window()], ["user"])
+        self.shot("cut_request")
+        self.model.script(say("Two layers."))
+        card.retry.click()
+        self.wait_idle()
+        self.assertEqual(self.last(), "Two layers.")
+
+
 class ReopenedFailureScenario(ScenarioCase):
     def test_a_failure_comes_back_when_the_conversation_reopens(self) -> None:
         self.model.script(fail(404, '{"detail":"Not Found"}'))

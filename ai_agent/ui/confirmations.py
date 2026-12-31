@@ -2,6 +2,7 @@ from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QFontDatabase
 from qgis.PyQt.QtWidgets import QDialog, QDialogButtonBox, QLabel, QMessageBox, QPlainTextEdit, QVBoxLayout, QWidget
 
+from ai_agent.core.llm.context_window import WORKABLE_WINDOW_LABEL
 from ai_agent.core.orchestrator.notices import REWIND_BOTH, REWIND_CONVERSATION, REWIND_PROJECT
 from ai_agent.core.orchestrator.planning import CodeDetails
 from ai_agent.i18n import tr
@@ -67,6 +68,26 @@ def confirm_delete_conversation(parent: QWidget, title: str) -> bool:
     box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
     box.setDefaultButton(QMessageBox.StandardButton.No)
     box.button(QMessageBox.StandardButton.Yes).setText(tr("Delete"))
+    return box.exec() == QMessageBox.StandardButton.Yes
+
+
+def confirm_small_window(parent: QWidget, tokens: int) -> bool:
+    box = QMessageBox(parent)
+    box.setIcon(QMessageBox.Icon.Warning)
+    box.setWindowTitle(tr("The context window is too small"))
+    box.setTextFormat(Qt.TextFormat.PlainText)
+    box.setText(
+        tr(
+            "This model runs with a context window of {0} tokens. The agent needs {1} or more: with less, the model "
+            "does not see its instructions and tools, and its answers are wrong.\n\n"
+            "Raise the context length on the model's server first (in Ollama: Settings → Context length).\n\n"
+            "Save this connection anyway?"
+        ).format(tokens, WORKABLE_WINDOW_LABEL)
+    )
+    box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+    box.setDefaultButton(QMessageBox.StandardButton.No)
+    box.button(QMessageBox.StandardButton.Yes).setText(tr("Save anyway"))
+    box.button(QMessageBox.StandardButton.No).setText(tr("Cancel"))
     return box.exec() == QMessageBox.StandardButton.Yes
 
 

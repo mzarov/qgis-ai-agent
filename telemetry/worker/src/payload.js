@@ -35,7 +35,7 @@ export const DETAIL_COUNTS = ["retries", "checks", "sessions"];
 export const REASON_VALUES = ["skipped", "cancelled", "connector_off", "timeout", "layer_ambiguous", "layer_not_found", "field_not_found", "bad_expression", "not_supported", "no_result", "network", "too_large", "qgis_refused", "bad_arguments", "algorithm_failed", "snippet_failed", "other"];
 // A failure outside the plugin: the user's setup, account or network, or the model service.
 // Every other kind is the agent's own, so a kind nobody has classified is looked at first.
-export const USER_FAILURES = ["setup", "auth", "quota", "not_found", "connection", "timeout", "busy"];
+export const USER_FAILURES = ["setup", "auth", "quota", "not_found", "connection", "timeout", "busy", "prompt_cut"];
 export const USER_FAILURE_PREFIXES = ["connection_", "http_401", "http_402", "http_403", "http_404", "http_408", "http_429", "http_5"];
 export const FAILURE_SIDES = ["agent", "user"];
 export const ACTIVATION_STEPS = ["configured", "ran", "applied"];

@@ -8,6 +8,7 @@ from ai_agent.core.llm.probe_worker import ProbeThread
 from ai_agent.core.settings import reset_capabilities, set_detected_context_window, set_supports_images
 from ai_agent.i18n import tr
 from ai_agent.ui import style
+from ai_agent.ui.confirmations import confirm_small_window
 from ai_agent.ui.connection_widgets import STATE_BAD, STATE_IDLE, STATE_OK
 from ai_agent.ui.durations import format_seconds
 from ai_agent.ui.settings_layout import CONNECTION
@@ -41,6 +42,7 @@ class ConnectionProbeMixin:
     _probed: tuple[Any, ...] | None
     _tested: set[tuple[Any, ...]]
     _refused: tuple[Any, ...] | None
+    _small_windows: dict[tuple[Any, ...], int]
     _save_waits: bool
     save_btn: Any
 
@@ -70,6 +72,16 @@ class ConnectionProbeMixin:
         self.save_btn.setEnabled(False)
         self._show(TESTING, style.muted(self.palette()))
         return True
+
+    def _keeps_small_window(self) -> bool:
+        tokens = self._small_windows.get(self._connection())
+        if tokens is None or confirm_small_window(self, tokens):
+            return True
+        # The next Save asks the server again: its window may have been raised meanwhile.
+        self._small_windows.pop(self._connection())
+        self._tested.discard(self._connection())
+        self.show_page(CONNECTION)
+        return False
 
     def _forget_refusal(self, *_args: Any) -> None:
         if self._refused is not None:
@@ -127,7 +139,9 @@ class ConnectionProbeMixin:
     def _on_window_found(self, tokens: int) -> None:
         url, model, dialect = self._probe_scope
         set_detected_context_window(tokens, url, model, dialect)
+        self._small_windows.pop(self._probed, None)
         if tokens < WORKABLE_WINDOW:
+            self._small_windows[self._probed] = tokens
             summary, message = self._probe_report
             self._probe_report = (summary, f"{message}\n{SMALL_WINDOW.format(tokens, WORKABLE_WINDOW_LABEL)}")
             self.status_card.show_state(STATE_OK, *self._probe_report)

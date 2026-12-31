@@ -14,6 +14,7 @@ from ai_agent.core.agent.compaction import estimated_tokens
 from ai_agent.core.agent.dispatch import DispatchMixin
 from ai_agent.core.agent.executor import ToolExecutor
 from ai_agent.core.agent.failures import failure_text
+from ai_agent.core.agent.prompt_cut import prompt_cut, sent_tokens
 from ai_agent.core.agent.prompts import LOAD_SKILL_TOOL, render_queued_steps, render_task_plan
 from ai_agent.core.agent.repeats import FailureMemory
 from ai_agent.core.agent.request import build_overrides, build_step_request
@@ -83,6 +84,7 @@ class AgentLoop(BatchApplyMixin, DispatchMixin, QObject):  # type: ignore[misc]
         self._task_layers = TaskLayers()
         self._budget = TokenBudget()
         self._request_estimate = 0
+        self._sent_tokens = 0
         self._interjected = 0
         self._planning = False
         self.ended_on_limit = False
@@ -287,6 +289,7 @@ class AgentLoop(BatchApplyMixin, DispatchMixin, QObject):  # type: ignore[misc]
         self._prompt_protocol = request.protocol
         self._pending_protocol = request.protocol
         self._request_estimate = estimated_tokens(request.messages)
+        self._sent_tokens = sent_tokens(request.messages, request.tool_schemas)
         self._interjected = 0
         callbacks = (
             lambda turn, current=generation: self._on_turn(turn, current),
@@ -326,6 +329,11 @@ class AgentLoop(BatchApplyMixin, DispatchMixin, QObject):  # type: ignore[misc]
     def _on_turn(self, turn: ModelTurn, generation: int | None = None) -> None:
         generation = self._generation if generation is None else generation
         if not self._is_current(generation):
+            return
+        cut = prompt_cut(self.endpoint, self._sent_tokens, int(turn.input_tokens))
+        if cut is not None:
+            self._track_usage(turn)
+            self._fail(cut, generation)
             return
         if turn.protocol == PROTOCOL_JSON and self._prompt_protocol == PROTOCOL_NATIVE and not self._protocol_retried:
             self._protocol_retried = True

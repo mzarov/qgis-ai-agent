@@ -160,6 +160,39 @@ class StopAsTheRunWindsDownTest(LoopCase):
         self.assertEqual(self.failed, [])
 
 
+class CutRequestTest(LoopCase):
+    LOCAL = "http://localhost:11434/v1"
+    LONG = SimpleNamespace(
+        messages=[{"role": "system", "content": "rule " * 3000}],
+        tool_schemas=[{"name": "list_layers", "description": "x" * 4000}],
+        overrides={},
+        protocol=PROTOCOL_NATIVE,
+    )
+
+    def ask(self, url, read):
+        self.loop.abort()
+        self.failed.clear()
+        self.finished.clear()
+        with (
+            mock.patch.object(loop_module, "build_step_request", return_value=self.LONG),
+            mock.patch.object(loop_module, "build_overrides", return_value={"url_override": url}),
+        ):
+            self.loop.start("Which layers are there?", [])
+        self.turns.answer(ModelTurn(text="Open the Analyze menu.", input_tokens=read))
+
+    def test_a_local_server_that_dropped_most_of_the_request_fails_the_run(self):
+        self.ask(self.LOCAL, 2050)
+        self.assertEqual(self.finished, [])
+        self.assertEqual(self.loop.failure_kind, "prompt_cut")
+        self.assertIn("2050", self.failed[0])
+
+    def test_an_unreported_or_plausible_count_and_a_remote_server_pass(self):
+        for url, read in ((self.LOCAL, 0), (self.LOCAL, 3500), ("https://api.example.com/v1", 40)):
+            with self.subTest(url=url, read=read):
+                self.ask(url, read)
+                self.assertEqual((self.failed, self.finished), ([], ["Open the Analyze menu."]))
+
+
 class AnswerTest(LoopCase):
     def test_a_stop_as_the_answer_is_taken_sends_nothing(self):
         self.turns.answer(ModelTurn(tool_calls=[call(ASK_USER_TOOL, question="Which layer?")]))

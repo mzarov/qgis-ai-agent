@@ -14,6 +14,7 @@ QUOTA = "quota"
 BUSY = "busy"
 NOT_FOUND = "not_found"
 CONTEXT = "context"
+PROMPT_CUT = "prompt_cut"
 SETUP = "setup"
 OTHER = "other"
 AUTH_STATUSES = frozenset({401, 403})

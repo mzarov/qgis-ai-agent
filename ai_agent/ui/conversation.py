@@ -248,7 +248,7 @@ class ConversationView(QScrollArea):
 
     def append_thinking(self, delta: str) -> None:
         if self._thinking is None:
-            self._drop_draft()
+            self.drop_draft()
             self.progress.resume()
             if self._activity is None:
                 self._new_activity()
@@ -288,19 +288,19 @@ class ConversationView(QScrollArea):
             return ""
         text = draft.plain_text().strip()
         if not text:
-            self._drop_draft()
+            self.drop_draft()
             return ""
         self.finish_draft(text)
         return text
 
-    def _drop_draft(self) -> None:
+    def drop_draft(self) -> None:
         if self._draft is None:
             return
         self._discard(self._draft)
         self._draft = None
 
     def add_activity_step(self, text: str) -> int:
-        self._drop_draft()
+        self.drop_draft()
         self._close_thinking()
         self.progress.resume()
         activity = self._activity or self._new_activity()
@@ -484,7 +484,7 @@ class ConversationView(QScrollArea):
             self.copy_all()
 
     def _append(self, widget: QWidget) -> int:
-        self._drop_draft()
+        self.drop_draft()
         self._close_thinking()
         self.progress.resume()
         self._drop_welcome()

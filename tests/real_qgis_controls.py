@@ -785,6 +785,50 @@ class ConnectionOnSaveTest(PluginCase):
         self.assertEqual(get_model(), "typo")
         self.assertEqual(self.asked, ["typo"], "Save anyway asked the server again")
 
+    def test_a_small_window_is_asked_about_before_it_is_stored(self) -> None:
+        from ai_agent.core.llm import probe_worker
+        from ai_agent.core.settings import get_model
+        from ai_agent.ui import settings_probe
+
+        asked: list[int] = []
+        answers = iter([False, True])
+
+        def confirm(_parent: object, tokens: int) -> bool:
+            asked.append(tokens)
+            return next(answers)
+
+        self._type_model("qwen3:14b")
+        with (
+            mock.patch.object(probe_worker, "detect", lambda _o: 4096),
+            mock.patch.object(settings_probe, "confirm_small_window", confirm),
+        ):
+            self.dialog.save_btn.click()
+            self._settled()
+            self.assertTrue(self.dialog.isVisible())
+            self.assertEqual(get_model(), "qwen3", "stored though the user said no")
+            self.dialog.save_btn.click()
+            self._settled()
+        self.assertEqual(asked, [4096, 4096])
+        self.assertEqual(len(self.asked), 2, "the second Save did not ask the server for its window again")
+        self.assertFalse(self.dialog.isVisible())
+        self.assertEqual(get_model(), "qwen3:14b")
+
+    def test_a_window_raised_after_the_warning_is_saved_without_a_question(self) -> None:
+        from ai_agent.core.llm import probe_worker
+        from ai_agent.ui import settings_probe
+
+        windows = iter([4096, 32_768])
+        self._type_model("qwen3:14b")
+        with (
+            mock.patch.object(probe_worker, "detect", lambda _o: next(windows)),
+            mock.patch.object(settings_probe, "confirm_small_window", return_value=False) as confirm,
+        ):
+            for _ in range(2):
+                self.dialog.save_btn.click()
+                self._settled()
+        confirm.assert_called_once()
+        self.assertFalse(self.dialog.isVisible())
+
     def test_an_edit_after_a_refusal_brings_plain_save_and_a_new_test_back(self) -> None:
         from ai_agent.ui import settings_probe
 
